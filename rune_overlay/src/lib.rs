@@ -1,129 +1,1053 @@
-//! Minimal Rune overlay spike for InstantJPDict.
+//! Rune-rendered accessibility overlay for InstantJPDict.
 //!
-//! The Kotlin accessibility overlay keeps ownership of OCR and dictionary state and pushes a
-//! selected word plus a few entry summaries into this cdylib over JNI. Rune renders the panel
-//! into the `dev.rune.RuneView` SurfaceView that the service adds to its accessibility-overlay
-//! window. This crate deliberately has no SQLite or OCR code: it is a rendering experiment, and
-//! the data bridge is the boundary that proves a Rune panel can live inside the existing service.
+//! Kotlin owns OCR, the dictionary and the controller. It pushes a JSON UI state plus the
+//! captured screenshot here; this crate draws the screenshot, the recognised glyphs and the
+//! dictionary/alternatives panels, and queues user actions back to Kotlin.
+//!
+//! The old Android `OcrOverlayView` / `LineOverlayView` are deliberately not used: every
+//! visible pixel in the accessibility overlay is Rune.
 
-use std::ffi::CStr;
+use std::collections::VecDeque;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use jni_sys::{
-    jboolean, jint, jobject, jobjectArray, jstring, JNIEnv, JNI_FALSE, JNI_TRUE,
+    jbyteArray, jint, jobject, jstring, JNIEnv, JNI_ABORT,
 };
 use rune::tok::{self, type_};
-use rune::{el, text, App, AppHandle, AppSpec, Cx, El, col, row};
+use rune::{
+    el, text, Align, App, AppHandle, AppSpec, Cx, Drag, El, Key, KeyEvent, MagnifyEvent, Phase,
+    Pixels, ScrollSpec, SurfaceFit, TextEdit, TextStyle, WheelEvent, col, row, text_input,
+};
+use serde::Deserialize;
 
-const PANEL_HEIGHT: f32 = 520.0;
-const MAX_ENTRIES: usize = 5;
+const APP_TITLE: &str = "InstantJPDict Overlay";
+const DEFAULT_VIEWPORT: (f32, f32) = (411.0, 914.0);
+const OCR_RED: f32 = 25.0;
+const SCREEN_ORANGE: f32 = 65.0;
+const HIGHLIGHT_YELLOW: f32 = 100.0;
 
-#[derive(Clone, Default)]
-struct PanelData {
-    word: String,
-    entries: Vec<String>,
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct UiState {
+    generation: u64,
+    status: String,
+    progress: f32,
+    density: f32,
+    status_bar_height: f32,
+    image_width: u32,
+    image_height: u32,
+    lines: Vec<Line>,
+    selection: Option<Selection>,
+    lookup: Option<Lookup>,
+    alternatives: Option<Alternatives>,
+    neighbors: Option<Neighbors>,
+    toast: Option<String>,
+    panel: Option<String>,
 }
 
-static PANEL: Mutex<PanelData> = Mutex::new(PanelData {
-    word: String::new(),
-    entries: Vec::new(),
-});
-static HANDLE: Mutex<Option<AppHandle<State>>> = Mutex::new(None);
-static CLOSE_REQUESTED: AtomicBool = AtomicBool::new(false);
-
-struct State {
-    word: String,
-    entries: Vec<String>,
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Line {
+    index: usize,
+    text: String,
+    chars: Vec<String>,
+    boxes: Vec<[f32; 4]>,
+    tilt: f32,
+    vertical: bool,
+    screen_text: bool,
+    glyph_scale: f32,
+    char_scales: Vec<f32>,
+    half_width: Vec<bool>,
 }
 
-impl State {
-    fn from_panel() -> Self {
-        let panel = PANEL.lock().unwrap_or_else(|e| e.into_inner());
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Selection {
+    line: usize,
+    char: usize,
+    length: usize,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Lookup {
+    line: usize,
+    char: usize,
+    word: String,
+    entries: Vec<Entry>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Entry {
+    term: String,
+    dictionary: Option<String>,
+    deinflection: Option<String>,
+    bookmark_key: Option<String>,
+    groups: Vec<ReadingGroup>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct ReadingGroup {
+    reading: String,
+    tags: Vec<String>,
+    senses: Vec<String>,
+    examples: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Alternatives {
+    line: usize,
+    char: usize,
+    manual: bool,
+    candidates: Vec<Candidate>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Candidate {
+    #[serde(rename = "char")]
+    ch: String,
+    selected: bool,
+    source: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Neighbors {
+    line: usize,
+    selected: usize,
+    chars: Vec<String>,
+}
+
+struct Camera {
+    scale: f32,
+    tx: f32,
+    ty: f32,
+}
+
+impl Default for Camera {
+    fn default() -> Self {
         Self {
-            word: panel.word.clone(),
-            entries: panel.entries.clone(),
+            scale: 1.0,
+            tx: 0.0,
+            ty: 0.0,
         }
     }
 }
 
-fn panel_title(s: &State) -> String {
-    if s.word.is_empty() {
-        "Rune overlay".to_string()
-    } else {
-        s.word.clone()
+struct State {
+    ui: UiState,
+    image: Option<Pixels>,
+    camera: Camera,
+    manual: TextEdit,
+    pan_start: Option<(f32, f32)>,
+    dragged: bool,
+    toast_until: Option<Instant>,
+}
+
+impl State {
+    fn from_globals() -> Self {
+        let ui = PENDING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .unwrap_or_default();
+        let image = IMAGE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .map(|entry| entry.2);
+        Self {
+            ui,
+            image,
+            camera: Camera::default(),
+            manual: TextEdit::new(""),
+            pan_start: None,
+            dragged: false,
+            toast_until: None,
+        }
     }
+
+    fn apply(&mut self, ui: UiState, tx: &mut rune::Tx) {
+        let reset_camera = ui.generation != self.ui.generation;
+        if let Some(toast) = ui.toast.clone() {
+            self.toast_until = Some(Instant::now() + Duration::from_secs(2));
+            tx.wake_after(Duration::from_secs(2));
+            self.ui.toast = Some(toast);
+        } else if self.toast_until.is_some() {
+            self.toast_until = None;
+            self.ui.toast = None;
+        }
+        let alternatives_changed = ui.alternatives.as_ref().map(|a| (a.line, a.char))
+            != self.ui.alternatives.as_ref().map(|a| (a.line, a.char));
+        self.ui = ui;
+        if reset_camera {
+            self.camera = Camera::default();
+            self.pan_start = None;
+        }
+        if alternatives_changed {
+            self.manual = TextEdit::new("");
+        }
+    }
+
+    fn points_per_px(&self) -> f32 {
+        1.0 / self.ui.density.max(0.1)
+    }
+
+    fn image_points(&self) -> (f32, f32) {
+        let d = self.ui.density.max(0.1);
+        (
+            self.ui.image_width as f32 / d,
+            self.ui.image_height as f32 / d,
+        )
+    }
+
+    fn selected(&self, line: usize, ch: usize) -> bool {
+        let Some(sel) = &self.ui.selection else {
+            return false;
+        };
+        sel.line == line && ch >= sel.char && ch < sel.char + sel.length.max(1)
+    }
+
+    fn clamp_camera(&mut self) {
+        let (iw, ih) = self.image_points();
+        if iw <= 0.0 || ih <= 0.0 {
+            return;
+        }
+        let sw = iw * self.camera.scale;
+        let sh = ih * self.camera.scale;
+        self.camera.tx = if sw <= iw {
+            (iw - sw) / 2.0
+        } else {
+            self.camera.tx.clamp(iw - sw, 0.0)
+        };
+        self.camera.ty = if sh <= ih {
+            (ih - sh) / 2.0
+        } else {
+            self.camera.ty.clamp(ih - sh, 0.0)
+        };
+    }
+
+    fn move_selection(&mut self, dx: i32, dy: i32) {
+        let Some(sel) = self.ui.selection.clone() else {
+            return;
+        };
+        if self.ui.lines.is_empty() {
+            return;
+        }
+        let mut pos = self
+            .ui
+            .lines
+            .iter()
+            .position(|l| l.index == sel.line)
+            .unwrap_or(0);
+        let mut ch = sel.char as i32;
+        match (dx, dy) {
+            (1, 0) => ch += 1,
+            (-1, 0) => ch -= 1,
+            (0, 1) => pos = (pos + 1).min(self.ui.lines.len() - 1),
+            (0, -1) => pos = pos.saturating_sub(1),
+            _ => {}
+        }
+        let line = &self.ui.lines[pos];
+        let len = line.boxes.len();
+        if len == 0 {
+            return;
+        }
+        let line_index = line.index;
+        ch = ch.clamp(0, len as i32 - 1);
+        self.ui.selection = Some(Selection {
+            line: line_index,
+            char: ch as usize,
+            length: 1,
+        });
+        self.ui.panel = Some("lookup".to_string());
+        queue(serde_json::json!({
+            "action": "lookup",
+            "line": line_index,
+            "char": ch as usize,
+        }));
+    }
+
+    fn copy_text(&self) -> String {
+        self.ui
+            .lookup
+            .as_ref()
+            .map(|l| {
+                if l.word.is_empty() {
+                    l.entries.first().map(|e| e.term.clone()).unwrap_or_default()
+                } else {
+                    l.word.clone()
+                }
+            })
+            .unwrap_or_default()
+    }
+}
+
+static PENDING: Mutex<Option<UiState>> = Mutex::new(None);
+static IMAGE: Mutex<Option<(u32, u32, Pixels)>> = Mutex::new(None);
+static HANDLE: Mutex<Option<AppHandle<State>>> = Mutex::new(None);
+static ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+static STARTED: AtomicBool = AtomicBool::new(false);
+
+fn queue(action: serde_json::Value) {
+    ACTIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push_back(action.to_string());
+}
+
+fn ocr_color() -> rune::Color {
+    rune::oklch(0.66, 0.19, OCR_RED)
+}
+fn screen_text_color() -> rune::Color {
+    rune::oklch(0.76, 0.16, SCREEN_ORANGE)
+}
+fn highlight_color() -> rune::Color {
+    rune::oklch(0.92, 0.17, HIGHLIGHT_YELLOW)
+}
+
+fn glyph(
+    s: &State,
+    line: &Line,
+    char_idx: usize,
+    b: [f32; 4],
+) -> Option<El> {
+    let ch = line.chars.get(char_idx)?;
+    if ch.is_empty() {
+        return None;
+    }
+    let pp = s.points_per_px() * s.camera.scale;
+    let x = s.camera.tx + b[0] * pp;
+    let y = s.camera.ty + b[1] * pp;
+    let w = ((b[2] - b[0]) * pp).max(1.0);
+    let h = ((b[3] - b[1]) * pp).max(1.0);
+    let mut size = h * 0.90 * line.glyph_scale.max(0.1);
+    if line.half_width.get(char_idx).copied().unwrap_or(false) {
+        size *= 0.9;
+    }
+    if let Some(scale) = line.char_scales.get(char_idx) {
+        size *= scale.clamp(0.1, 2.0);
+    }
+    size = size.max(6.0);
+    let selected = s.selected(line.index, char_idx);
+    let style = TextStyle::new(size, if selected { 700.0 } else { 400.0 });
+    let color = if selected {
+        highlight_color()
+    } else if line.screen_text {
+        screen_text_color()
+    } else {
+        ocr_color()
+    };
+    let line_index = line.index;
+    let mut e = text(ch.clone())
+        .font(style)
+        .absolute(x, y)
+        .size(w, h)
+        .align(Align::Center)
+        .align_y(Align::Center)
+        .color(color)
+        .on_press(move |s: &mut State| {
+            let length = s
+                .ui
+                .lookup
+                .as_ref()
+                .filter(|l| l.line == line_index && l.char == char_idx)
+                .map(|l| l.word.chars().count().max(1))
+                .unwrap_or(1);
+            s.ui.selection = Some(Selection {
+                line: line_index,
+                char: char_idx,
+                length,
+            });
+            s.ui.panel = Some("lookup".to_string());
+            queue(serde_json::json!({
+                "action": "lookup",
+                "line": line_index,
+                "char": char_idx,
+            }));
+        });
+    if line.tilt != 0.0 {
+        e = e.rotate(line.tilt.to_radians());
+    }
+    Some(e)
+}
+
+fn glyph_layer(s: &State) -> El {
+    let (iw, ih) = s.image_points();
+    let mut layer = el().absolute(0.0, 0.0).size(iw.max(1.0), ih.max(1.0));
+    if let Some(img) = &s.image {
+        let w = iw * s.camera.scale;
+        let h = ih * s.camera.scale;
+        layer = layer.child(
+            el()
+                .absolute(s.camera.tx, s.camera.ty)
+                .size(w.max(1.0), h.max(1.0))
+                .pixels_fit(img, SurfaceFit::Fill)
+                .opacity(0.94),
+        );
+    } else {
+        layer = layer.child(
+            el()
+                .absolute(0.0, 0.0)
+                .w_full()
+                .h_full()
+                .fill(rune::oklch(0.08, 0.0, 0.0).alpha(0.82)),
+        );
+    }
+    for line in s.ui.lines.iter() {
+        if line.text.is_empty() || line.boxes.is_empty() {
+            continue;
+        }
+        for (char_idx, b) in line.boxes.iter().enumerate() {
+            if let Some(e) = glyph(s, line, char_idx, *b) {
+                layer = layer.child(e);
+            }
+        }
+    }
+    layer
+}
+
+fn tag_chip(tag: &str, t: &tok::Theme) -> El {
+    text(tag.to_string())
+        .font(type_::SECTION)
+        .color(t.text)
+        .padding(4.0)
+        .fill(t.control_off)
+        .radius(4.0)
+}
+
+fn entry_card(entry: &Entry, t: &tok::Theme) -> El {
+    let mut card = col()
+        .w_full()
+        .gap(5.0)
+        .padding(10.0)
+        .fill(t.bg)
+        .radius(10.0);
+
+    let mut head = row().w_full().items_center().gap(8.0);
+    let mut title = col().grow(1.0).gap(1.0);
+    title = title.child(
+        text(entry.term.clone())
+            .font(TextStyle::new(20.0, 600.0))
+            .color(t.text)
+            .wrap(),
+    );
+    if let Some(first) = entry.groups.first() {
+        if !first.reading.is_empty() && first.reading != entry.term {
+            title = title.child(
+                text(first.reading.clone())
+                    .font(type_::BODY)
+                    .color(t.text_secondary)
+                    .wrap(),
+            );
+        }
+    }
+    head = head.child(title);
+    if let Some(key) = &entry.bookmark_key {
+        let key = key.clone();
+        head = head.child(
+            el()
+                .key(format!("bookmark-{}", key))
+                .role("button")
+                .label("Bookmark")
+                .size(30.0, 30.0)
+                .radius(15.0)
+                .fill(t.control_off)
+                .center()
+                .on_press(move |_s: &mut State| {
+                    queue(serde_json::json!({
+                        "action": "bookmark",
+                        "term": key,
+                    }));
+                })
+                .child(text("☆").font(TextStyle::new(16.0, 500.0)).color(t.text)),
+        );
+    }
+    card = card.child(head);
+
+    if let Some(deinflection) = &entry.deinflection {
+        card = card.child(
+            text(deinflection.clone())
+                .font(type_::SECTION)
+                .color(t.text_secondary)
+                .wrap(),
+        );
+    }
+
+    for group in &entry.groups {
+        if !group.tags.is_empty() {
+            for chunk in group.tags.chunks(3) {
+                card = card.child(
+                    row()
+                        .w_full()
+                        .gap(4.0)
+                        .children(chunk.iter().map(|tag| tag_chip(tag, t))),
+                );
+            }
+        }
+        for (index, sense) in group.senses.iter().enumerate() {
+            card = card.child(
+                row()
+                    .w_full()
+                    .items_start()
+                    .gap(6.0)
+                    .child(
+                        text(format!("{}.", index + 1))
+                            .font(type_::BODY)
+                            .color(t.text_secondary),
+                    )
+                    .child(
+                        text(sense.clone())
+                            .font(type_::BODY)
+                            .color(t.text)
+                            .grow(1.0)
+                            .wrap(),
+                    ),
+            );
+        }
+        for example in &group.examples {
+            card = card.child(
+                text(format!("例: {}", example))
+                    .font(type_::BODY)
+                    .color(t.text_secondary)
+                    .w_full()
+                    .wrap(),
+            );
+        }
+    }
+
+    if let Some(dictionary) = &entry.dictionary {
+        card = card.child(
+            text(dictionary.clone())
+                .font(type_::SECTION)
+                .color(t.text_secondary)
+                .w_full()
+                .wrap(),
+        );
+    }
+    card
+}
+
+fn lookup_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
+    let word = s
+        .ui
+        .lookup
+        .as_ref()
+        .map(|l| l.word.clone())
+        .unwrap_or_default();
+    let title = if word.is_empty() {
+        "Looking up…".to_string()
+    } else {
+        word
+    };
+    let copy_text = s.copy_text();
+    let mut header = row().w_full().items_center().gap(8.0);
+    if let Some(lookup) = &s.ui.lookup {
+        let line = lookup.line;
+        let char = lookup.char;
+        header = header.child(
+            el()
+                .role("button")
+                .label("Alternatives")
+                .size(32.0, 32.0)
+                .radius(16.0)
+                .fill(t.control_off)
+                .center()
+                .on_press(move |_s: &mut State| {
+                    queue(serde_json::json!({
+                        "action": "alternatives",
+                        "line": line,
+                        "char": char,
+                    }));
+                })
+                .child(text("候").font(TextStyle::new(14.0, 500.0)).color(t.text)),
+        );
+    }
+    header = header.child(
+        text(title)
+            .font(TextStyle::new(18.0, 600.0))
+            .color(t.text)
+            .grow(1.0)
+            .wrap(),
+    );
+    header = header.child(
+        el()
+            .role("button")
+            .label("Copy")
+            .size(32.0, 32.0)
+            .radius(16.0)
+            .fill(t.control_off)
+            .center()
+            .on_press(move |_s: &mut State| {
+                queue(serde_json::json!({
+                    "action": "copy",
+                    "text": copy_text.clone(),
+                }));
+            })
+            .child(text("⧉").font(TextStyle::new(15.0, 500.0)).color(t.text)),
+    );
+    header = header.child(
+        el()
+            .role("button")
+            .label("Close")
+            .size(32.0, 32.0)
+            .radius(16.0)
+            .fill(t.control_off)
+            .center()
+            .on_press(|s: &mut State| {
+                s.ui.panel = None;
+                queue(serde_json::json!({ "action": "closePanel" }));
+            })
+            .child(text("×").font(TextStyle::new(18.0, 500.0)).color(t.text)),
+    );
+
+    let mut content = col().w_full().gap(8.0);
+    if let Some(lookup) = &s.ui.lookup {
+        if lookup.entries.is_empty() {
+            content = content.child(
+                text("No results found")
+                    .font(type_::BODY)
+                    .color(t.text_secondary)
+                    .w_full()
+                    .wrap(),
+            );
+        } else {
+            for entry in &lookup.entries {
+                content = content.child(entry_card(entry, t));
+            }
+        }
+    } else {
+        content = content.child(
+            text("Looking up…")
+                .font(type_::BODY)
+                .color(t.text_secondary)
+                .w_full()
+                .wrap(),
+        );
+    }
+
+    let panel = col()
+        .pin(None, None, None, Some(bottom))
+        .w_full()
+        .h(panel_h)
+        .padding(12.0)
+        .gap(8.0)
+        .fill(t.card)
+        .radius(16.0)
+        .on_press(|_: &mut State| {})
+        .child(header)
+        .child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll(ScrollSpec::default())
+                .child(content),
+        );
+    panel
+}
+
+fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
+    let Some(alt) = &s.ui.alternatives else {
+        return el();
+    };
+    let line = alt.line;
+    let char = alt.char;
+    let mut header = row().w_full().items_center().gap(8.0);
+    header = header.child(
+        text("Alternatives")
+            .font(TextStyle::new(18.0, 600.0))
+            .color(t.text)
+            .grow(1.0),
+    );
+    header = header.child(
+        el()
+            .role("button")
+            .label("Close")
+            .size(32.0, 32.0)
+            .radius(16.0)
+            .fill(t.control_off)
+            .center()
+            .on_press(|s: &mut State| {
+                s.ui.panel = None;
+                s.ui.alternatives = None;
+                queue(serde_json::json!({ "action": "closePanel" }));
+            })
+            .child(text("×").font(TextStyle::new(18.0, 500.0)).color(t.text)),
+    );
+
+    let mut body = col().w_full().gap(8.0);
+    let mut grid_row = row().w_full().gap(6.0);
+    let mut in_row = 0;
+    for candidate in &alt.candidates {
+        let ch = candidate.ch.clone();
+        let label = ch.clone();
+        let source = candidate.source.clone();
+        let cell = el()
+            .role("button")
+            .label(ch.clone())
+            .size(46.0, 46.0)
+            .radius(8.0)
+            .fill(if candidate.selected {
+                t.indicator
+            } else {
+                t.control_off
+            })
+            .center()
+            .on_press(move |_s: &mut State| {
+                queue(serde_json::json!({
+                    "action": "candidate",
+                    "line": line,
+                    "char": char,
+                    "candidate": ch,
+                    "source": source,
+                }));
+            })
+            .child(text(label).font(TextStyle::new(20.0, 500.0)).color(t.text));
+        grid_row = grid_row.child(cell);
+        in_row += 1;
+        if in_row == 6 {
+            body = body.child(grid_row);
+            grid_row = row().w_full().gap(6.0);
+            in_row = 0;
+        }
+    }
+    if in_row > 0 {
+        body = body.child(grid_row);
+    }
+
+    if alt.manual {
+        let line = alt.line;
+        let char = alt.char;
+        body = body.child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .items_center()
+                .child(
+                    text_input(&s.manual, type_::BODY)
+                        .key("manual")
+                        .label("Correct character")
+                        .placeholder("Type the character", t.text_secondary)
+                        .color(t.text)
+                        .grow(1.0)
+                        .h(42.0)
+                        .padding(10.0)
+                        .radius(8.0)
+                        .fill(t.bg)
+                        .on_edit(|s: &mut State| &mut s.manual),
+                )
+                .child(
+                    el()
+                        .role("button")
+                        .label("Apply")
+                        .size(64.0, 42.0)
+                        .radius(8.0)
+                        .fill(t.indicator)
+                        .center()
+                        .on_press(move |s: &mut State| {
+                            let text = s.manual.text.trim().chars().next().map(String::from);
+                            if let Some(text) = text {
+                                queue(serde_json::json!({
+                                    "action": "manual",
+                                    "line": line,
+                                    "char": char,
+                                    "text": text,
+                                }));
+                            }
+                        })
+                        .child(text("Set").font(type_::BODY).color(t.text)),
+                ),
+        );
+    }
+
+    col()
+        .pin(None, None, None, Some(bottom))
+        .w_full()
+        .h(panel_h)
+        .padding(12.0)
+        .gap(8.0)
+        .fill(t.card)
+        .radius(16.0)
+        .on_press(|_: &mut State| {})
+        .child(header)
+        .child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll(ScrollSpec::default())
+                .child(body),
+        )
+}
+
+fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
+    let Some(neighbors) = &s.ui.neighbors else {
+        return el();
+    };
+    let line = neighbors.line;
+    let mut strip = row().gap(4.0);
+    for (idx, ch) in neighbors.chars.iter().enumerate() {
+        let text_value = ch.clone();
+        let line = line;
+        strip = strip.child(
+            el()
+                .role("button")
+                .label(text_value.clone())
+                .size(34.0, 34.0)
+                .radius(6.0)
+                .fill(if idx == neighbors.selected {
+                    t.indicator
+                } else {
+                    t.control_off
+                })
+                .center()
+                .on_press(move |_s: &mut State| {
+                    queue(serde_json::json!({
+                        "action": "lookup",
+                        "line": line,
+                        "char": idx,
+                    }));
+                })
+                .child(
+                    text(text_value)
+                        .font(TextStyle::new(16.0, 500.0))
+                        .color(t.text),
+                ),
+        );
+    }
+    el()
+        .pin(Some(8.0), None, Some(8.0), Some(panel_h + bottom + 6.0))
+        .h(40.0)
+        .scroll_x()
+        .child(strip)
+        .fill(t.card)
+        .radius(8.0)
+        .on_press(|_: &mut State| {})
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
-    let close = el()
-        .key("close")
-        .role("button")
-        .label("Close")
-        .size(36.0, 36.0)
-        .radius(18.0)
-        .fill(t.control_off)
-        .center()
-        .on_press(|_s: &mut State| {
-            CLOSE_REQUESTED.store(true, Ordering::SeqCst);
-        })
-        .child(text("\u{00d7}").font(type_::TITLE).color(t.text));
+    let (_iw, ih) = s.image_points();
+    let panel_h = (ih * 0.52).clamp(190.0, 560.0);
+    let safe = cx.safe_area();
+    let top = s.ui.status_bar_height.max(8.0);
+    let bottom = safe[2].max(0.0);
 
-    let header = row()
-        .w_full()
-        .items_center()
-        .gap(8.0)
-        .child(
-            text(panel_title(s))
-                .font(type_::TITLE)
-                .color(t.text)
-                .grow(1.0),
-        )
-        .child(close);
-
-    let entries = if s.entries.is_empty() {
-        vec![
-            text("No lookup yet. Tap a word in the overlay behind this panel.")
-                .font(type_::BODY)
-                .color(t.text_secondary)
-                .w_full()
-                .wrap(),
-        ]
-    } else {
-        s.entries
-            .iter()
-            .take(MAX_ENTRIES)
-            .map(|entry| {
-                text(entry)
-                    .font(type_::BODY)
-                    .color(t.text_secondary)
-                    .w_full()
-                    .wrap()
-            })
-            .collect()
-    };
-
-    col()
+    let mut root = el()
         .w_full()
         .h_full()
-        .padding(16.0)
-        .gap(10.0)
-        .fill(t.bg)
-        .child(header)
-        .children(entries)
+        .on_drag(move |s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
+            let panel_top = ih - panel_h - bottom - 60.0;
+            if s.ui.panel.is_some() && d.start_y >= panel_top {
+                return;
+            }
+            match d.phase {
+                Phase::Down => {
+                    s.pan_start = Some((s.camera.tx, s.camera.ty));
+                    s.dragged = false;
+                }
+                Phase::Move => {
+                    if d.dx.abs() > 8.0 || d.dy.abs() > 8.0 {
+                        s.dragged = true;
+                    }
+                    if s.dragged {
+                        if let Some((tx0, ty0)) = s.pan_start {
+                            s.camera.tx = tx0 + d.dx;
+                            s.camera.ty = ty0 + d.dy;
+                            s.clamp_camera();
+                        }
+                    }
+                }
+                Phase::Up => {
+                    s.pan_start = None;
+                    s.dragged = false;
+                }
+            }
+        })
+        .on_wheel(|s: &mut State, e: WheelEvent, _tx: &mut rune::Tx| {
+            s.camera.tx += e.dx;
+            s.camera.ty += e.dy;
+            s.clamp_camera();
+            true
+        })
+        .on_magnify(|s: &mut State, e: MagnifyEvent, _tx: &mut rune::Tx| {
+            let old = s.camera.scale;
+            let new = (old * (1.0 + e.delta)).clamp(1.0, 5.0);
+            if (new - old).abs() > 0.0001 {
+                let fx = e.x;
+                let fy = e.y;
+                s.camera.tx = fx - (fx - s.camera.tx) * (new / old);
+                s.camera.ty = fy - (fy - s.camera.ty) * (new / old);
+                s.camera.scale = new;
+                s.clamp_camera();
+            }
+            true
+        })
+        .child(glyph_layer(s));
+
+    // Back / close control, above the glyphs.
+    root = root.child(
+        el()
+            .role("button")
+            .label("Close overlay")
+            .absolute(12.0 + safe[3].max(0.0), top + 6.0)
+            .size(40.0, 40.0)
+            .radius(20.0)
+            .fill(t.card)
+            .on_press(|s: &mut State| {
+                if s.ui.panel.is_some() {
+                    s.ui.panel = None;
+                    s.ui.alternatives = None;
+                    queue(serde_json::json!({ "action": "closePanel" }));
+                } else {
+                    queue(serde_json::json!({ "action": "close" }));
+                }
+            })
+            .center()
+            .child(text("←").font(TextStyle::new(20.0, 500.0)).color(t.text)),
+    );
+
+    if !s.ui.status.is_empty() {
+        let status_y = if s.ui.panel.is_some() {
+            (ih - panel_h - bottom - 34.0).max(top + 52.0)
+        } else {
+            (ih - bottom - 34.0).max(top + 52.0)
+        };
+        root = root.child(
+            row()
+                .absolute(0.0, status_y)
+                .w_full()
+                .justify_center()
+                .child(
+                    text(s.ui.status.clone())
+                        .font(type_::SECTION)
+                        .color(t.text)
+                        .padding(6.0)
+                        .fill(t.card)
+                        .radius(12.0),
+                ),
+        );
+    }
+
+    if s.ui.panel.as_deref() == Some("alternatives") {
+        root = root.child(alternatives_panel(s, &t, panel_h, bottom));
+        root = root.child(neighbors_strip(s, &t, panel_h, bottom));
+    } else if s.ui.panel.as_deref() == Some("lookup") {
+        root = root.child(lookup_panel(s, &t, panel_h, bottom));
+        root = root.child(neighbors_strip(s, &t, panel_h, bottom));
+    }
+
+    if let Some(toast) = &s.ui.toast {
+        root = root.child(
+            row()
+                .absolute(0.0, (ih - panel_h - 64.0).max(top + 60.0))
+                .w_full()
+                .justify_center()
+                .child(
+                    text(toast.clone())
+                        .font(type_::BODY)
+                        .color(t.text)
+                        .padding(10.0)
+                        .fill(t.card)
+                        .radius(12.0)
+                        .wrap(),
+                ),
+        );
+    }
+    root
 }
 
-/// Runs once per `RuneView`, on the Android UI thread, from `nativeInit`.
+fn poll(s: &mut State, now: f64, _tx: &mut rune::Tx) -> bool {
+    let mut changed = false;
+    if let Some(until) = s.toast_until {
+        if Instant::now() >= until {
+            s.ui.toast = None;
+            s.toast_until = None;
+            changed = true;
+        }
+    }
+    let _ = now;
+    changed
+}
+
+fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut rune::Tx) -> bool {
+    match ev.key {
+        Key::Escape => {
+            if s.ui.panel.is_some() {
+                s.ui.panel = None;
+                s.ui.alternatives = None;
+                queue(serde_json::json!({ "action": "closePanel" }));
+            } else {
+                queue(serde_json::json!({ "action": "close" }));
+            }
+            true
+        }
+        Key::Left => {
+            s.move_selection(-1, 0);
+            true
+        }
+        Key::Right => {
+            s.move_selection(1, 0);
+            true
+        }
+        Key::Up => {
+            s.move_selection(0, -1);
+            true
+        }
+        Key::Down => {
+            s.move_selection(0, 1);
+            true
+        }
+        Key::Enter => {
+            if let Some(sel) = s.ui.selection.clone() {
+                s.ui.panel = Some("lookup".to_string());
+                queue(serde_json::json!({
+                    "action": "lookup",
+                    "line": sel.line,
+                    "char": sel.char,
+                }));
+            }
+            true
+        }
+        Key::Tab => {
+            if let Some(sel) = s.ui.selection.clone() {
+                s.ui.panel = Some("alternatives".to_string());
+                queue(serde_json::json!({
+                    "action": "alternatives",
+                    "line": sel.line,
+                    "char": sel.char,
+                }));
+            }
+            true
+        }
+        _ => {
+            let _ = tx;
+            false
+        }
+    }
+}
+
 pub fn start() {
-    let spec = AppSpec::new(
-        "InstantJPDict Rune Overlay",
-        (360.0, PANEL_HEIGHT),
-        State::from_panel,
-        view,
-    );
+    STARTED.store(true, Ordering::SeqCst);
+    let spec = AppSpec {
+        poll: Some(poll),
+        on_key: Some(on_key),
+        ..AppSpec::new(
+            APP_TITLE,
+            DEFAULT_VIEWPORT,
+            State::from_globals,
+            view,
+        )
+    };
     let app = App::new(spec);
     if let Ok(mut slot) = HANDLE.lock() {
         *slot = Some(app.handle());
@@ -133,94 +1057,132 @@ pub fn start() {
 
 rune::android_main!(start);
 
-unsafe fn to_string(env: *mut JNIEnv, value: jstring) -> Option<String> {
+unsafe fn jstring_to_string(env: *mut JNIEnv, value: jstring) -> Option<String> {
     if value.is_null() || env.is_null() {
         return None;
     }
-    let get = unsafe { (**env).GetStringUTFChars? };
-    let chars = unsafe { get(env, value, ptr::null_mut()) };
+    let get = unsafe { (**env).GetStringChars? };
+    let mut is_copy = 0;
+    let chars = unsafe { get(env, value, &mut is_copy) };
     if chars.is_null() {
         return None;
     }
-    let text = unsafe { CStr::from_ptr(chars) }
-        .to_string_lossy()
-        .into_owned();
-    if let Some(release) = unsafe { (**env).ReleaseStringUTFChars } {
+    let len = unsafe { (**env).GetStringLength? };
+    let len = unsafe { len(env, value) }.max(0) as usize;
+    let slice = unsafe { std::slice::from_raw_parts(chars, len) };
+    let text = String::from_utf16_lossy(slice);
+    if let Some(release) = unsafe { (**env).ReleaseStringChars } {
         unsafe { release(env, value, chars) };
     }
     Some(text)
 }
 
-unsafe fn entry_at(env: *mut JNIEnv, entries: jobjectArray, index: jint) -> Option<String> {
-    let get = unsafe { (**env).GetObjectArrayElement? };
-    let item = unsafe { get(env, entries, index) };
-    if item.is_null() {
+unsafe fn jbytearray_to_vec(env: *mut JNIEnv, array: jbyteArray) -> Option<Vec<u8>> {
+    if array.is_null() || env.is_null() {
         return None;
     }
-    let value = unsafe { to_string(env, item as jstring) };
-    if let Some(delete) = unsafe { (**env).DeleteLocalRef } {
-        unsafe { delete(env, item) };
+    let len = unsafe { (**env).GetArrayLength.map(|f| f(env, array)) }.unwrap_or(0).max(0) as usize;
+    if len == 0 {
+        return Some(Vec::new());
     }
-    value
+    let get = unsafe { (**env).GetByteArrayElements? };
+    let elems = unsafe { get(env, array, ptr::null_mut()) };
+    if elems.is_null() {
+        return None;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(elems as *const u8, len) }.to_vec();
+    if let Some(release) = unsafe { (**env).ReleaseByteArrayElements } {
+        unsafe { release(env, array, elems, JNI_ABORT) };
+    }
+    Some(bytes)
 }
 
-/// `RuneOverlayBridge.nativeSetPanel(word, entries)`.
-///
-/// Called on the UI thread right after the `RuneView` is attached, and again on every lookup.
-/// Storing the data before applying it means a call that races the Rune entry point is still
-/// picked up by `State::from_panel`.
+fn new_jstring(env: *mut JNIEnv, text: &str) -> jstring {
+    if env.is_null() {
+        return ptr::null_mut();
+    }
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let Some(new_string) = (unsafe { (**env).NewString }) else {
+        return ptr::null_mut();
+    };
+    unsafe { new_string(env, units.as_ptr(), units.len() as jint) }
+}
+
+/// `RuneOverlayBridge.nativeSetImage(png)`.
 #[unsafe(no_mangle)]
-pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetPanel(
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetImage(
     env: *mut JNIEnv,
     _this: jobject,
-    word: jstring,
-    entries: jobjectArray,
+    png: jbyteArray,
 ) {
-    let Some(word) = (unsafe { to_string(env, word) }) else {
+    let Some(bytes) = (unsafe { jbytearray_to_vec(env, png) }) else {
         return;
     };
-    let mut list = Vec::new();
-    if !entries.is_null() {
-        let len = unsafe { (**env).GetArrayLength.map(|f| f(env, entries)) }
-            .unwrap_or(0)
-            .max(0);
-        for index in 0..len.min(MAX_ENTRIES as jint) {
-            if let Some(entry) = unsafe { entry_at(env, entries, index) } {
-                if !entry.is_empty() {
-                    list.push(entry);
-                }
-            }
-        }
+    if bytes.is_empty() {
+        return;
     }
-
-    let data = PanelData {
-        word,
-        entries: list,
+    let Ok(decoded) = image::load_from_memory(&bytes) else {
+        eprintln!("rune_overlay: screenshot decode failed");
+        return;
     };
+    let rgba = decoded.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    if w == 0 || h == 0 {
+        return;
+    }
+    let pixels = Pixels::new();
+    pixels.set(w, h, rgba.into_raw());
     {
-        let mut panel = PANEL.lock().unwrap_or_else(|e| e.into_inner());
-        *panel = data.clone();
+        let mut slot = IMAGE.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = Some((w, h, pixels.clone()));
     }
     if let Ok(handle) = HANDLE.lock() {
         if let Some(handle) = handle.as_ref() {
+            let pixels = pixels.clone();
             handle.update(move |s, _tx| {
-                s.word = data.word.clone();
-                s.entries = data.entries.clone();
+                s.image = Some(pixels);
             });
         }
     }
 }
 
-/// `RuneOverlayBridge.nativeTakeCloseRequest()`: true once, after the Rune close target was
-/// pressed. Polled by the Kotlin overlay host, which owns removal of the window.
+/// `RuneOverlayBridge.nativeSetState(json)`.
 #[unsafe(no_mangle)]
-pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeTakeCloseRequest(
-    _env: *mut JNIEnv,
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetState(
+    env: *mut JNIEnv,
     _this: jobject,
-) -> jboolean {
-    if CLOSE_REQUESTED.swap(false, Ordering::SeqCst) {
-        JNI_TRUE
-    } else {
-        JNI_FALSE
+    json: jstring,
+) {
+    let Some(json) = (unsafe { jstring_to_string(env, json) }) else {
+        return;
+    };
+    let Ok(ui) = serde_json::from_str::<UiState>(&json) else {
+        eprintln!("rune_overlay: bad UI state JSON");
+        return;
+    };
+    {
+        let mut slot = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = Some(ui.clone());
+    }
+    if let Ok(handle) = HANDLE.lock() {
+        if let Some(handle) = handle.as_ref() {
+            handle.update(move |s, tx| s.apply(ui, tx));
+        }
+    }
+}
+
+/// `RuneOverlayBridge.nativeTakeAction()`: the next user action as JSON, or null.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeTakeAction(
+    env: *mut JNIEnv,
+    _this: jobject,
+) -> jstring {
+    let action = ACTIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .pop_front();
+    match action {
+        Some(action) => new_jstring(env, &action),
+        None => ptr::null_mut(),
     }
 }

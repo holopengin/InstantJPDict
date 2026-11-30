@@ -1,96 +1,102 @@
 package com.holopengin.instantjpdict
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.PixelFormat
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
+import com.google.gson.Gson
 import dev.rune.RuneView
-import kotlin.math.min
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /**
- * Spike switch for the Rune-rendered overlay.
+ * experiment/rune-overlay: the accessibility overlay is Rune.
  *
- * `true` sends the accessibility overlay's results panel through Rune.
- * `false` restores the pre-spike `OcrOverlayView` path untouched. This is a
- * source constant, not a setting: the branch is a device experiment, and the
- * fallback is here so a broken Rune build never leaves the service windowless.
+ * The old `OcrOverlayView` / `LineOverlayView` no longer host the accessibility overlay. This
+ * host owns the full-screen accessibility-overlay window, loads `dev.rune.RuneView`, pushes the
+ * captured screenshot and a JSON UI state, and polls the Rune action queue. Kotlin remains the
+ * owner of OCR, the dictionary and the controller; Rune owns every visible pixel and gesture.
  */
-const val RUNE_OVERLAY_ENABLED = true
-
-/** JNI surface of `rune_overlay`; every call happens on the UI thread. */
 object RuneOverlayBridge {
     init {
         System.loadLibrary("rune_overlay")
     }
 
-    fun setPanel(word: String, entries: List<String>) {
-        nativeSetPanel(word, entries.toTypedArray())
+    fun setImage(png: ByteArray) {
+        nativeSetImage(png)
     }
 
-    fun takeCloseRequest(): Boolean = nativeTakeCloseRequest()
+    fun setState(json: String) {
+        nativeSetState(json)
+    }
 
-    private external fun nativeSetPanel(word: String, entries: Array<String>)
-    private external fun nativeTakeCloseRequest(): Boolean
+    fun takeAction(): String? = nativeTakeAction()
+
+    private external fun nativeSetImage(png: ByteArray)
+    private external fun nativeSetState(json: String)
+    private external fun nativeTakeAction(): String?
 }
 
-/**
- * Hosts one `dev.rune.RuneView` in an accessibility-overlay window.
- *
- * The window is deliberately only as tall as the panel and
- * `FLAG_NOT_FOCUSABLE`: touches above it reach the app underneath, and showing
- * the panel cannot take input focus (or the IME) from that app. The service
- * still owns the window: it creates this host, pushes lookup data in, and
- * removes the view when the host reports the Rune close target.
- */
 class RuneOverlayHost(
     private val context: Context,
     private val windowManager: WindowManager,
-    private val onDismissRequested: () -> Unit,
+    private val onAction: (JSONObject) -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
+    private val gson = Gson()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val view = RuneView(context, LIBRARY)
     private var shown = false
     private var closed = false
 
-    private val closePoll = object : Runnable {
+    private val actionPoll = object : Runnable {
         override fun run() {
             if (closed) return
-            if (RuneOverlayBridge.takeCloseRequest()) {
-                onDismissRequested()
-                return
+            while (true) {
+                val action = RuneOverlayBridge.takeAction() ?: break
+                try {
+                    onAction(JSONObject(action))
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Rune action failed: $action", t)
+                }
+                if (closed) return
             }
-            handler.postDelayed(this, CLOSE_POLL_MS)
+            handler.postDelayed(this, ACTION_POLL_MS)
         }
     }
 
-    /** Adds the window; false means the service should keep using the Android overlay. */
+    /** Adds the full-screen window; false lets the service stop cleanly. */
     fun show(): Boolean {
-        val metrics = context.resources.displayMetrics
-        val height = min((PANEL_HEIGHT_DP * metrics.density).toInt(), (metrics.heightPixels * 0.62f).toInt())
         val params = WindowManager.LayoutParams().apply {
             type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             format = PixelFormat.TRANSLUCENT
-            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             width = WindowManager.LayoutParams.MATCH_PARENT
-            this.height = height
-            gravity = Gravity.BOTTOM
-            if (Build.VERSION.SDK_INT >= 28) {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+            height = WindowManager.LayoutParams.MATCH_PARENT
+            gravity = Gravity.FILL
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         return try {
             windowManager.addView(view, params)
             shown = true
             view.onResume()
-            handler.postDelayed(closePoll, CLOSE_POLL_MS)
+            handler.postDelayed(actionPoll, ACTION_POLL_MS)
             true
         } catch (t: Throwable) {
-            Log.e(TAG, "Rune overlay window refused; falling back to the Android overlay", t)
+            Log.e(TAG, "Rune overlay window refused", t)
             try {
                 view.onDestroy()
             } catch (ignored: Throwable) {
@@ -100,15 +106,44 @@ class RuneOverlayHost(
         }
     }
 
-    fun setPanel(word: String, entries: List<String>) {
+    fun setImage(bitmap: Bitmap) {
         if (closed) return
-        RuneOverlayBridge.setPanel(word, entries)
+        ioScope.launch {
+            val bytes = try {
+                ByteArrayOutputStream().use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    out.toByteArray()
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "screenshot PNG encode failed", t)
+                return@launch
+            }
+            withContext(Dispatchers.Main) {
+                if (!closed) {
+                    try {
+                        RuneOverlayBridge.setImage(bytes)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "screenshot upload failed", t)
+                    }
+                }
+            }
+        }
+    }
+
+    internal fun setState(state: RuneUiState) {
+        if (closed) return
+        try {
+            RuneOverlayBridge.setState(gson.toJson(state))
+        } catch (t: Throwable) {
+            Log.e(TAG, "state upload failed", t)
+        }
     }
 
     fun close() {
         if (closed) return
         closed = true
-        handler.removeCallbacks(closePoll)
+        handler.removeCallbacks(actionPoll)
+        ioScope.cancel()
         if (shown) {
             shown = false
             try {
@@ -124,7 +159,6 @@ class RuneOverlayHost(
     private companion object {
         const val TAG = "RuneOverlay"
         const val LIBRARY = "rune_overlay"
-        const val PANEL_HEIGHT_DP = 420f
-        const val CLOSE_POLL_MS = 100L
+        const val ACTION_POLL_MS = 40L
     }
 }

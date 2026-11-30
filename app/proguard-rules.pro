@@ -33,6 +33,17 @@
 -keep class dev.rune.** { *; }
 # The bridge's JNI exports use the standard Java_... symbol names.
 -keep class com.holopengin.instantjpdict.RuneOverlayBridge { *; }
+# Gson maps these to the Rust UiState by field name; R8 renaming them would
+# silently produce an empty panel in release.
+-keep class com.holopengin.instantjpdict.RuneUiState { *; }
+-keep class com.holopengin.instantjpdict.RuneLine { *; }
+-keep class com.holopengin.instantjpdict.RuneSelection { *; }
+-keep class com.holopengin.instantjpdict.RuneLookup { *; }
+-keep class com.holopengin.instantjpdict.RuneEntry { *; }
+-keep class com.holopengin.instantjpdict.RuneReadingGroup { *; }
+-keep class com.holopengin.instantjpdict.RuneAlternatives { *; }
+-keep class com.holopengin.instantjpdict.RuneCandidate { *; }
+-keep class com.holopengin.instantjpdict.RuneNeighbors { *; }
 
 # JNA Rules
 -keep class com.sun.jna.** { *; }
