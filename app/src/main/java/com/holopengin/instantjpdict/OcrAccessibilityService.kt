@@ -85,6 +85,13 @@ class OcrAccessibilityService : AccessibilityService() {
     /** #57: the shared OCR overlay surface; null when no overlay is showing. */
     private var overlayView: OcrOverlayView? = null
     /**
+     * experiment/rune-overlay: the Rune-rendered results panel. Non-null only
+     * while the Rune experiment is showing; [overlayView] and this are never
+     * both set, so every "is an overlay up?" check goes through [overlayActive].
+     */
+    private var runeOverlay: RuneOverlayHost? = null
+    private val overlayActive: Boolean get() = overlayView != null || runeOverlay != null
+    /**
      * A1/#86: the overlay pass currently inside the nets, or null when none has
      * run. Kept so [onDestroy] can defer `ocrEngine.close()` behind it — a
      * cancellation cannot interrupt a non-suspending native detect, and closing
@@ -158,7 +165,7 @@ class OcrAccessibilityService : AccessibilityService() {
                 // all close a system dialog. It matters only when it closed over our
                 // overlay; on its own it must never disable the service — this was
                 // one path that flipped the switch off under the user in Settings.
-                Intent.ACTION_CLOSE_SYSTEM_DIALOGS -> if (overlayView != null) {
+                Intent.ACTION_CLOSE_SYSTEM_DIALOGS -> if (overlayActive) {
                     closeOverlay("system dialog closed over the overlay")
                 }
             }
@@ -200,7 +207,7 @@ class OcrAccessibilityService : AccessibilityService() {
         super.onConfigurationChanged(newConfig)
         // A rotation invalidates the overlay: its text boxes were placed for the
         // old orientation.
-        if (overlayView != null) {
+        if (overlayActive) {
             closeOverlay("rotation")
         }
     }
@@ -458,7 +465,7 @@ class OcrAccessibilityService : AccessibilityService() {
         }
         lastActivationAt = now
         lastActivationReason = reason
-        if (overlayView != null) {
+        if (overlayActive) {
             Log.d(TAG, "activation '$reason' with the overlay already up; ignoring")
             return
         }
@@ -500,7 +507,7 @@ class OcrAccessibilityService : AccessibilityService() {
         // The gate checked this at activation time; the retry comes ~800 ms later,
         // by which point the user may have activated again (the guard window has
         // passed) and an overlay of their own is up. Nothing to capture then.
-        if (overlayView != null) {
+        if (overlayActive) {
             Log.d(TAG, "activation '$reason': an overlay is up by capture time; not capturing")
             return
         }
@@ -581,7 +588,7 @@ class OcrAccessibilityService : AccessibilityService() {
     }
 
     private fun showScreenshotOverlay(image: Bitmap) {
-        if (isDestroyed || overlayView != null) return
+        if (isDestroyed || overlayActive) return
         // A8/#86: the engine is built off the main thread, so a trigger in the
         // service's first moments can arrive before it exists. Wait for the build
         // rather than reading an uninitialised lateinit — the capture bitmap is
@@ -591,7 +598,7 @@ class OcrAccessibilityService : AccessibilityService() {
         if (ready != null && !ready.isCompleted) {
             serviceScope.launch {
                 ready.join()
-                if (!isDestroyed && overlayView == null) showScreenshotOverlayNow(image)
+                if (!isDestroyed && !overlayActive) showScreenshotOverlayNow(image)
             }
             return
         }
@@ -599,9 +606,14 @@ class OcrAccessibilityService : AccessibilityService() {
     }
 
     private fun showScreenshotOverlayNow(image: Bitmap) {
-        if (isDestroyed || overlayView != null) return
+        if (isDestroyed || overlayActive) return
         controller.resetState()
         Log.d(TAG, "showScreenshotOverlay detThresh=${OcrEngine.getDetThresh(this)} longSide=${OcrEngine.getDetLongSide(this)}")
+
+        // experiment/rune-overlay: the panel is Rune-rendered, but the service
+        // stays the owner of OCR, lookup and the window. A refused window or a
+        // missing .so falls through to the Android overlay below.
+        if (RUNE_OVERLAY_ENABLED && showRuneOverlayNow(image)) return
 
         val params = WindowManager.LayoutParams().apply {
             type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
@@ -718,8 +730,116 @@ class OcrAccessibilityService : AccessibilityService() {
         ocrPass = view.startOcr()
     }
 
+    /**
+     * experiment/rune-overlay: the Rune panel path.
+     *
+     * The service still captures the screen and owns OCR. This function installs
+     * the recognised page into the same [controller] the Android overlay uses,
+     * performs one real dictionary lookup (the first Japanese character on the
+     * page), and pushes the selected surface word plus the first few entries to
+     * the Rune cdylib over JNI. Rune never opens the database or the OCR engine;
+     * the bridge is the boundary under test.
+     *
+     * Returns false only when the Rune window could not be added, so the caller
+     * can fall back to [OcrOverlayView].
+     */
+    private fun showRuneOverlayNow(image: Bitmap): Boolean {
+        val host = try {
+            RuneOverlayHost(this, windowManager) { closeOverlay("rune close target") }
+        } catch (t: Throwable) {
+            Log.e(TAG, "rune overlay could not load; falling back to the Android overlay", t)
+            return false
+        }
+        if (!host.show()) return false
+        runeOverlay = host
+        host.setPanel("Recognising…", emptyList())
+        Log.d(TAG, "rune overlay up ${SystemClock.elapsedRealtime() - lastActivationAt} ms after the '$lastActivationReason' activation")
+
+        ocrPass = serviceScope.launch {
+            val pageLines = try {
+                withContext(Dispatchers.IO) { ocrEngine.recognizePage(image) }
+            } catch (t: Throwable) {
+                Log.e(TAG, "rune overlay: page recognition failed", t)
+                host.setPanel("OCR failed", listOf(t.message ?: t.javaClass.simpleName))
+                return@launch
+            }
+            if (runeOverlay !== host) return@launch
+
+            controller.activeLineBoxes = pageLines.map { it.first }
+            controller.activeLineResults = pageLines.map { it.second }.toMutableList()
+            controller.updateGlobalData()
+
+            var lookup: OcrOverlayStateController.Result? = null
+            var attempted = 0
+            for (lineIdx in controller.activeLineResults.indices) {
+                val line = controller.activeLineResults[lineIdx] ?: continue
+                val charIdx = line.text.indexOfFirst { isLookupChar(it) }
+                if (charIdx < 0) continue
+                if (attempted++ >= MAX_RUNE_LOOKUPS) break
+                lookup = controller.lookup(lineIdx, charIdx)
+                if (lookup?.matches?.isNotEmpty() == true) break
+            }
+            if (runeOverlay !== host) return@launch
+
+            val result = lookup
+            if (result == null || result.matches.isEmpty()) {
+                host.setPanel(
+                    "No dictionary match",
+                    listOf("OCR found ${pageLines.size} lines and ${controller.activeAllChars.size} characters."),
+                )
+                return@launch
+            }
+            val word = result.cacheKey.take(result.maxLen)
+            val entries = result.matches.take(MAX_RUNE_ENTRIES).map(::runeEntryLine)
+            host.setPanel(word, entries)
+        }
+        return true
+    }
+
+    private fun isLookupChar(c: Char): Boolean {
+        val code = c.code
+        return code in 0x3040..0x30FF ||
+            code in 0x3400..0x9FFF ||
+            code in 0xF900..0xFAFF ||
+            code in 0xFF66..0xFF9F
+    }
+
+    /** One line of the Rune panel: headword, reading, first sense text, dictionary. */
+    private fun runeEntryLine(entry: FormattedEntry): String {
+        val reading = entry.readingGroups.firstOrNull()?.reading.orEmpty()
+        val sense = entry.readingGroups
+            .asSequence()
+            .flatMap { it.senseGroups.asSequence() }
+            .flatMap { it.senses.asSequence() }
+            .flatMap { it.nodes.asSequence() }
+            .filterIsInstance<DefinitionNode.Text>()
+            .map { it.text }
+            .filter { it.isNotBlank() }
+            .take(3)
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .take(160)
+        return buildString {
+            append(entry.term)
+            if (reading.isNotEmpty() && reading != entry.term) append(" [").append(reading).append(']')
+            if (sense.isNotEmpty()) append(" — ").append(sense)
+            entry.dictionaryName?.let { append(" (").append(it).append(')') }
+        }
+    }
+
     override fun onKeyEvent(event: KeyEvent?): Boolean {
         val keyEvent = event ?: return super.onKeyEvent(event)
+
+        // The Rune window is FLAG_NOT_FOCUSABLE, so keys normally keep going to
+        // the app underneath. Back still reaches the service: treat it as the
+        // panel's close target rather than letting it fall through.
+        if (runeOverlay != null) {
+            if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK && keyEvent.action == KeyEvent.ACTION_UP) {
+                closeOverlay("back")
+                return true
+            }
+            return super.onKeyEvent(event)
+        }
         
         // Handle global shortcut when overlay is NOT showing
         if (overlayView == null) {
@@ -766,10 +886,16 @@ class OcrAccessibilityService : AccessibilityService() {
 
 
     private fun hideScreenshotOverlay() {
-        val view = overlayView ?: return
-        view.onClosed()
-        overlayView = null
-        if (view.isAttachedToWindow) try { windowManager.removeViewImmediate(view) } catch (e: Exception) { Log.e(TAG, "Error removing overlay", e) }
+        runeOverlay?.let { host ->
+            runeOverlay = null
+            host.close()
+        }
+        val view = overlayView
+        if (view != null) {
+            view.onClosed()
+            overlayView = null
+            if (view.isAttachedToWindow) try { windowManager.removeViewImmediate(view) } catch (e: Exception) { Log.e(TAG, "Error removing overlay", e) }
+        }
         controller.resetState()
     }
 
@@ -798,6 +924,13 @@ class OcrAccessibilityService : AccessibilityService() {
         // #105: the no-overlay branch used to re-attach the floating button here
         // (the system drops an overlay window on the way to the secure camera).
         // There is no window of ours to restore any more, so it is just a return.
+        if (runeOverlay != null) {
+            val eventPackage = event.packageName?.toString()
+            if (eventPackage == null || eventPackage == packageName) return
+            if (event.isFullScreen != true) return
+            closeOverlay("rune overlay left behind by $eventPackage")
+            return
+        }
         val view = overlayView ?: return
         val eventPackage = event.packageName?.toString()
         if (eventPackage == null || eventPackage == packageName) return
@@ -843,6 +976,9 @@ class OcrAccessibilityService : AccessibilityService() {
 
     private companion object {
         private const val TAG = "OcrAccessibilityService"
+        /** experiment/rune-overlay: stop after this many dictionary lookups on one page. */
+        private const val MAX_RUNE_LOOKUPS = 8
+        private const val MAX_RUNE_ENTRIES = 4
 
         /**
          * #105: how long a FRESH BIND waits before asking for the screenshot.

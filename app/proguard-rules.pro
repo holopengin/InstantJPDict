@@ -26,6 +26,14 @@
 # Keep UniFFI generated classes
 -keep class uniffi.nav_graph_core.** { *; }
 
+# experiment/rune-overlay: Rune's Android host binds `dev.rune.RuneView`'s
+# native methods by name (RegisterNatives) and looks up the rest of the class
+# (scheduleFrame, postWake, setImeState, ...) with GetMethodID. R8 renaming any
+# of those turns a working panel into a `NoSuchMethodError` inside a frame.
+-keep class dev.rune.** { *; }
+# The bridge's JNI exports use the standard Java_... symbol names.
+-keep class com.holopengin.instantjpdict.RuneOverlayBridge { *; }
+
 # JNA Rules
 -keep class com.sun.jna.** { *; }
 -keepclassmembers class com.sun.jna.** {

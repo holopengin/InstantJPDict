@@ -1,0 +1,27 @@
+[package]
+name = "rune_overlay"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+name = "rune_overlay"
+
+[dependencies]
+# Rune is pre-release and its `dev` branch is never rewritten. Pinned to the
+# revision the PC app builds against so both frontends use the same host code.
+rune = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+jni-sys = "0.3"
+
+# Rune ships patched forks in its workspace; Cargo does not inherit a
+# dependency's patches, so every app embedding Rune must patch them at the
+# same revision.
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "353829be7e704f6df380a6159103a0918a080690" }
