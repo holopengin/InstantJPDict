@@ -206,6 +206,9 @@ android {
         ndkVersion = "28.2.13676358"
         ndk {
             abiFilters.add("arm64-v8a")
+            // experiment/rune-overlay: local emulator runs need the host ABI.
+            // Release builds pass nothing and ship arm64 only.
+            providers.gradleProperty("emulatorAbi").orNull?.let { abiFilters.add(it) }
         }
     }
 

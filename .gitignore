@@ -29,3 +29,6 @@ tools/char_placement/real_dump/target/
 
 # Rune overlay spike: Rust build output is rebuilt by rune_overlay/build_rune_overlay.sh
 rune_overlay/target/
+
+# Emulator-only native libraries (built locally with -PemulatorAbi=x86_64)
+app/src/main/jniLibs/x86_64/
