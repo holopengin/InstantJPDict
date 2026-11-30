@@ -79,7 +79,20 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
     }
 }
 
+// ————— experiment/rune-overlay: temporary install identity —————
+// This branch must never take the normal id or label, even if it is tagged or
+// built with -Ptagged, so an experiment APK always lands beside the rc16
+// release instead of updating it. Both builds use the maintainer's release key
+// and a separate data directory; the accessibility service has to be enabled
+// once for the new id. Remove this block when the experiment is merged.
+val runeExperiment = true
+val runeExperimentSuffix = ".rune"
+val runeExperimentVersion = "-rune"
+val runeExperimentLabel = "InstantJPDict Rune"
+
 // ————— Build namespace and the static shortcut —————
+// The rune experiment block above overrides both suffixes with `.rune`; the
+// tag check below still runs for the normal branches.
 // A test build must install ALONGSIDE a release install, not fight it for the
 // same application id: different signatures and separate data mean the two
 // cannot share one. Commits without an exact tag therefore build as a `.dev`
@@ -112,7 +125,8 @@ val taggedBuild = when {
 }
 logger.lifecycle(
     "build namespace: " +
-        (if (taggedBuild) "tagged (normal id)" else "untagged (dev id)") +
+        (if (runeExperiment) "rune experiment id ($runeExperimentSuffix)"
+        else if (taggedBuild) "tagged (normal id)" else "untagged (dev id)") +
         (if (explicitDevNamespace || explicitTaggedNamespace) " [explicit]" else " [from git]")
 )
 
@@ -231,17 +245,25 @@ android {
             // Debug installs never share the release id either: the debug key
             // differs from the release key, so without a suffix installing a
             // debug APK over the normal app needs an uninstall.
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            manifestPlaceholders["appLabel"] = "InstantJPDict Debug"
+            applicationIdSuffix = if (runeExperiment) "$runeExperimentSuffix.debug" else ".debug"
+            versionNameSuffix = if (runeExperiment) "$runeExperimentVersion-debug" else "-debug"
+            manifestPlaceholders["appLabel"] =
+                if (runeExperiment) "$runeExperimentLabel Debug" else "InstantJPDict Debug"
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (!taggedBuild) {
-                applicationIdSuffix = ".dev"
-                versionNameSuffix = "-dev"
-                manifestPlaceholders["appLabel"] = "InstantJPDict Dev"
+            when {
+                runeExperiment -> {
+                    applicationIdSuffix = runeExperimentSuffix
+                    versionNameSuffix = runeExperimentVersion
+                    manifestPlaceholders["appLabel"] = runeExperimentLabel
+                }
+                !taggedBuild -> {
+                    applicationIdSuffix = ".dev"
+                    versionNameSuffix = "-dev"
+                    manifestPlaceholders["appLabel"] = "InstantJPDict Dev"
+                }
             }
             // The maintainer's release key when ~/.config/instantjpdict is
             // configured, the debug key otherwise (with a warning). Installs

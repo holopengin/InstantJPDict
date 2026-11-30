@@ -3,6 +3,15 @@
 Branch: `experiment/rune-overlay`, based on `e9b389d` (`v1.0.0-rc16`). No RC is
 cut from this branch.
 
+Install identity (temporary): `com.holopengin.instantjpdict.rune`, version
+`1.0.0-rc16-rune`, label **InstantJPDict Rune**. The release build on this
+branch always uses that id and label — even if it is tagged or built with
+`-Ptagged` — so it installs beside the rc16 release and cannot update it. The
+debug build is `com.holopengin.instantjpdict.rune.debug` / **InstantJPDict Rune
+Debug**. Enable the accessibility service once for the new id. Set
+`runeExperiment = false` in `app/build.gradle.kts` to restore the normal
+tagged/dev identity logic.
+
 The goal was to replace the accessibility overlay's Android results panel with
 a Rune-rendered one, keep the service as the owner of OCR/dictionary state, and
 find out whether `dev.rune.RuneView` can live in the service's
@@ -28,8 +37,9 @@ find out whether `dev.rune.RuneView` can live in the service's
 - `rune_overlay/build_rune_overlay.sh` — rebuilds the arm64 `.so`, asserts 16 KB
   LOAD alignment, strips, and copies it to `jniLibs`.
 
-`-PemulatorAbi=x86_64` adds the emulator ABI to the native filter. Release
-builds pass no property and still ship `arm64-v8a` only.
+- `app/build.gradle.kts` — the temporary `.rune` install identity (see above)
+  and `-PemulatorAbi=x86_64` for local emulator runs. Release builds pass no
+  emulator property and still ship `arm64-v8a` only.
 
 ## What worked (Android 15 / API 35 emulator, 1080x2400, 420 dpi)
 
