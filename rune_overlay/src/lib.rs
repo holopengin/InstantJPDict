@@ -834,8 +834,8 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let dark = cx.system_dark();
-    let t = tok::theme(dark);
+    // The overlay is always dark, independent of the app or system theme.
+    let t = tok::theme(true);
     let (_iw, ih) = s.image_points();
     let panel_h = (ih * 0.52).clamp(190.0, 560.0);
     let safe = cx.safe_area();
