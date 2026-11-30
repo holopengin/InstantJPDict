@@ -89,7 +89,8 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             text("No lookup yet. Tap a word in the overlay behind this panel.")
                 .font(type_::BODY)
                 .color(t.text_secondary)
-                .w_full(),
+                .w_full()
+                .wrap(),
         ]
     } else {
         s.entries
@@ -100,6 +101,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                     .font(type_::BODY)
                     .color(t.text_secondary)
                     .w_full()
+                    .wrap()
             })
             .collect()
     };

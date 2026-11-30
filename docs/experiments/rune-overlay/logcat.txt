@@ -1,0 +1,20 @@
+11-30 09:51:13.137 D/OcrAccessibilityService( 6531): activation 'service connected': foreground=com.holopengin.instantjpdict.debug; capturing
+11-30 09:51:13.229 D/OcrAccessibilityService( 6531): showScreenshotOverlay detThresh=0.25 longSide=960
+11-30 09:51:13.283 D/OcrAccessibilityService( 6531): overlay up 449 ms after the 'service connected' activation
+11-30 09:51:16.132 D/OcrAccessibilityService( 6531): screen text: mode=ocr, not reading the tree
+11-30 09:51:16.203 D/OcrAccessibilityService( 6531): addLineToResults line=0 text='9:51' boxes=4 fixedSize=43 isVertical=false
+11-30 09:51:16.219 D/OcrAccessibilityService( 6531): addLineToResults line=1 text='D' boxes=1 fixedSize=42 isVertical=false
+11-30 09:51:16.230 D/OcrAccessibilityService( 6531): addLineToResults line=2 text='Manual lookup' boxes=13 fixedSize=56 isVertical=false
+11-30 09:51:16.235 D/OcrAccessibilityService( 6531): addLineToResults line=3 text='←' boxes=1 fixedSize=40 isVertical=false
+11-30 09:51:16.235 D/OcrAccessibilityService( 6531): addLineToResults line=4 text='日本語' boxes=3 fixedSize=57 isVertical=false
+11-30 09:51:16.242 D/OcrAccessibilityService( 6531): addLineToResults line=5 text='JP → EN' boxes=7 fixedSize=34 isVertical=false
+11-30 09:51:16.249 D/OcrAccessibilityService( 6531): addLineToResults line=6 text='EN → JP' boxes=7 fixedSize=30 isVertical=false
+11-30 09:51:16.260 D/OcrAccessibilityService( 6531): addLineToResults line=7 text='No results found' boxes=16 fixedSize=43 isVertical=false
+11-30 09:52:01.025 I/ActivityManager(  579): Start proc 6720:com.holopengin.instantjpdict.debug/u0a209 for service {com.holopengin.instantjpdict.debug/com.holopengin.instantjpdict.OcrAccessibilityService}
+11-30 09:52:01.028 V/AccessibilityManagerService(  579): A enabled service requesting a11y button ComponentInfo{com.holopengin.instantjpdict.debug/com.holopengin.instantjpdict.OcrAccessibilityService} should be assign to the button or shortcut.
+11-30 09:52:02.120 D/OcrAccessibilityService( 6720): first connect since the app was updated; not an activation; not capturing
+11-30 09:52:10.741 D/OcrAccessibilityService( 6720): activation 'service connected': foreground=com.holopengin.instantjpdict.debug; capturing
+11-30 09:52:10.826 D/OcrAccessibilityService( 6720): showScreenshotOverlay detThresh=0.25 longSide=960
+11-30 09:52:10.831 D/nativeloader( 6720): Load /data/app/~~SR1gw-7P_cavTvA3MtktVw==/com.holopengin.instantjpdict.debug-CsLWcHCBrnWOJqLb6kqbeQ==/base.apk!/lib/x86_64/librune_overlay.so using ns clns-7 from class loader (caller=/data/app/~~SR1gw-7P_cavTvA3MtktVw==/com.holopengin.instantjpdict.debug-CsLWcHCBrnWOJqLb6kqbeQ==/base.apk!classes3.dex): ok
+11-30 09:52:10.842 D/OcrAccessibilityService( 6720): rune overlay up 409 ms after the 'service connected' activation
+11-30 09:52:21.188 D/OcrAccessibilityService( 6720): overlay closed (rune close target); the service stays enabled for the next activation

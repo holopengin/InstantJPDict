@@ -818,7 +818,7 @@ class OcrAccessibilityService : AccessibilityService() {
             .take(3)
             .joinToString(" ")
             .replace(Regex("\\s+"), " ")
-            .take(160)
+            .take(90)
         return buildString {
             append(entry.term)
             if (reading.isNotEmpty() && reading != entry.term) append(" [").append(reading).append(']')
