@@ -107,7 +107,6 @@ class RuneOverlayHost(
             view.alpha = 0f
             windowManager.addView(view, params)
             shown = true
-            view.holder.setFormat(PixelFormat.TRANSLUCENT)
             view.onResume()
             handler.postDelayed(actionPoll, ACTION_POLL_MS)
             handler.postDelayed(revealTimeout, IMAGE_TIMEOUT_MS)
@@ -175,7 +174,7 @@ class RuneOverlayHost(
         view.postOnAnimation {
             view.postOnAnimation {
                 if (!closed) {
-                    view.alpha = OVERLAY_ALPHA
+                    view.alpha = 1f
                     view.visibility = View.VISIBLE
                 }
             }
@@ -220,6 +219,5 @@ class RuneOverlayHost(
         const val LIBRARY = "rune_overlay"
         const val ACTION_POLL_MS = 40L
         const val IMAGE_TIMEOUT_MS = 2_500L
-        const val OVERLAY_ALPHA = 0.82f
     }
 }

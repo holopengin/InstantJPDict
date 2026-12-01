@@ -391,7 +391,17 @@ fn glyph_layer(s: &State) -> El {
                 .absolute(s.camera.tx, s.camera.ty)
                 .size(w.max(1.0), h.max(1.0))
                 .pixels_fit(img, SurfaceFit::Fill)
-                .opacity(0.94),
+                .opacity(0.86),
+        );
+        // The pre-Rune overlay's scrim: the live app stays visible, the glyphs
+        // stay readable. On a transparent Rune surface this composites over the
+        // real app, not over black.
+        layer = layer.child(
+            el()
+                .absolute(0.0, 0.0)
+                .w_full()
+                .h_full()
+                .fill(rune::oklcha(0.0, 0.0, 0.0, 0.22)),
         );
     } else {
         layer = layer.child(
@@ -1071,7 +1081,10 @@ pub fn start() {
             view,
         )
     };
-    let app = App::new(spec);
+    let app = App::new(spec).window_options(rune::WindowOptions {
+        transparent: true,
+        ..Default::default()
+    });
     if let Ok(mut slot) = HANDLE.lock() {
         *slot = Some(app.handle());
     }

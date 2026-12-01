@@ -178,7 +178,6 @@ class ShareImageActivity : AppCompatActivity() {
     private fun installRune(bitmap: Bitmap) {
         val root = container ?: return
         val view = RuneView(this, "rune_overlay")
-        view.holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
         runeView = view
         root.addView(
             view,
