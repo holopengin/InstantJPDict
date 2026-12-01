@@ -8,6 +8,7 @@ internal data class RuneUiState(
     val generation: Long,
     val status: String,
     val progress: Float,
+    val loading: Boolean,
     val density: Float,
     val statusBarHeight: Float,
     val imageWidth: Int,

@@ -92,6 +92,8 @@ class OcrAccessibilityService : AccessibilityService() {
     private var runeLookup: OcrOverlayStateController.Result? = null
     private var runeLookupLine = -1
     private var runeLookupChar = -1
+    private var runeLookupJob: Job? = null
+    private var runeLoading = false
     private var runeAltLine = -1
     private var runeAltChar = -1
     private var runePanel: String? = null
@@ -653,6 +655,9 @@ class OcrAccessibilityService : AccessibilityService() {
         runeLookup = null
         runeLookupLine = -1
         runeLookupChar = -1
+        runeLookupJob?.cancel()
+        runeLookupJob = null
+        runeLoading = false
         runeAltLine = -1
         runeAltChar = -1
         runePanel = null
@@ -787,8 +792,13 @@ class OcrAccessibilityService : AccessibilityService() {
         when (action.optString("action")) {
             "lookup" -> lookupRune(action.optInt("line"), action.optInt("char"))
             "close" -> closeOverlay("rune close")
+            "tapAway" -> tapAwayRune()
             "closePanel" -> {
-                runePanel = null
+                runeLookupJob?.cancel()
+                runeLoading = false
+                runePanel = if (runePanel == "alternatives") "lookup" else null
+                runeAltLine = -1
+                runeAltChar = -1
                 pushRuneState()
             }
             "alternatives" -> openRuneAlternatives(action.optInt("line"), action.optInt("char"))
@@ -808,6 +818,25 @@ class OcrAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun tapAwayRune() {
+        when (runePanel) {
+            "alternatives" -> runePanel = "lookup"
+            "lookup" -> {
+                runePanel = null
+                runeLookup = null
+                runeLookupJob?.cancel()
+                runeLoading = false
+            }
+            else -> {
+                closeOverlay("tap away")
+                return
+            }
+        }
+        runeAltLine = -1
+        runeAltChar = -1
+        pushRuneState()
+    }
+
     private fun lookupRune(line: Int, char: Int) {
         if (runeLines.none { it.first == line } || char < 0) return
         val active = controller.activeLineResults
@@ -820,17 +849,27 @@ class OcrAccessibilityService : AccessibilityService() {
             openRuneAlternatives(line, char)
             return
         }
-        runeStatus = "Looking up…"
-        runePanel = null
+        runeLookupLine = line
+        runeLookupChar = char
+        runeLoading = true
+        if (runePanel == null) runePanel = "lookup"
+        runeStatus = ""
         pushRuneState()
-        serviceScope.launch {
+
+        runeLookupJob?.cancel()
+        runeLookupJob = serviceScope.launch {
+            // The old overlay waited for the finger to settle before touching the
+            // database; this is also what stops a tap on every character in a fast
+            // sweep from replacing the panel over and over.
+            kotlinx.coroutines.delay(200)
             val result = controller.lookup(line, char)
             Log.d(TAG, "rune lookup result matches=${result?.matches?.size} maxLen=${result?.maxLen}")
             if (runeOverlay == null) return@launch
+            runeLoading = false
             if (result == null || result.matches.isEmpty()) {
                 runeLookup = null
-                runePanel = null
-                runeStatus = "No results found"
+                runePanel = "lookup"
+                runeStatus = ""
                 pushRuneState()
                 return@launch
             }
@@ -845,6 +884,13 @@ class OcrAccessibilityService : AccessibilityService() {
 
     private fun openRuneAlternatives(line: Int, char: Int) {
         if (runeLines.none { it.first == line } || char < 0) return
+        runeLookupJob?.cancel()
+        runeLoading = false
+        if (controller.isBlankAt(line, char)) {
+            controller.selectBlankPosition(line, char)
+        }
+        runeLookupLine = line
+        runeLookupChar = char
         runeAltLine = line
         runeAltChar = char
         runePanel = "alternatives"
@@ -973,6 +1019,7 @@ class OcrAccessibilityService : AccessibilityService() {
             generation = runeGeneration,
             status = runeStatus,
             progress = -1f,
+            loading = runeLoading,
             density = resources.displayMetrics.density,
             statusBarHeight = statusBarHeightPx() / resources.displayMetrics.density,
             imageWidth = runeImageWidth,
@@ -1116,6 +1163,9 @@ class OcrAccessibilityService : AccessibilityService() {
 
 
     private fun hideScreenshotOverlay() {
+        runeLookupJob?.cancel()
+        runeLookupJob = null
+        runeLoading = false
         runeOverlay?.let { host ->
             runeOverlay = null
             host.close()

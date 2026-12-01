@@ -39,6 +39,8 @@ internal class RuneShareModel(
     private var lookup: OcrOverlayStateController.Result? = null
     private var lookupLine = -1
     private var lookupChar = -1
+    private var lookupJob: Job? = null
+    private var loading = false
     private var altLine = -1
     private var altChar = -1
     private var panel: String? = null
@@ -125,6 +127,8 @@ internal class RuneShareModel(
 
     fun runOcr(image: Bitmap, engine: OcrEngine): Job = scope.launch {
         generation++
+        lookupJob?.cancel()
+        loading = false
         val started = android.os.SystemClock.elapsedRealtime()
         val pageLines = try {
             withContext(Dispatchers.IO) { engine.recognizePage(image) }
@@ -152,7 +156,11 @@ internal class RuneShareModel(
 
     fun closeLayer(): Boolean {
         if (panel == null) return false
-        panel = null
+        lookupJob?.cancel()
+        loading = false
+        panel = if (panel == "alternatives") "lookup" else null
+        altLine = -1
+        altChar = -1
         push()
         return true
     }
@@ -168,8 +176,13 @@ internal class RuneShareModel(
         when (action.optString("action")) {
             "lookup" -> lookup(action.optInt("line"), action.optInt("char"))
             "close" -> onClose()
+            "tapAway" -> tapAway()
             "closePanel" -> {
-                panel = null
+                lookupJob?.cancel()
+                loading = false
+                panel = if (panel == "alternatives") "lookup" else null
+                altLine = -1
+                altChar = -1
                 push()
             }
             "alternatives" -> openAlternatives(action.optInt("line"), action.optInt("char"))
@@ -188,22 +201,47 @@ internal class RuneShareModel(
         }
     }
 
+    private fun tapAway() {
+        when (panel) {
+            "alternatives" -> panel = "lookup"
+            "lookup" -> {
+                panel = null
+                lookup = null
+                lookupJob?.cancel()
+                loading = false
+            }
+            else -> {
+                onClose()
+                return
+            }
+        }
+        altLine = -1
+        altChar = -1
+        push()
+    }
+
     private fun lookup(line: Int, char: Int) {
         if (lines.none { it.first == line } || char < 0) return
         if (controller.isBlankAt(line, char)) {
             openAlternatives(line, char)
             return
         }
-        status = "Looking up…"
-        panel = null
+        lookupLine = line
+        lookupChar = char
+        loading = true
+        if (panel == null) panel = "lookup"
+        status = ""
         push()
-        scope.launch {
+        lookupJob?.cancel()
+        lookupJob = scope.launch {
+            kotlinx.coroutines.delay(200)
             val result = controller.lookup(line, char)
             if (closed) return@launch
+            loading = false
             if (result == null || result.matches.isEmpty()) {
                 lookup = null
-                panel = null
-                status = "No results found"
+                panel = "lookup"
+                status = ""
                 push()
                 return@launch
             }
@@ -218,6 +256,11 @@ internal class RuneShareModel(
 
     private fun openAlternatives(line: Int, char: Int) {
         if (lines.none { it.first == line } || char < 0) return
+        lookupJob?.cancel()
+        loading = false
+        if (controller.isBlankAt(line, char)) controller.selectBlankPosition(line, char)
+        lookupLine = line
+        lookupChar = char
         altLine = line
         altChar = char
         panel = "alternatives"
@@ -342,6 +385,7 @@ internal class RuneShareModel(
             generation = generation,
             status = status,
             progress = -1f,
+            loading = loading,
             density = density,
             statusBarHeight = statusBar / density,
             imageWidth = imageWidth,

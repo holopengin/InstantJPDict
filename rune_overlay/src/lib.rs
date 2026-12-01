@@ -35,6 +35,7 @@ struct UiState {
     generation: u64,
     status: String,
     progress: f32,
+    loading: bool,
     density: f32,
     status_bar_height: f32,
     image_width: u32,
@@ -401,6 +402,19 @@ fn glyph_layer(s: &State) -> El {
                 .fill(rune::oklch(0.08, 0.0, 0.0).alpha(0.82)),
         );
     }
+    // Tap-away: one layer at a time, exactly like the old overlay. This sits
+    // above the screenshot but below the glyphs and the panel; a glyph or a
+    // panel control takes its own press first.
+    layer = layer.child(
+        el()
+            .absolute(0.0, 0.0)
+            .w_full()
+            .h_full()
+            .fill(rune::Color::TRANSPARENT)
+            .on_press(|_s: &mut State| {
+                queue(serde_json::json!({ "action": "tapAway" }));
+            }),
+    );
     for line in s.ui.lines.iter() {
         if line.text.is_empty() || line.boxes.is_empty() {
             continue;
@@ -543,7 +557,11 @@ fn lookup_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
         .map(|l| l.word.clone())
         .unwrap_or_default();
     let title = if word.is_empty() {
-        "Looking up…".to_string()
+        if s.ui.loading {
+            "Looking up…".to_string()
+        } else {
+            "No results".to_string()
+        }
     } else {
         word
     };
@@ -601,31 +619,41 @@ fn lookup_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
             .radius(16.0)
             .fill(t.control_off)
             .center()
-            .on_press(|s: &mut State| {
-                s.ui.panel = None;
+            .on_press(|_s: &mut State| {
                 queue(serde_json::json!({ "action": "closePanel" }));
             })
             .child(text("×").font(TextStyle::new(18.0, 500.0)).color(t.text)),
     );
 
     let mut content = col().w_full().gap(8.0);
+    if s.ui.loading {
+        content = content.child(
+            text("Looking up…")
+                .font(type_::SECTION)
+                .color(t.text_secondary)
+                .w_full()
+                .wrap(),
+        );
+    }
     if let Some(lookup) = &s.ui.lookup {
         if lookup.entries.is_empty() {
-            content = content.child(
-                text("No results found")
-                    .font(type_::BODY)
-                    .color(t.text_secondary)
-                    .w_full()
-                    .wrap(),
-            );
+            if !s.ui.loading {
+                content = content.child(
+                    text("No results found")
+                        .font(type_::BODY)
+                        .color(t.text_secondary)
+                        .w_full()
+                        .wrap(),
+                );
+            }
         } else {
             for entry in &lookup.entries {
                 content = content.child(entry_card(entry, t));
             }
         }
-    } else {
+    } else if !s.ui.loading {
         content = content.child(
-            text("Looking up…")
+            text("No results found")
                 .font(type_::BODY)
                 .color(t.text_secondary)
                 .w_full()
@@ -675,9 +703,7 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
             .radius(16.0)
             .fill(t.control_off)
             .center()
-            .on_press(|s: &mut State| {
-                s.ui.panel = None;
-                s.ui.alternatives = None;
+            .on_press(|_s: &mut State| {
                 queue(serde_json::json!({ "action": "closePanel" }));
             })
             .child(text("×").font(TextStyle::new(18.0, 500.0)).color(t.text)),
@@ -793,28 +819,37 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
         return el();
     };
     let line = neighbors.line;
-    let mut strip = row().gap(4.0);
+    let mut strip = row().gap(4.0).items_center().padding(4.0);
     for (idx, ch) in neighbors.chars.iter().enumerate() {
         let text_value = ch.clone();
         let line = line;
+        let selected = idx == neighbors.selected;
         strip = strip.child(
             el()
                 .role("button")
                 .label(text_value.clone())
                 .size(34.0, 34.0)
                 .radius(6.0)
-                .fill(if idx == neighbors.selected {
+                .fill(if selected {
                     t.indicator
                 } else {
                     t.control_off
                 })
                 .center()
                 .on_press(move |_s: &mut State| {
-                    queue(serde_json::json!({
-                        "action": "lookup",
-                        "line": line,
-                        "char": idx,
-                    }));
+                    if selected {
+                        queue(serde_json::json!({
+                            "action": "alternatives",
+                            "line": line,
+                            "char": idx,
+                        }));
+                    } else {
+                        queue(serde_json::json!({
+                            "action": "lookup",
+                            "line": line,
+                            "char": idx,
+                        }));
+                    }
                 })
                 .child(
                     text(text_value)
@@ -825,7 +860,7 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
     }
     el()
         .pin(Some(8.0), None, Some(8.0), Some(panel_h + bottom + 6.0))
-        .h(40.0)
+        .h(46.0)
         .scroll_x()
         .child(strip)
         .fill(t.card)
@@ -903,14 +938,8 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             .size(40.0, 40.0)
             .radius(20.0)
             .fill(t.card)
-            .on_press(|s: &mut State| {
-                if s.ui.panel.is_some() {
-                    s.ui.panel = None;
-                    s.ui.alternatives = None;
-                    queue(serde_json::json!({ "action": "closePanel" }));
-                } else {
-                    queue(serde_json::json!({ "action": "close" }));
-                }
+            .on_press(|_s: &mut State| {
+                queue(serde_json::json!({ "action": "tapAway" }));
             })
             .center()
             .child(text("←").font(TextStyle::new(20.0, 500.0)).color(t.text)),
@@ -982,13 +1011,7 @@ fn poll(s: &mut State, now: f64, _tx: &mut rune::Tx) -> bool {
 fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut rune::Tx) -> bool {
     match ev.key {
         Key::Escape => {
-            if s.ui.panel.is_some() {
-                s.ui.panel = None;
-                s.ui.alternatives = None;
-                queue(serde_json::json!({ "action": "closePanel" }));
-            } else {
-                queue(serde_json::json!({ "action": "close" }));
-            }
+            queue(serde_json::json!({ "action": "tapAway" }));
             true
         }
         Key::Left => {
