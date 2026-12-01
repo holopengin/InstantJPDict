@@ -1,0 +1,134 @@
+package com.holopengin.instantjpdict
+
+import android.content.Intent
+import android.content.res.Configuration.UI_MODE_NIGHT_MASK
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
+import android.provider.Settings
+import android.util.Log
+import com.holopengin.instantjpdict.util.PitchAccent
+import org.json.JSONObject
+
+/**
+ * The Kotlin model for the ordinary app UI. It owns the mutable home-screen
+ * state and translates Rune click ids into the same actions the Harbour screen
+ * performed: dialogs, preferences, intents and the camera handoff. No behaviour
+ * lives in Rust.
+ *
+ * Phase 2: the home screen is Rune; the catalog and manager entry points still
+ * open their existing Android dialogs (ported in the next slice).
+ */
+internal class RuneAppModel(
+    private val activity: MainActivity,
+    private val host: RuneAppHost,
+) {
+    private var status = ""
+    private var denialShown = false
+    private var serif = OverlayFont.face(activity) == OverlayFont.FACE_SERIF
+    private var pitch = PitchAccent.isEnabled(activity)
+
+    fun start() {
+        push()
+    }
+
+    fun setStatus(text: CharSequence) {
+        status = text.toString()
+        push()
+    }
+
+    private fun dark(): Boolean =
+        activity.resources.configuration.uiMode and UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
+
+    private fun push() {
+        val startChildren = mutableListOf(
+            RuneAppNode.text(
+                "Install a dictionary, then turn on the accessibility service and point the " +
+                    "overlay at any app, and tap a word to look it up."
+            ),
+            RuneAppNode.button("catalog", "Dictionary catalog", "tonal"),
+            RuneAppNode.button("manual", "Look up text", "tonal"),
+            RuneAppNode.button("accessibility", "Enable accessibility service"),
+        )
+        if (denialShown) {
+            startChildren += RuneAppNode.text(
+                "If Android shows an \"App was denied access\" popup, go to system settings, " +
+                    "find 'InstantJPDict' in the app list, open the three-dot menu and choose " +
+                    "'Allow restricted settings'."
+            )
+        }
+        // The denial note is a disclosure: its body is present only while shown,
+        // exactly the visibility toggle the Harbour screen had.
+        startChildren += RuneAppNode.button("denial", "\"App was denied access\"?", "text")
+        val getStarted = RuneAppNode.section(
+            id = "get-started", title = "Get started", children = startChildren,
+        )
+
+        val settings = RuneAppNode.section(
+            id = "settings",
+            title = "Settings",
+            children = listOf(
+                RuneAppNode.switch("serif", "Serif overlay font", serif),
+                RuneAppNode.switch("pitch", "Display pitch accent", pitch),
+                RuneAppNode.row("gamepad", "Gamepad controls"),
+                RuneAppNode.row("licenses", "Licenses & attribution"),
+                RuneAppNode.row("debug", "Debug settings"),
+            ),
+        )
+
+        host.setState(
+            RuneAppUiState(
+                screen = "home",
+                title = "Instant JP Dict",
+                subtitle = "Offline OCR",
+                status = status,
+                dark = dark(),
+                fab = RuneAppNode(id = "camera", type = "button", title = "Scan with camera"),
+                nodes = listOf(
+                    getStarted,
+                    RuneAppNode.button("manager", "Manage dictionaries", "outlined"),
+                    RuneAppNode.button("bookmarks", "Bookmarks", "outlined"),
+                    settings,
+                    RuneAppNode.button("feedback", "Have Feedback?", "outlined"),
+                ),
+            )
+        )
+    }
+
+    fun handle(action: JSONObject) {
+        when (val id = action.optString("id")) {
+            "catalog" -> DictionaryCatalogDialog.show(activity)
+            "manager" -> DictionaryManagerDialog.show(activity) {
+                activity.importLauncher.launch(arrayOf("application/zip"))
+            }
+            "bookmarks" -> BookmarkViewerDialog.show(activity)
+            "manual" -> activity.openManualLookup()
+            "accessibility" -> activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            "denial" -> {
+                denialShown = !denialShown
+                Log.d("MainActivity", "accessibility_note_shown=$denialShown")
+                push()
+            }
+            "serif" -> {
+                serif = !serif
+                OverlayFont.setFace(
+                    activity,
+                    if (serif) OverlayFont.FACE_SERIF else OverlayFont.FACE_SANS,
+                )
+                Log.d("MainActivity", "overlay_font_face=${OverlayFont.face(activity)}")
+                push()
+            }
+            "pitch" -> {
+                pitch = !pitch
+                PitchAccent.setEnabled(activity, pitch)
+                Log.d("MainActivity", "pitch_accent_enabled=$pitch")
+                push()
+            }
+            "gamepad" -> GamepadSettingsDialog.show(activity)
+            "licenses" -> LicenseDialog.show(activity)
+            "debug" -> activity.startActivity(Intent(activity, DebugSettingsActivity::class.java))
+            "feedback" -> activity.sendFeedback()
+            "camera" -> activity.openCamera()
+            "back" -> activity.finish()
+            else -> Log.d("RuneAppModel", "unhandled action: $action")
+        }
+    }
+}
