@@ -18,8 +18,8 @@ use jni_sys::{
 };
 use rune::tok::{self, type_};
 use rune::{
-    el, text, Align, App, AppHandle, AppSpec, Cx, Drag, El, Key, KeyEvent, MagnifyEvent, Phase,
-    Pixels, ScrollSpec, SurfaceFit, TextEdit, TextStyle, WheelEvent, col, row, text_input,
+    el, text, Align, App, AppHandle, AppSpec, Curve, Cx, Drag, El, Key, KeyEvent, MagnifyEvent,
+    Phase, Pixels, ScrollSpec, SurfaceFit, TextEdit, TextStyle, WheelEvent, col, row, text_input,
 };
 use serde::Deserialize;
 
@@ -339,9 +339,9 @@ fn glyph(
     if ch.is_empty() {
         return None;
     }
-    let pp = s.points_per_px() * s.camera.scale;
-    let x = s.camera.tx + b[0] * pp;
-    let y = s.camera.ty + b[1] * pp;
+    let pp = s.points_per_px();
+    let x = b[0] * pp;
+    let y = b[1] * pp;
     let w = ((b[2] - b[0]) * pp).max(1.0);
     let h = ((b[3] - b[1]) * pp).max(1.0);
     let mut size = h * 0.90 * line.glyph_scale.max(0.1);
@@ -402,42 +402,59 @@ fn glyph(
 
 fn glyph_layer(s: &State) -> El {
     let (iw, ih) = s.image_points();
-    let mut layer = el().absolute(0.0, 0.0).size(iw.max(1.0), ih.max(1.0));
+    let iw = iw.max(1.0);
+    let ih = ih.max(1.0);
+    // One visual transform for the screenshot and one for the glyphs. Layout,
+    // positions and text sizes stay at 1x; the pinch only changes these two
+    // transforms, so Rune does not re-lay-out (or re-rasterize) every glyph on
+    // each magnify event. `Curve::Instant` keeps the zoom under the fingers
+    // instead of animating a spring toward each event.
+    let transform = |e: El| {
+        e.origin(0.0, 0.0)
+            .scale(s.camera.scale)
+            .scale_motion(Curve::Instant)
+            .offset(s.camera.tx, s.camera.ty)
+            .offset_motion(Curve::Instant)
+    };
+
+    // The viewport is unscaled and clipped: a zoomed image/glyph cannot paint
+    // over the fixed close button or the panels, and cannot take their presses.
+    let mut viewport = el()
+        .absolute(0.0, 0.0)
+        .size(iw, ih)
+        .clip_soft(0.0);
+
+    let mut image_layer = transform(el().absolute(0.0, 0.0).size(iw, ih));
     if let Some(img) = &s.image {
-        let w = iw * s.camera.scale;
-        let h = ih * s.camera.scale;
-        layer = layer.child(
+        image_layer = image_layer.child(
             el()
-                .absolute(s.camera.tx, s.camera.ty)
-                .size(w.max(1.0), h.max(1.0))
+                .absolute(0.0, 0.0)
+                .size(iw, ih)
                 .pixels_fit(img, SurfaceFit::Fill)
                 .opacity(0.86),
         );
         // The pre-Rune overlay's scrim: the live app stays visible, the glyphs
-        // stay readable. On a transparent Rune surface this composites over the
-        // real app, not over black.
-        layer = layer.child(
+        // stay readable. It moves with the screenshot, not with the viewport.
+        image_layer = image_layer.child(
             el()
                 .absolute(0.0, 0.0)
-                .w_full()
-                .h_full()
+                .size(iw, ih)
                 .fill(rune::oklcha(0.0, 0.0, 0.0, 0.22)),
         );
     } else {
-        layer = layer.child(
+        image_layer = image_layer.child(
             el()
                 .absolute(0.0, 0.0)
-                .w_full()
-                .h_full()
+                .size(iw, ih)
                 .fill(rune::oklch(0.08, 0.0, 0.0).alpha(0.82)),
         );
     }
-    // Tap-away: one layer at a time, exactly like the old overlay. This sits
-    // above the screenshot but below the glyphs and the panel; a glyph or a
-    // panel control takes its own press first. It also carries the pan gesture:
-    // the press lands on this layer, so a drag has to be handled here for the
-    // runtime to suppress the click that would otherwise close the overlay.
-    layer = layer.child(
+    viewport = viewport.child(image_layer);
+
+    // Tap-away / pan: one layer at a time, exactly like the old overlay. It is
+    // above the screenshot but below the glyphs; the panel is outside this
+    // viewport and takes its own presses first.
+    viewport = viewport.child(
         el()
             .absolute(0.0, 0.0)
             .w_full()
@@ -451,17 +468,20 @@ fn glyph_layer(s: &State) -> El {
                 }
             }),
     );
+
+    let mut glyphs = transform(el().absolute(0.0, 0.0).size(iw, ih));
     for line in s.ui.lines.iter() {
         if line.text.is_empty() || line.boxes.is_empty() {
             continue;
         }
         for (char_idx, b) in line.boxes.iter().enumerate() {
             if let Some(e) = glyph(s, line, char_idx, *b) {
-                layer = layer.child(e);
+                glyphs = glyphs.child(e);
             }
         }
     }
-    layer
+    viewport = viewport.child(glyphs);
+    viewport
 }
 
 fn tag_chip(tag: &str, t: &tok::Theme) -> El {

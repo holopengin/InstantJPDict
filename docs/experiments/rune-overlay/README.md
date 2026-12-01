@@ -35,7 +35,10 @@ Implemented in Rune:
   per-character boxes (red for OCR, orange for tree text, yellow selection);
 - tap a glyph to look up, per-glyph press targets;
 - pan (drag/two-finger wheel) from the fit view as well as when zoomed, and
-  pinch zoom over the old overlay's 0.5x–5x range;
+  pinch zoom over the old overlay's 0.5x–5x range. The screenshot and the glyph
+  layer use visual scale/offset transforms with an instant curve, so a pinch
+  moves a composited layer instead of re-laying out and re-rasterising every
+  glyph on each event; glyph hit testing follows the drawn rect;
 - results cards with headword, reading, tags, senses, examples, dictionary,
   deinflection, bookmark, copy and close;
 - neighbour character strip and alternative-character grid, with the actual
