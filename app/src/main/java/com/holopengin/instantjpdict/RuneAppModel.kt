@@ -5,6 +5,7 @@ import android.content.res.Configuration.UI_MODE_NIGHT_MASK
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.provider.Settings
 import android.util.Log
+import androidx.lifecycle.lifecycleScope
 import com.holopengin.instantjpdict.util.PitchAccent
 import org.json.JSONObject
 
@@ -25,6 +26,21 @@ internal class RuneAppModel(
     private var denialShown = false
     private var serif = OverlayFont.face(activity) == OverlayFont.FACE_SERIF
     private var pitch = PitchAccent.isEnabled(activity)
+    private var modal: RuneAppNode? = null
+    private var screen = "home"
+
+    private val catalog = RuneCatalogScreen(
+        context = activity,
+        scope = activity.lifecycleScope,
+        onModal = { node -> modal = node; push() },
+        onStatus = { text -> setStatus(text) },
+    )
+    private val manager = RuneManagerScreen(
+        context = activity,
+        scope = activity.lifecycleScope,
+        onModal = { node -> modal = node; push() },
+        onInstallZip = { activity.importLauncher.launch(arrayOf("application/zip")) },
+    )
 
     fun start() {
         push()
@@ -37,6 +53,12 @@ internal class RuneAppModel(
 
     private fun dark(): Boolean =
         activity.resources.configuration.uiMode and UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
+
+    private fun closeModal() {
+        screen = "home"
+        catalog.close()
+        manager.close()
+    }
 
     private fun push() {
         val startChildren = mutableListOf(
@@ -76,10 +98,11 @@ internal class RuneAppModel(
 
         host.setState(
             RuneAppUiState(
-                screen = "home",
+                screen = screen,
                 title = "Instant JP Dict",
                 subtitle = "Offline OCR",
                 status = status,
+                modal = modal,
                 dark = dark(),
                 fab = RuneAppNode(id = "camera", type = "button", title = "Scan with camera"),
                 nodes = listOf(
@@ -94,10 +117,22 @@ internal class RuneAppModel(
     }
 
     fun handle(action: JSONObject) {
-        when (val id = action.optString("id")) {
-            "catalog" -> DictionaryCatalogDialog.show(activity)
-            "manager" -> DictionaryManagerDialog.show(activity) {
-                activity.importLauncher.launch(arrayOf("application/zip"))
+        val id = action.optString("id")
+        if (modal != null) {
+            if (id == "modal:close") {
+                closeModal()
+                return
+            }
+            if (catalog.handle(id) || manager.handle(id)) return
+        }
+        when (id) {
+            "catalog" -> {
+                screen = "catalog"
+                catalog.open()
+            }
+            "manager" -> {
+                screen = "manager"
+                manager.open()
             }
             "bookmarks" -> BookmarkViewerDialog.show(activity)
             "manual" -> activity.openManualLookup()
@@ -127,7 +162,7 @@ internal class RuneAppModel(
             "debug" -> activity.startActivity(Intent(activity, DebugSettingsActivity::class.java))
             "feedback" -> activity.sendFeedback()
             "camera" -> activity.openCamera()
-            "back" -> activity.finish()
+            "back" -> if (modal != null) closeModal() else activity.finish()
             else -> Log.d("RuneAppModel", "unhandled action: $action")
         }
     }
