@@ -104,3 +104,58 @@ port stops at the preview boundary and reports the transparency gap above.
    home screen rendered by `RuneView`.
 3. Catalog and manager screens inside the same Rune surface; camera boundary.
 4. `:app:assembleDebug` and `:app:testBenchmarkUnitTest`.
+
+## Result and the camera boundary
+
+Ported: the home screen (setup card, settings card, status banner, disclosure,
+top-level buttons and pinned camera FAB), the dictionary catalog (progress,
+install/retry/cancel/remove) and the dictionary manager (reorder, confirmed
+delete, Install .zip). All of these are a JSON node tree rendered by app mode
+in the shared `librune_overlay.so`, driven by `RuneAppModel`/`RuneAppHost` and
+the two screen helpers.
+
+`ProtoCameraActivity` was **not** ported. This is a real Rune gap, not a
+shortcut:
+
+- Rune's element API has `pixels`/`image` (a static `Pixels`) and a media
+  `Player`, but no live camera/texture node. `PreviewView` is a CameraX
+  `TextureView`/`SurfaceView` bound to a `ProcessCameraProvider`; Rune cannot
+  sample or host it. Feeding PNG frames into Rune would be a fake preview, not
+  a port.
+- `RuneView` is opaque on Android (`WindowOptions::transparent` is ignored by
+  the host). Rune chrome cannot be layered over a live preview; the overlay
+  experiment already had to reveal its surface at `alpha = 0.82` instead of
+  compositing transparently.
+- Rune's Android host keeps one live view: `nativeInit` shuts down the previous
+  host. A second `RuneView` in the camera activity would tear down the home
+  screen's Rune surface (and vice versa).
+
+The activity therefore stays the smallest honest Kotlin host: real preview,
+permission request, EXIF/crop handoff and the existing `ShareImageActivity`
+route. No camera code was changed.
+
+Two further limitations worth review:
+
+- Because the host is single-view-per-process, returning to `MainActivity`
+  from the camera/share activity does not re-initialize its Rune surface; the
+  home screen can come back blank until the activity is recreated. Fixing this
+  needs a Rune host that supports multiple concurrent views.
+- The app shares one cdylib with the overlay. The mode flag is read in
+  `nativeInit`, so the accessibility/share hosts explicitly restore overlay
+  mode before constructing their view. This was the minimum change that keeps
+  one set of registered `RuneView` JNI natives.
+
+## Verification
+
+- `./gradlew :app:assembleDebug` — BUILD SUCCESSFUL (debug APK, `.rune.debug`
+  id, 84 MB; arm64 only by default).
+- `./gradlew :app:testBenchmarkUnitTest` — BUILD SUCCESSFUL, 761 tests, 0
+  failures, 0 errors.
+- Emulator screenshots: `docs/experiments/rune-app-port/home.png` and
+  `home-toggle.png` (1080x2400 x86_64 emulator). They were captured with a
+  locally built x86_64 `librune_overlay.so` and a temporary local-only tweak
+  that swallowed an `UnsatisfiedLinkError` from the bundled-pitch install:
+  this branch ships no x86_64 `libnav_graph_core.so`, and building one needs an
+  x86_64 ncnn fork that does not exist. The tweak was reverted; the screenshots
+  show the real Rune-rendered home screen and a working tap → preference →
+  re-render round trip, not a mocked surface.
