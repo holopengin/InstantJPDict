@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.View
 import com.google.gson.Gson
 import dev.rune.RuneView
 import java.io.ByteArrayOutputStream
@@ -63,6 +64,8 @@ internal class RuneShareModel(
     }
 
     fun start() {
+        view.visibility = View.INVISIBLE
+        view.alpha = 0f
         view.onResume()
         handler.postDelayed(poll, POLL_MS)
     }
@@ -72,16 +75,46 @@ internal class RuneShareModel(
         imageWidth = bitmap.width
         imageHeight = bitmap.height
         scope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                ByteArrayOutputStream().use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                    out.toByteArray()
+            val source = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            } else {
+                bitmap
+            } ?: run {
+                Log.e(TAG, "hardware bitmap copy failed")
+                return@launch
+            }
+            val encoded = try {
+                withContext(Dispatchers.IO) {
+                    ByteArrayOutputStream().use { out ->
+                        if (source.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                            out.toByteArray()
+                        } else {
+                            null
+                        }
+                    }
                 }
+            } catch (t: Throwable) {
+                Log.e(TAG, "PNG encode failed", t)
+                null
+            } finally {
+                if (source !== bitmap) source.recycle()
+            }
+            val bytes = encoded ?: run {
+                Log.e(TAG, "PNG compression returned no bytes")
+                return@launch
             }
             withContext(Dispatchers.Main) {
                 if (!closed) {
                     try {
                         RuneOverlayBridge.setImage(bytes)
+                        view.postOnAnimation {
+                            view.postOnAnimation {
+                                if (!closed) {
+                                    view.alpha = 1f
+                                    view.visibility = View.VISIBLE
+                                }
+                            }
+                        }
                     } catch (t: Throwable) {
                         Log.e(TAG, "screenshot upload failed", t)
                     }

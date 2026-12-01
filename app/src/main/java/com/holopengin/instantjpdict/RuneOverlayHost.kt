@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import com.google.gson.Gson
 import dev.rune.RuneView
@@ -51,6 +52,7 @@ class RuneOverlayHost(
     private val context: Context,
     private val windowManager: WindowManager,
     private val onAction: (JSONObject) -> Unit,
+    private val onImageFailed: () -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
@@ -58,6 +60,14 @@ class RuneOverlayHost(
     private val view = RuneView(context, LIBRARY)
     private var shown = false
     private var closed = false
+    private var revealed = false
+
+    private val revealTimeout = Runnable {
+        if (!closed && !revealed) {
+            Log.e(TAG, "Rune overlay image did not arrive; closing instead of showing black")
+            fail()
+        }
+    }
 
     private val actionPoll = object : Runnable {
         override fun run() {
@@ -90,10 +100,17 @@ class RuneOverlayHost(
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         return try {
+            // Stay invisible until the screenshot pixels are on their way. A
+            // SurfaceView starts as an opaque black layer, and showing that layer
+            // before the image is ready is the black flash this host must not cause.
+            view.visibility = View.INVISIBLE
+            view.alpha = 0f
             windowManager.addView(view, params)
             shown = true
+            view.holder.setFormat(PixelFormat.TRANSLUCENT)
             view.onResume()
             handler.postDelayed(actionPoll, ACTION_POLL_MS)
+            handler.postDelayed(revealTimeout, IMAGE_TIMEOUT_MS)
             true
         } catch (t: Throwable) {
             Log.e(TAG, "Rune overlay window refused", t)
@@ -109,25 +126,66 @@ class RuneOverlayHost(
     fun setImage(bitmap: Bitmap) {
         if (closed) return
         ioScope.launch {
+            // takeScreenshot returns a HARDWARE bitmap on recent Android; PNG
+            // compression silently refuses those. Copy to ARGB_8888 first, or the
+            // overlay stays on its black placeholder with no image at all.
+            val source = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            } else {
+                bitmap
+            } ?: run {
+                Log.e(TAG, "screenshot hardware bitmap copy failed")
+                withContext(Dispatchers.Main) { fail() }
+                return@launch
+            }
             val bytes = try {
                 ByteArrayOutputStream().use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    if (!source.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                        Log.e(TAG, "screenshot PNG compression returned false")
+                        withContext(Dispatchers.Main) { fail() }
+                        return@launch
+                    }
                     out.toByteArray()
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "screenshot PNG encode failed", t)
+                withContext(Dispatchers.Main) { fail() }
                 return@launch
+            } finally {
+                if (source !== bitmap) source.recycle()
             }
             withContext(Dispatchers.Main) {
                 if (!closed) {
                     try {
                         RuneOverlayBridge.setImage(bytes)
+                        reveal()
                     } catch (t: Throwable) {
                         Log.e(TAG, "screenshot upload failed", t)
+                        fail()
                     }
                 }
             }
         }
+    }
+
+    private fun reveal() {
+        if (closed || revealed) return
+        revealed = true
+        handler.removeCallbacks(revealTimeout)
+        view.postOnAnimation {
+            view.postOnAnimation {
+                if (!closed) {
+                    view.alpha = OVERLAY_ALPHA
+                    view.visibility = View.VISIBLE
+                }
+            }
+        }
+    }
+
+    private fun fail() {
+        if (closed) return
+        close()
+        onImageFailed()
     }
 
     internal fun setState(state: RuneUiState) {
@@ -143,6 +201,7 @@ class RuneOverlayHost(
         if (closed) return
         closed = true
         handler.removeCallbacks(actionPoll)
+        handler.removeCallbacks(revealTimeout)
         ioScope.cancel()
         if (shown) {
             shown = false
@@ -160,5 +219,7 @@ class RuneOverlayHost(
         const val TAG = "RuneOverlay"
         const val LIBRARY = "rune_overlay"
         const val ACTION_POLL_MS = 40L
+        const val IMAGE_TIMEOUT_MS = 2_500L
+        const val OVERLAY_ALPHA = 0.82f
     }
 }

@@ -64,3 +64,17 @@ offline for this work.
 
 [glyph overlay](glyphs.png) · [lookup cards](lookup.png) ·
 [alternatives](alternatives.png)
+
+## Translucency
+
+The Rune Android surface is opaque today; `WindowOptions::transparent` is
+ignored by the Android host, so a `RuneView` cannot clear to transparent black
+and composite over the live app. We filed
+[anomalyco/rune#3036](https://github.com/anomalyco/rune/issues/3036) for that.
+
+Until it lands, the accessibility host keeps the `RuneView` invisible until the
+screenshot PNG has been uploaded, then reveals it at `view.alpha = 0.82` with a
+`TRANSLUCENT` holder format. That avoids the black flash/solid screen; it is a
+layer alpha, so the panel and glyphs fade with the screenshot rather than the
+surface being truly transparent. The share activity reveals its view the same
+way at alpha 1.

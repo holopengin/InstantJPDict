@@ -639,9 +639,11 @@ class OcrAccessibilityService : AccessibilityService() {
      */
     private fun showRuneOverlayNow(image: Bitmap): Boolean {
         val host = try {
-            RuneOverlayHost(this, windowManager, ::handleRuneAction)
+            RuneOverlayHost(this, windowManager, ::handleRuneAction) {
+                closeOverlay("rune image failed")
+            }
         } catch (t: Throwable) {
-            Log.e(TAG, "rune overlay could not load; falling back to the Android overlay", t)
+            Log.e(TAG, "rune overlay could not load; not showing an overlay", t)
             return false
         }
         if (!host.show()) return false
