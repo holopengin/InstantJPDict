@@ -145,6 +145,10 @@ impl Default for Camera {
 struct State {
     ui: UiState,
     image: Option<Pixels>,
+    /// The crop of the character under correction, keyed by the (line, char) it
+    /// belongs to. Stored keyed so a late crop from an earlier tap is ignored by
+    /// the panel rather than overwriting the current character's preview.
+    preview: Option<(usize, usize, Pixels)>,
     camera: Camera,
     manual: TextEdit,
     pan_start: Option<(f32, f32)>,
@@ -164,9 +168,14 @@ impl State {
             .unwrap_or_else(|e| e.into_inner())
             .clone()
             .map(|entry| entry.2);
+        let preview = PREVIEW
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         Self {
             ui,
             image,
+            preview,
             camera: Camera::default(),
             manual: TextEdit::new(""),
             pan_start: None,
@@ -214,25 +223,6 @@ impl State {
             return false;
         };
         sel.line == line && ch >= sel.char && ch < sel.char + sel.length.max(1)
-    }
-
-    fn clamp_camera(&mut self) {
-        let (iw, ih) = self.image_points();
-        if iw <= 0.0 || ih <= 0.0 {
-            return;
-        }
-        let sw = iw * self.camera.scale;
-        let sh = ih * self.camera.scale;
-        self.camera.tx = if sw <= iw {
-            (iw - sw) / 2.0
-        } else {
-            self.camera.tx.clamp(iw - sw, 0.0)
-        };
-        self.camera.ty = if sh <= ih {
-            (ih - sh) / 2.0
-        } else {
-            self.camera.ty.clamp(ih - sh, 0.0)
-        };
     }
 
     fn move_selection(&mut self, dx: i32, dy: i32) {
@@ -293,6 +283,7 @@ impl State {
 
 static PENDING: Mutex<Option<UiState>> = Mutex::new(None);
 static IMAGE: Mutex<Option<(u32, u32, Pixels)>> = Mutex::new(None);
+static PREVIEW: Mutex<Option<(usize, usize, Pixels)>> = Mutex::new(None);
 static HANDLE: Mutex<Option<AppHandle<State>>> = Mutex::new(None);
 static ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -312,6 +303,30 @@ fn screen_text_color() -> rune::Color {
 }
 fn highlight_color() -> rune::Color {
     rune::oklch(0.92, 0.17, HIGHLIGHT_YELLOW)
+}
+
+fn pan_camera(s: &mut State, d: &mut Drag) {
+    match d.phase {
+        Phase::Down => {
+            s.pan_start = Some((s.camera.tx, s.camera.ty));
+            s.dragged = false;
+        }
+        Phase::Move => {
+            if d.dx.abs() > 8.0 || d.dy.abs() > 8.0 {
+                s.dragged = true;
+            }
+            if s.dragged {
+                if let Some((tx0, ty0)) = s.pan_start {
+                    s.camera.tx = tx0 + d.dx;
+                    s.camera.ty = ty0 + d.dy;
+                }
+            }
+        }
+        Phase::Up => {
+            s.pan_start = None;
+            s.dragged = false;
+        }
+    }
 }
 
 fn glyph(
@@ -354,6 +369,11 @@ fn glyph(
         .align(Align::Center)
         .align_y(Align::Center)
         .color(color)
+        .on_drag(|s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
+            // A drag that starts on a glyph pans the page instead of pressing it;
+            // a release that did not move still runs on_press below.
+            pan_camera(s, d);
+        })
         .on_press(move |s: &mut State| {
             let length = s
                 .ui
@@ -414,15 +434,21 @@ fn glyph_layer(s: &State) -> El {
     }
     // Tap-away: one layer at a time, exactly like the old overlay. This sits
     // above the screenshot but below the glyphs and the panel; a glyph or a
-    // panel control takes its own press first.
+    // panel control takes its own press first. It also carries the pan gesture:
+    // the press lands on this layer, so a drag has to be handled here for the
+    // runtime to suppress the click that would otherwise close the overlay.
     layer = layer.child(
         el()
             .absolute(0.0, 0.0)
             .w_full()
             .h_full()
             .fill(rune::Color::TRANSPARENT)
-            .on_press(|_s: &mut State| {
-                queue(serde_json::json!({ "action": "tapAway" }));
+            .on_drag(|s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
+                let was_dragged = s.dragged;
+                pan_camera(s, d);
+                if d.phase == Phase::Up && !was_dragged && !d.cancelled() {
+                    queue(serde_json::json!({ "action": "tapAway" }));
+                }
             }),
     );
     for line in s.ui.lines.iter() {
@@ -698,7 +724,24 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
     };
     let line = alt.line;
     let char = alt.char;
-    let mut header = row().w_full().items_center().gap(8.0);
+    // Only the crop for the alternatives that are actually open; a late crop
+    // from an earlier tap is ignored instead of overwriting this one.
+    let preview = s
+        .preview
+        .as_ref()
+        .filter(|(p_line, p_char, _)| *p_line == line && *p_char == char)
+        .map(|(_, _, pixels)| pixels);
+
+    let mut header = row().w_full().items_center().gap(10.0);
+    if let Some(pixels) = preview {
+        header = header.child(
+            el()
+                .size(64.0, 64.0)
+                .radius(8.0)
+                .fill(t.bg)
+                .pixels_fit(pixels, SurfaceFit::Fit),
+        );
+    }
     header = header.child(
         text("Alternatives")
             .font(TextStyle::new(18.0, 600.0))
@@ -718,6 +761,53 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
             })
             .child(text("×").font(TextStyle::new(18.0, 500.0)).color(t.text)),
     );
+
+    // The manual field sits above the candidate grid, not below it: the IME
+    // covers the bottom of the panel, and typing must stay visible.
+    let manual_row = if alt.manual {
+        Some(
+            row()
+                .w_full()
+                .gap(8.0)
+                .items_center()
+                .child(
+                    text_input(&s.manual, type_::BODY)
+                        .key("manual")
+                        .label("Correct character")
+                        .placeholder("Type the character", t.text_secondary)
+                        .color(t.text)
+                        .grow(1.0)
+                        .h(42.0)
+                        .padding(10.0)
+                        .radius(8.0)
+                        .fill(t.bg)
+                        .on_edit(|s: &mut State| &mut s.manual),
+                )
+                .child(
+                    el()
+                        .role("button")
+                        .label("Apply")
+                        .size(64.0, 42.0)
+                        .radius(8.0)
+                        .fill(t.indicator)
+                        .center()
+                        .on_press(move |s: &mut State| {
+                            let text = s.manual.text.trim().chars().next().map(String::from);
+                            if let Some(text) = text {
+                                queue(serde_json::json!({
+                                    "action": "manual",
+                                    "line": line,
+                                    "char": char,
+                                    "text": text,
+                                }));
+                            }
+                        })
+                        .child(text("Set").font(type_::BODY).color(t.text)),
+                ),
+        )
+    } else {
+        None
+    };
 
     let mut body = col().w_full().gap(8.0);
     let mut grid_row = row().w_full().gap(6.0);
@@ -759,52 +849,7 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
         body = body.child(grid_row);
     }
 
-    if alt.manual {
-        let line = alt.line;
-        let char = alt.char;
-        body = body.child(
-            row()
-                .w_full()
-                .gap(8.0)
-                .items_center()
-                .child(
-                    text_input(&s.manual, type_::BODY)
-                        .key("manual")
-                        .label("Correct character")
-                        .placeholder("Type the character", t.text_secondary)
-                        .color(t.text)
-                        .grow(1.0)
-                        .h(42.0)
-                        .padding(10.0)
-                        .radius(8.0)
-                        .fill(t.bg)
-                        .on_edit(|s: &mut State| &mut s.manual),
-                )
-                .child(
-                    el()
-                        .role("button")
-                        .label("Apply")
-                        .size(64.0, 42.0)
-                        .radius(8.0)
-                        .fill(t.indicator)
-                        .center()
-                        .on_press(move |s: &mut State| {
-                            let text = s.manual.text.trim().chars().next().map(String::from);
-                            if let Some(text) = text {
-                                queue(serde_json::json!({
-                                    "action": "manual",
-                                    "line": line,
-                                    "char": char,
-                                    "text": text,
-                                }));
-                            }
-                        })
-                        .child(text("Set").font(type_::BODY).color(t.text)),
-                ),
-        );
-    }
-
-    col()
+    let mut panel = col()
         .pin(None, None, None, Some(bottom))
         .w_full()
         .h(panel_h)
@@ -813,15 +858,18 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
         .fill(t.card)
         .radius(16.0)
         .on_press(|_: &mut State| {})
-        .child(header)
-        .child(
-            col()
-                .w_full()
-                .grow(1.0)
-                .min_h(0.0)
-                .scroll(ScrollSpec::default())
-                .child(body),
-        )
+        .child(header);
+    if let Some(manual_row) = manual_row {
+        panel = panel.child(manual_row);
+    }
+    panel.child(
+        col()
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .scroll(ScrollSpec::default())
+            .child(body),
+    )
 }
 
 fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
@@ -885,7 +933,11 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let panel_h = (ih * 0.52).clamp(190.0, 560.0);
     let safe = cx.safe_area();
     let top = s.ui.status_bar_height.max(8.0);
-    let bottom = safe[2].max(0.0);
+    // A bottom panel follows the on-screen keyboard, not just the nav bar. On
+    // Android the IME inset is reported separately from the safe area; without
+    // this the manual field (and the character preview beside it) is covered by
+    // the keyboard.
+    let bottom = safe[2].max(cx.keyboard_inset());
 
     let mut root = el()
         .w_full()
@@ -895,45 +947,24 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             if s.ui.panel.is_some() && d.start_y >= panel_top {
                 return;
             }
-            match d.phase {
-                Phase::Down => {
-                    s.pan_start = Some((s.camera.tx, s.camera.ty));
-                    s.dragged = false;
-                }
-                Phase::Move => {
-                    if d.dx.abs() > 8.0 || d.dy.abs() > 8.0 {
-                        s.dragged = true;
-                    }
-                    if s.dragged {
-                        if let Some((tx0, ty0)) = s.pan_start {
-                            s.camera.tx = tx0 + d.dx;
-                            s.camera.ty = ty0 + d.dy;
-                            s.clamp_camera();
-                        }
-                    }
-                }
-                Phase::Up => {
-                    s.pan_start = None;
-                    s.dragged = false;
-                }
-            }
+            pan_camera(s, d);
         })
         .on_wheel(|s: &mut State, e: WheelEvent, _tx: &mut rune::Tx| {
             s.camera.tx += e.dx;
             s.camera.ty += e.dy;
-            s.clamp_camera();
             true
         })
         .on_magnify(|s: &mut State, e: MagnifyEvent, _tx: &mut rune::Tx| {
             let old = s.camera.scale;
-            let new = (old * (1.0 + e.delta)).clamp(1.0, 5.0);
+            // The old overlay's pinch floor is 0.5x (DoubleTapZoom.MIN_SCALE): a
+            // long line can be shrunk until it fits above the dictionary panel.
+            let new = (old * (1.0 + e.delta)).clamp(0.5, 5.0);
             if (new - old).abs() > 0.0001 {
                 let fx = e.x;
                 let fy = e.y;
                 s.camera.tx = fx - (fx - s.camera.tx) * (new / old);
                 s.camera.ty = fy - (fy - s.camera.ty) * (new / old);
                 s.camera.scale = new;
-                s.clamp_camera();
             }
             true
         })
@@ -1144,6 +1175,18 @@ fn new_jstring(env: *mut JNIEnv, text: &str) -> jstring {
     unsafe { new_string(env, units.as_ptr(), units.len() as jint) }
 }
 
+fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Pixels)> {
+    let decoded = image::load_from_memory(bytes).ok()?;
+    let rgba = decoded.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let pixels = Pixels::new();
+    pixels.set(w, h, rgba.into_raw());
+    Some((w, h, pixels))
+}
+
 /// `RuneOverlayBridge.nativeSetImage(png)`.
 #[unsafe(no_mangle)]
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetImage(
@@ -1157,17 +1200,10 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
     if bytes.is_empty() {
         return;
     }
-    let Ok(decoded) = image::load_from_memory(&bytes) else {
+    let Some((w, h, pixels)) = decode_png(&bytes) else {
         eprintln!("rune_overlay: screenshot decode failed");
         return;
     };
-    let rgba = decoded.to_rgba8();
-    let (w, h) = rgba.dimensions();
-    if w == 0 || h == 0 {
-        return;
-    }
-    let pixels = Pixels::new();
-    pixels.set(w, h, rgba.into_raw());
     {
         let mut slot = IMAGE.lock().unwrap_or_else(|e| e.into_inner());
         *slot = Some((w, h, pixels.clone()));
@@ -1177,6 +1213,54 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
             let pixels = pixels.clone();
             handle.update(move |s, _tx| {
                 s.image = Some(pixels);
+            });
+        }
+    }
+}
+
+/// `RuneOverlayBridge.nativeReset()` — drop the previous session before a new view.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeReset(
+    _env: *mut JNIEnv,
+    _this: jobject,
+) {
+    IMAGE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    PREVIEW.lock().unwrap_or_else(|e| e.into_inner()).take();
+    PENDING.lock().unwrap_or_else(|e| e.into_inner()).take();
+    ACTIONS.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
+
+/// `RuneOverlayBridge.nativeSetPreview(line, char, png)` — the alternatives crop.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetPreview(
+    env: *mut JNIEnv,
+    _this: jobject,
+    line: jint,
+    char: jint,
+    png: jbyteArray,
+) {
+    let Some(bytes) = (unsafe { jbytearray_to_vec(env, png) }) else {
+        return;
+    };
+    let value = if bytes.is_empty() {
+        None
+    } else {
+        match decode_png(&bytes) {
+            Some((_, _, pixels)) => Some((line.max(0) as usize, char.max(0) as usize, pixels)),
+            None => {
+                eprintln!("rune_overlay: preview decode failed");
+                return;
+            }
+        }
+    };
+    {
+        let mut slot = PREVIEW.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = value.clone();
+    }
+    if let Ok(handle) = HANDLE.lock() {
+        if let Some(handle) = handle.as_ref() {
+            handle.update(move |s, _tx| {
+                s.preview = value;
             });
         }
     }
@@ -1192,9 +1276,16 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
     let Some(json) = (unsafe { jstring_to_string(env, json) }) else {
         return;
     };
-    let Ok(ui) = serde_json::from_str::<UiState>(&json) else {
-        eprintln!("rune_overlay: bad UI state JSON");
-        return;
+    let ui = match serde_json::from_str::<UiState>(&json) {
+        Ok(ui) => ui,
+        Err(error) => {
+            eprintln!("rune_overlay: bad UI state JSON: {error}");
+            queue(serde_json::json!({
+                "action": "debug",
+                "error": format!("bad state: {error}"),
+            }));
+            return;
+        }
     };
     {
         let mut slot = PENDING.lock().unwrap_or_else(|e| e.into_inner());

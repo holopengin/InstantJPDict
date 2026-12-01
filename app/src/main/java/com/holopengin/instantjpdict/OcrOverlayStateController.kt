@@ -267,6 +267,22 @@ class OcrOverlayStateController {
     var dictionaryProvider: DictionaryProvider? = null
     var gson: Gson? = null
 
+    /**
+     * The tap path's formatted results, keyed by the exact 20-character window it
+     * searches. Moving the tap between characters on the same page usually revisits
+     * a window (and every neighbour tap re-runs the same query), so a cache hit
+     * skips the database scan, redirect BFS, formatting and kanji second pass that
+     * made a revisit feel like a fresh lookup. Access-ordered so the least recently
+     * used window is the one evicted; the value is immutable to the caller.
+     */
+    private val lookupCache = object : LinkedHashMap<String, ChainResult>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ChainResult>): Boolean =
+            size > LOOKUP_CACHE_SIZE
+    }
+
+    /** Drop formatted results whose embedded bookmark state has changed. */
+    fun clearLookupCache() = lookupCache.clear()
+
     var currentScale = 1f
     var currentTransX = 0f
     var currentTransY = 0f
@@ -359,6 +375,9 @@ class OcrOverlayStateController {
         /** The tap path's window length: [lookup] slices `globalIdx..globalIdx+20`. */
         const val LOOKUP_WINDOW = 20
 
+        /** Formatted tap-path results retained for instant revisits. */
+        const val LOOKUP_CACHE_SIZE = 24
+
         /**
          * #89: the manual path's input scope — the tap path's behaviour, mirrored.
          *
@@ -432,6 +451,10 @@ class OcrOverlayStateController {
         isControllerNavigation = false
         isDictionaryVisible = false
         isAlternativesVisible = false
+        // Results from the previous overlay can be stale after a dictionary or
+        // bookmark change; a new session starts uncached, while revisits within
+        // one page still hit the cache.
+        lookupCache.clear()
         updateGlobalData()
     }
 
@@ -642,6 +665,30 @@ class OcrOverlayStateController {
     }
 
     /**
+     * A tap-path result already in [lookupCache], without suspending or touching the
+     * database. The caller uses this to publish a revisit on the spot instead of
+     * paying the settle delay that exists for uncached scans.
+     */
+    fun cachedLookup(lineIdx: Int, charIdx: Int): Result? {
+        if (deinflector == null || dictionaryProvider == null || gson == null) return null
+        val line = activeLineResults.getOrNull(lineIdx) ?: return null
+        if (line.text.getOrNull(charIdx) == OcrEngine.GAP_CHAR) return null
+
+        val globalIdx = getGlobalIdx(lineIdx, charIdx)
+        val endIdx = kotlin.math.min(globalIdx + LOOKUP_WINDOW, activeAllChars.size)
+        if (globalIdx < 0 || endIdx <= globalIdx) return null
+        val followingText = activeAllChars.subList(globalIdx, endIdx).joinToString("")
+        val cached = lookupCache[followingText] ?: return null
+
+        currentTappedIdx = globalIdx
+        currentTappedLineIdx = lineIdx
+        currentTappedCharIdxInLine = charIdx
+        currentWordLength = cached.maxLen
+        val tappedBox = line.charBoxes.getOrNull(charIdx) ?: JpDictRect(0, 0, 0, 0)
+        return Result(cached.matches, cached.maxLen, tappedBox, followingText)
+    }
+
+    /**
      * #89: the text entry point into the lookup chain — the manual screen's search
      * box and the tap path's [lookup] differ only in where `followingText` comes
      * from. The tap slices up to 20 characters of the page from the tapped index
@@ -753,6 +800,11 @@ class OcrOverlayStateController {
         val provider = dictionaryProvider ?: return null
         val g = gson ?: return null
 
+        lookupCache[followingText]?.let { cached ->
+            currentWordLength = cached.maxLen
+            return cached
+        }
+
         val (allTermsToSearch, candidatesByLength) = prepareSearchCandidates(followingText, deinf)
         val dbResults = provider.findByTexts(allTermsToSearch.toList())
         // dictionaryId → display name for per-entry source captions. Missing
@@ -843,7 +895,9 @@ class OcrOverlayStateController {
             formatted.addAll(appendKanji)
         }
         
-        return ChainResult(formatted, maxLen)
+        val result = ChainResult(formatted, maxLen)
+        lookupCache[followingText] = result
+        return result
     }
 
     data class Result(val matches: List<FormattedEntry>, val maxLen: Int, val tappedBox: JpDictRect, val cacheKey: String)

@@ -64,6 +64,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 import org.json.JSONObject
 
@@ -102,6 +103,9 @@ class OcrAccessibilityService : AccessibilityService() {
     private var runeGeneration = 0L
     private var runeImageWidth = 0
     private var runeImageHeight = 0
+    /** The captured page, kept only for the alternatives character preview crop. */
+    private var runeImage: Bitmap? = null
+    private var runePreviewJob: Job? = null
     /**
      * A1/#86: the overlay pass currently inside the nets, or null when none has
      * run. Kept so [onDestroy] can defer `ocrEngine.close()` behind it — a
@@ -640,6 +644,15 @@ class OcrAccessibilityService : AccessibilityService() {
      * can fall back to [OcrOverlayView].
      */
     private fun showRuneOverlayNow(image: Bitmap): Boolean {
+        // The cdylib keeps the last screenshot/state in process-wide statics. Clear
+        // them before the new RuneView starts so an immediately visible overlay
+        // cannot flash the previous session's frame.
+        try {
+            RuneOverlayBridge.reset()
+        } catch (t: Throwable) {
+            Log.e(TAG, "rune overlay could not reset its globals", t)
+            return false
+        }
         val host = try {
             RuneOverlayHost(this, windowManager, ::handleRuneAction) {
                 closeOverlay("rune image failed")
@@ -657,6 +670,8 @@ class OcrAccessibilityService : AccessibilityService() {
         runeLookupChar = -1
         runeLookupJob?.cancel()
         runeLookupJob = null
+        runePreviewJob?.cancel()
+        runePreviewJob = null
         runeLoading = false
         runeAltLine = -1
         runeAltChar = -1
@@ -665,8 +680,11 @@ class OcrAccessibilityService : AccessibilityService() {
         runeToast = null
         runeImageWidth = image.width
         runeImageHeight = image.height
-        host.setImage(image)
+        runeImage = image
+        // The overlay is already on screen; get its first label there in the same
+        // frame as the window instead of waiting for the screenshot upload.
         pushRuneState()
+        host.setImage(image)
         Log.d(TAG, "rune overlay up ${SystemClock.elapsedRealtime() - lastActivationAt} ms after the '$lastActivationReason' activation")
 
         ocrPass = serviceScope.launch {
@@ -814,6 +832,7 @@ class OcrAccessibilityService : AccessibilityService() {
             )
             "bookmark" -> toggleRuneBookmark(action.optString("term"))
             "copy" -> copyRuneText(action.optString("text"))
+            "debug" -> Log.e(TAG, "rune debug: ${action.optString("error")}")
             else -> Log.d(TAG, "rune action ignored: ${action.optString("action")}")
         }
     }
@@ -857,6 +876,14 @@ class OcrAccessibilityService : AccessibilityService() {
         pushRuneState()
 
         runeLookupJob?.cancel()
+        // A cache hit is the whole point of caching: publish it without the
+        // settle delay and without going near the database.
+        val cached = controller.cachedLookup(line, char)
+        if (cached != null) {
+            Log.d(TAG, "rune lookup cache hit line=$line char=$char matches=${cached.matches.size}")
+            applyRuneLookup(line, char, cached)
+            return
+        }
         runeLookupJob = serviceScope.launch {
             // The old overlay waited for the finger to settle before touching the
             // database; this is also what stops a tap on every character in a fast
@@ -865,21 +892,25 @@ class OcrAccessibilityService : AccessibilityService() {
             val result = controller.lookup(line, char)
             Log.d(TAG, "rune lookup result matches=${result?.matches?.size} maxLen=${result?.maxLen}")
             if (runeOverlay == null) return@launch
-            runeLoading = false
-            if (result == null || result.matches.isEmpty()) {
-                runeLookup = null
-                runePanel = "lookup"
-                runeStatus = ""
-                pushRuneState()
-                return@launch
-            }
-            runeLookup = result
-            runeLookupLine = line
-            runeLookupChar = char
+            applyRuneLookup(line, char, result)
+        }
+    }
+
+    private fun applyRuneLookup(line: Int, char: Int, result: OcrOverlayStateController.Result?) {
+        runeLoading = false
+        if (result == null || result.matches.isEmpty()) {
+            runeLookup = null
             runePanel = "lookup"
             runeStatus = ""
             pushRuneState()
+            return
         }
+        runeLookup = result
+        runeLookupLine = line
+        runeLookupChar = char
+        runePanel = "lookup"
+        runeStatus = ""
+        pushRuneState()
     }
 
     private fun openRuneAlternatives(line: Int, char: Int) {
@@ -896,6 +927,49 @@ class OcrAccessibilityService : AccessibilityService() {
         runePanel = "alternatives"
         runeStatus = ""
         pushRuneState()
+        updateRunePreview(line, char)
+    }
+
+    /**
+     * The alternatives header shows the actual screenshot crop around the
+     * character, like the old overlay's preview: the point is to see what was
+     * really drawn when the recognised character is wrong. It is sent as its own
+     * tiny PNG keyed by (line, char); Rune only shows it for the alternatives
+     * currently open, so a late crop from an earlier tap can never overwrite the
+     * current one.
+     */
+    private fun updateRunePreview(line: Int, char: Int) {
+        val host = runeOverlay ?: return
+        val image = runeImage ?: return
+        val source = controller.activeLineResults.getOrNull(line) ?: return
+        runePreviewJob?.cancel()
+        runePreviewJob = serviceScope.launch {
+            withContext(Dispatchers.IO) {
+                val bytes = run {
+                    val crop = CharPreviewCrop.crop(
+                        image,
+                        source,
+                        char,
+                        CharPreviewCrop.ALTERNATIVES_PAD_RATIO,
+                    ) ?: return@run ByteArray(0)
+                    try {
+                        ByteArrayOutputStream().use { out ->
+                            if (crop.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                                out.toByteArray()
+                            } else {
+                                ByteArray(0)
+                            }
+                        }
+                    } finally {
+                        crop.recycle()
+                    }
+                }
+                // Decode/upload off the main thread: the alternatives frame must
+                // not wait behind a preview upload, and the host schedules its own
+                // redraw once the pixels are in.
+                host.setPreview(line, char, bytes)
+            }
+        }
     }
 
     private fun replaceRuneCharacter(line: Int, char: Int, replacement: String) {
@@ -922,6 +996,9 @@ class OcrAccessibilityService : AccessibilityService() {
                 Log.e(TAG, "bookmark toggle failed", t)
                 false
             }
+            // The cached formatting carries the bookmark candidate, so the next
+            // lookup must rebuild rather than show the old bookmark state.
+            controller.clearLookupCache()
             showRuneToast(if (saved) "Bookmarked ${candidate.kanji}" else "Removed ${candidate.kanji}")
         }
     }
@@ -1165,6 +1242,9 @@ class OcrAccessibilityService : AccessibilityService() {
     private fun hideScreenshotOverlay() {
         runeLookupJob?.cancel()
         runeLookupJob = null
+        runePreviewJob?.cancel()
+        runePreviewJob = null
+        runeImage = null
         runeLoading = false
         runeOverlay?.let { host ->
             runeOverlay = null
