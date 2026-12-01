@@ -385,6 +385,9 @@ fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
             .children(s.ui.nodes.iter().map(|n| node_view(n, &t, accent))),
     );
 
+    // The pinned FAB sits above the scroll column; reserve its height at the
+    // bottom so the last card can scroll clear of it, as the Harbour FAB did.
+    let fab_pad = if s.ui.fab.is_some() { 78.0 } else { 10.0 };
     let mut root = el()
         .w_full()
         .h_full()
@@ -392,7 +395,7 @@ fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         .pl(14.0 + safe[3].max(0.0))
         .pr(14.0 + safe[1].max(0.0))
         .pt(top + 10.0)
-        .pb(bottom + 10.0)
+        .pb(bottom + fab_pad)
         .child(content);
 
     if let Some(fab) = &s.ui.fab {
