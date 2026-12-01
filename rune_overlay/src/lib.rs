@@ -9,7 +9,7 @@
 
 use std::collections::VecDeque;
 use std::ptr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -22,6 +22,13 @@ use rune::{
     Pixels, ScrollSpec, SurfaceFit, TextEdit, TextStyle, WheelEvent, col, row, text_input,
 };
 use serde::Deserialize;
+
+mod app_ui;
+
+/// 0 = accessibility/share overlay (default), 1 = ordinary app UI. Set from
+/// Kotlin before the RuneView is constructed: `nativeInit` reads it to pick
+/// which AppSpec to run. One cdylib, one RuneView host per process.
+static APP_MODE: AtomicU8 = AtomicU8::new(0);
 
 const APP_TITLE: &str = "InstantJPDict Overlay";
 const DEFAULT_VIEWPORT: (f32, f32) = (411.0, 914.0);
@@ -1070,6 +1077,10 @@ fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut rune::Tx) -> bool {
 }
 
 pub fn start() {
+    if APP_MODE.load(Ordering::SeqCst) == 1 {
+        app_ui::start();
+        return;
+    }
     STARTED.store(true, Ordering::SeqCst);
     let spec = AppSpec {
         poll: Some(poll),
@@ -1221,4 +1232,16 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
         Some(action) => new_jstring(env, &action),
         None => ptr::null_mut(),
     }
+}
+
+/// `RuneAppBridge.nativeSetMode(mode)`: 0 = overlay, 1 = ordinary app UI.
+/// Must be called before the host's `nativeInit` runs (i.e. before the first
+/// `RuneView` for that surface is constructed).
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_nativeSetMode(
+    _env: *mut JNIEnv,
+    _this: jobject,
+    mode: jint,
+) {
+    APP_MODE.store(if mode == 1 { 1 } else { 0 }, Ordering::SeqCst);
 }
