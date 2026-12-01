@@ -46,6 +46,9 @@ internal class RuneAppModel(
         push()
     }
 
+    /** Re-send the current state; the Rune surface can miss its first frame. */
+    fun refresh() = push()
+
     fun setStatus(text: CharSequence) {
         status = text.toString()
         push()
@@ -55,9 +58,16 @@ internal class RuneAppModel(
         activity.resources.configuration.uiMode and UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
 
     private fun closeModal() {
+        // Set the screen first: close() clears the modal through onModal(null),
+        // which pushes the home screen once. (The old double build/onModal left
+        // a redundant second push and briefly re-showed the card.)
         screen = "home"
         catalog.close()
         manager.close()
+        if (modal != null) {
+            modal = null
+            push()
+        }
     }
 
     private fun push() {
@@ -119,7 +129,7 @@ internal class RuneAppModel(
     fun handle(action: JSONObject) {
         val id = action.optString("id")
         if (modal != null) {
-            if (id == "modal:close") {
+            if (id == "modal:close" || id == "catalog:close" || id == "manager:close") {
                 closeModal()
                 return
             }

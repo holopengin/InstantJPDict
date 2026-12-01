@@ -46,8 +46,11 @@ internal class RuneCatalogScreen(
     private val busy = mutableSetOf<String>()
     private val cancellable = mutableSetOf<String>()
     private var banner = ""
+    private var pendingRemove: CatalogEntry? = null
+    private var active = false
 
     fun open() {
+        active = true
         try {
             val json = BufferedInputStream(context.assets.open(DictionaryCatalog.ASSET))
                 .use { it.readBytes().toString(Charsets.UTF_8) }
@@ -63,8 +66,15 @@ internal class RuneCatalogScreen(
     }
 
     fun close() {
+        if (!active) return
+        active = false
         jobs.values.forEach { it.cancel() }
-        build()
+        jobs.clear()
+        phases.clear()
+        progress.clear()
+        busy.clear()
+        cancellable.clear()
+        pendingRemove = null
         onModal(null)
     }
 
@@ -72,13 +82,27 @@ internal class RuneCatalogScreen(
     fun handle(id: String): Boolean {
         when {
             id == "catalog:close" -> close()
+            id == "catalog:confirmRemove" -> {
+                val entry = pendingRemove
+                pendingRemove = null
+                if (entry != null) remove(entry)
+            }
+            id == "catalog:cancelRemove" -> {
+                pendingRemove = null
+                build()
+            }
             id.startsWith("catalog:install:") -> {
                 val entryId = id.removePrefix("catalog:install:")
                 entries.firstOrNull { it.id == entryId }?.let { install(it) }
             }
             id.startsWith("catalog:remove:") -> {
                 val entryId = id.removePrefix("catalog:remove:")
-                entries.firstOrNull { it.id == entryId }?.let { remove(it) }
+                entries.firstOrNull { it.id == entryId }?.let {
+                    // Destructive, so confirm first, exactly like the old
+                    // Material dialog did before it called remove().
+                    pendingRemove = it
+                    build()
+                }
             }
             id.startsWith("catalog:cancel:") -> {
                 jobs[id.removePrefix("catalog:cancel:")]?.cancel()
@@ -97,6 +121,13 @@ internal class RuneCatalogScreen(
     }
 
     private fun build() {
+        // A cancelled download's `finally` still runs after the modal closes;
+        // without this it would pop the catalog back onto the home screen.
+        if (!active) return
+        pendingRemove?.let { entry ->
+            onModal(confirmRemove(entry))
+            return
+        }
         val children = mutableListOf<RuneAppNode>()
         children += RuneAppNode.text(
             "Single-click download and install for popular Yomitan format dictionaries."
@@ -129,21 +160,27 @@ internal class RuneCatalogScreen(
             }
             if (isBusy) {
                 cardChildren += RuneAppNode.button(
-                    "catalog:install:${entry.id}", if (isInstalled) "Remove" else "Install", "filled"
+                    if (isInstalled) "catalog:remove:${entry.id}" else "catalog:install:${entry.id}",
+                    if (isInstalled) "Remove" else "Install",
+                    "filled",
                 ).copy(disabled = true)
                 if (entry.id in cancellable) {
                     cardChildren += RuneAppNode.button(
                         "catalog:cancel:${entry.id}", "Cancel", "text"
                     )
                 }
-            } else {
-                val label = when {
-                    phases[entry.id]?.startsWith("Download unavailable") == true -> "Retry"
-                    isInstalled -> "Remove"
-                    else -> "Install"
-                }
+            } else if (phases[entry.id]?.startsWith("Download unavailable") == true) {
                 cardChildren += RuneAppNode.button(
-                    "catalog:install:${entry.id}", label, if (isInstalled) "filled" else "tonal"
+                    "catalog:install:${entry.id}", "Retry", "tonal"
+                )
+            } else if (isInstalled) {
+                // A remove is destructive; the id opens the confirm card.
+                cardChildren += RuneAppNode.button(
+                    "catalog:remove:${entry.id}", "Remove", "filled"
+                )
+            } else {
+                cardChildren += RuneAppNode.button(
+                    "catalog:install:${entry.id}", "Install", "tonal"
                 )
             }
             children += RuneAppNode.section(entry.name, "catalog:entry:${entry.id}", cardChildren)
@@ -158,6 +195,20 @@ internal class RuneCatalogScreen(
             )
         )
     }
+
+    /** The confirmation the old Material dialog showed, as a Rune card. */
+    private fun confirmRemove(entry: CatalogEntry): RuneAppNode =
+        RuneAppNode(
+            id = "catalog:cancelRemove", type = "card", title = "Remove Dictionary",
+            compact = true,
+            children = listOf(
+                RuneAppNode.text(
+                    "Delete '${entry.name}'? All of its entries and tags will be removed."
+                ),
+                RuneAppNode.button("catalog:confirmRemove", "Remove"),
+                RuneAppNode.button("catalog:cancelRemove", "Cancel", "outlined"),
+            ),
+        )
 
     private fun install(entry: CatalogEntry) {
         if (jobs[entry.id]?.isActive == true) return
@@ -201,9 +252,12 @@ internal class RuneCatalogScreen(
                     file.delete()
                 }
                 banner = ""
+                phases.remove(entry.id)
+                progress.remove(entry.id)
                 refreshInstalled()
             } catch (e: CancellationException) {
                 phases.remove(entry.id)
+                progress.remove(entry.id)
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Catalog import failed for ${entry.id}", e)
@@ -249,7 +303,13 @@ internal class RuneCatalogScreen(
                     }
                 }
                 banner = ""
-                if (removed) refreshInstalled()
+                if (removed) {
+                    phases.remove(entry.id)
+                    progress.remove(entry.id)
+                    refreshInstalled()
+                } else {
+                    phases.remove(entry.id)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Catalog remove failed for ${entry.id}", e)
                 phases[entry.id] = "Could not remove the dictionary."
@@ -282,8 +342,10 @@ internal class RuneManagerScreen(
 ) {
     private var dictionaries: MutableList<DictionaryMeta> = mutableListOf()
     private var pendingDelete: DictionaryMeta? = null
+    private var active = false
 
     fun open() {
+        active = true
         scope.launch {
             reload()
             build()
@@ -291,6 +353,9 @@ internal class RuneManagerScreen(
     }
 
     fun close() {
+        if (!active) return
+        active = false
+        pendingDelete = null
         onModal(null)
     }
 
@@ -316,7 +381,7 @@ internal class RuneManagerScreen(
                 }
                 if (dict != null) {
                     pendingDelete = dict
-                    buildConfirm()
+                    build()
                 }
             }
             id.startsWith("manager:up:") || id.startsWith("manager:down:") -> {
@@ -371,7 +436,10 @@ internal class RuneManagerScreen(
         val dict = pendingDelete ?: return
         onModal(
             RuneAppNode(
-                id = "manager:close", type = "card", title = "Remove Dictionary",
+                // The card's own close control cancels, it does not dismiss
+                // the whole manager.
+                id = "manager:cancel", type = "card", title = "Remove Dictionary",
+                compact = true,
                 children = listOf(
                     RuneAppNode.text(
                         "Delete '${dict.name}'? All of its entries and tags will be removed."
@@ -384,6 +452,11 @@ internal class RuneManagerScreen(
     }
 
     private fun build() {
+        if (!active) return
+        pendingDelete?.let {
+            buildConfirm()
+            return
+        }
         val children = mutableListOf(
             RuneAppNode.text(
                 "Use the arrows to re-order the dictionaries. Remove deletes a dictionary."
