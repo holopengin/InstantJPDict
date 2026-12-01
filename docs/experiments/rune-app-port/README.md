@@ -1,8 +1,9 @@
 # Rune app-UI port (experiment)
 
-Branch: `experiment/rune-overlay` base `b68c0ec`, ported on `t3/port-app-ui-to-rune`.
-No RC is cut. The temporary `.rune` install identity from the overlay experiment is
-kept unchanged.
+Branch: `t3/rune-app-ui-hy4-rebase`, on `experiment/rune-overlay` (`68cc25a`,
+which already carries the Rune transparency pin `aa6d3c49` and the overlay
+behaviour fixes). No RC is cut. The temporary `.rune` install identity from the
+overlay experiment is kept unchanged.
 
 ## Goal
 
@@ -32,11 +33,18 @@ kotlin poll   <--takeAction-- RuneOverlayBridge.takeAction <-- Rust action queue
 
 The overlay crate's `UiState` is **purpose-built** for a screenshot plus glyph
 boxes and lookup cards. It has no notion of a settings card, a list row, a
-switch, a dialog or a camera shutter. Reusing it for the app would mean editing
-the overlay Rust crate, which this experiment must not do. Therefore this port
-adds a **new, sibling cdylib** (`rune_app`) with its own bridge and its own
-generic UI-node renderer, following exactly the same pattern. The overlay
-crate and the accessibility/share hosts are left untouched.
+switch, a dialog or a camera shutter, and this port does not change it. Instead
+the same cdylib gains a **generic app-UI mode** (`rune_overlay/src/app_ui.rs`):
+a JSON node-tree renderer with its own state and action queue, selected by
+`RuneAppBridge.setMode(1)` before the `RuneView` is constructed. `nativeInit`
+then runs the app AppSpec instead of the overlay's; the overlay AppSpec and its
+hosts are untouched.
+
+The original plan was a new, sibling cdylib (`rune_app`) with its own bridge.
+Rune's Android host registers `RuneView`'s JNI natives per loaded library and
+keeps **one live view per process**, so a second Rune library cannot coexist
+with the overlay's. One cdylib with a mode flag is the minimum change that
+keeps a single set of registered natives.
 
 ## Where the boundary sits
 
@@ -70,18 +78,17 @@ A genuine Rune gap found on this branch:
 
 - **`RuneView` is opaque.** `WindowOptions::transparent` is ignored by the
   Android host (see the overlay experiment README), so a `RuneView` cannot be
-  layered over the live camera preview as transparent chrome. Consequently the
-  camera viewfinder keeps its Kotlin chrome (back, shutter, framing, lock,
-  reticle) and only its *chrome* is not ported. This is not faked with a fake
-  preview: the camera activity remains a Kotlin host with a real `PreviewView`,
-  and Rune is not inserted between the preview and the user.
+  layered over the live camera preview as transparent chrome. The camera
+  activity therefore stays entirely Kotlin — real preview and chrome — and Rune
+  is not inserted between the preview and the user. This is not faked with a
+  fake preview.
 
 ## Host/bridge shape
 
 ```
 MainActivity (AppCompatActivity)
   ├── window, insets, permissions, intents, SAF launcher   [Kotlin]
-  ├── RuneAppHost  →  RuneView(librune_app)                [Rune surface]
+  ├── RuneAppHost  →  RuneView(librune_overlay, app mode)  [Rune surface]
   └── RuneAppModel
         ├── builds RuneAppUiState (screens + node tree)     [Gson → JNI]
         ├── polls RuneAppBridge.takeAction every 40 ms      [JNI → JSON]
@@ -91,8 +98,9 @@ MainActivity (AppCompatActivity)
 `RuneAppUiState` is deliberately screen-agnostic: a `screen` id, title/subtitle,
 status/toast, a recursive node list and an optional modal node list. Rust owns
 only layout, styling and hit-testing; every action carries an `id` that Kotlin
-maps to the existing behaviour. Dialogs that need an Android-only surface
-(confirmation alerts) stay as Android dialogs.
+maps to the existing behaviour. The catalog and manager confirmations are Rune
+cards now; dialogs that need an Android view (bookmarks, gamepad settings,
+licences) stay as Android dialogs.
 
 `ProtoCameraActivity` remains the Kotlin host for the preview and handoff; the
 port stops at the preview boundary and reports the transparency gap above.
@@ -100,10 +108,10 @@ port stops at the preview boundary and reports the transparency gap above.
 ## Phases
 
 1. This design note.
-2. `rune_app` cdylib + `RuneAppBridge` + `RuneAppHost`/`RuneAppModel` and the
-   home screen rendered by `RuneView`.
+2. A generic app-UI mode in the shared `rune_overlay` cdylib + `RuneAppBridge`
+   + `RuneAppHost`/`RuneAppModel` and the home screen rendered by `RuneView`.
 3. Catalog and manager screens inside the same Rune surface; camera boundary.
-4. `:app:assembleDebug` and `:app:testBenchmarkUnitTest`.
+4. `:app:assembleDebug`, `:app:assembleRelease` and `:app:testBenchmarkUnitTest`.
 
 ## Result and the camera boundary
 
@@ -113,6 +121,13 @@ install/retry/cancel/remove) and the dictionary manager (reorder, confirmed
 delete, Install .zip). All of these are a JSON node tree rendered by app mode
 in the shared `librune_overlay.so`, driven by `RuneAppModel`/`RuneAppHost` and
 the two screen helpers.
+
+The catalog and manager share one responsive modal: it is inset by the safe
+area and a margin, fills the phone's width and the available height (shrinking
+in landscape instead of clipping), and a small confirmation card sizes to its
+content. Removing a dictionary opens that confirmation first, then calls the
+same delete path the Material dialog did; the phases/progress line is cleared
+once an install or remove finishes.
 
 `ProtoCameraActivity` was **not** ported. This is a real Rune gap, not a
 shortcut:
@@ -139,23 +154,54 @@ Two further limitations worth review:
 - Because the host is single-view-per-process, returning to `MainActivity`
   from the camera/share activity does not re-initialize its Rune surface; the
   home screen can come back blank until the activity is recreated. Fixing this
-  needs a Rune host that supports multiple concurrent views.
+  needs a Rune host that supports multiple concurrent views. The app mitigates
+  the blank frame by re-sending its state after attach and on resume, but that
+  only repaints the surface Rune already owns; it cannot keep the home host
+  alive while `ShareImageActivity` constructs a second one.
 - The app shares one cdylib with the overlay. The mode flag is read in
   `nativeInit`, so the accessibility/share hosts explicitly restore overlay
   mode before constructing their view. This was the minimum change that keeps
   one set of registered `RuneView` JNI natives.
 
+Other Rune-host behaviour found while testing on the emulator: the first frame
+of a newly introduced overlay subtree (the catalog opened as the first action
+after launch) could be presented as a blank surface and only repaint on the
+next state change. `RuneAppHost` now uploads a state once more on the following
+animation frame when a modal appears, which makes the first open paint
+reliably; it also refreshes on resume.
+
 ## Verification
 
-- `./gradlew :app:assembleDebug` — BUILD SUCCESSFUL (debug APK, `.rune.debug`
-  id, 84 MB; arm64 only by default).
-- `./gradlew :app:testBenchmarkUnitTest` — BUILD SUCCESSFUL, 761 tests, 0
-  failures, 0 errors.
-- Emulator screenshots: `docs/experiments/rune-app-port/home.png` and
-  `home-toggle.png` (1080x2400 x86_64 emulator). They were captured with a
-  locally built x86_64 `librune_overlay.so` and a temporary local-only tweak
-  that swallowed an `UnsatisfiedLinkError` from the bundled-pitch install:
-  this branch ships no x86_64 `libnav_graph_core.so`, and building one needs an
-  x86_64 ncnn fork that does not exist. The tweak was reverted; the screenshots
-  show the real Rune-rendered home screen and a working tap → preference →
-  re-render round trip, not a mocked surface.
+- `./gradlew :app:assembleDebug` — BUILD SUCCESSFUL (`.rune.debug` id).
+- `./gradlew :app:assembleRelease` — BUILD SUCCESSFUL with R8 minification and
+  resource shrinking. The new keep rules for `RuneAppBridge`, `RuneAppUiState`
+  and `RuneAppNode` were checked on the emulator, not only at compile time: the
+  R8 release APK was installed and launched, and its home screen still
+  deserialized and rendered the node tree.
+- `./gradlew :app:testBenchmarkUnitTest` — BUILD SUCCESSFUL.
+- Emulator (Android 15 x86_64, 1080x2400, 420 dpi), with locally built
+  `librune_overlay` / `libnav_graph_core` x86_64 libraries copied into the
+  gitignored `jniLibs/x86_64` and built with `-PemulatorAbi=x86_64`:
+
+  - `home.png` — the home screen rendered by Rune.
+  - `catalog.png` — the catalog modal; it fits the phone width and the
+    available height and its header clears the status bar.
+  - `catalog-install.png` — KANJIDIC downloading/importing in place.
+  - `catalog-confirm.png` — the Rune confirmation card behind Remove.
+  - `manager.png` — the manager with KANJIDIC installed, reorder and Remove.
+
+  Catalog install and remove were exercised end-to-end and checked against the
+  Room database (`dictionary_meta`) with `sqlite3`; the installed row appears
+  after import and the phase/progress lines clear, and the row is gone after
+  the confirmed remove. The manager's confirmed delete was exercised the same
+  way. `home-toggle.png` is the earlier switch round trip.
+
+The emulator was shared and heavily loaded, so a few captures show a frame
+delayed by seconds; the state log (`RuneApp: state …`) and the database were
+used to confirm what was actually applied. Landscape was not exercised; the
+card is sized from the safe area and the available height, but the rotation
+path still needs a check.
+
+Still needs a real arm64 device: the live `PreviewView` camera activity and its
+EXIF/crop handoff, and the accessibility/share hosts constructing their own
+`RuneView` over this app (the single-live-view limitation above).
