@@ -42,6 +42,8 @@ Implemented in Rune:
   screenshot crop of the character under correction in the alternatives header;
 - manual correction text field above the candidate grid (the panel follows the
   IME inset, so the field and preview stay visible over the keyboard) and Apply;
+  the accessibility service ignores the IME's own full-screen window event, so
+  opening the keyboard does not close the overlay;
 - back button that closes one layer, Escape/arrow keys, status and toasts;
 - `#106` tree routing: node-backed lines are installed as glyph lines
   (`fromScreenText = true`), with an approximate per-character box split.
@@ -59,15 +61,13 @@ Known gaps / next:
 - exact `#106` paragraph row layout (the Rune path currently splits a node's
   boxes across the union rect);
 - gamepad/volume navigation and double-tap zoom parity;
-- IME/manual-input device check: the field is above the candidates and the panel
-  follows the reported keyboard inset, but typed input was not exercised on a
-  device;
 - the share host re-runs OCR after a rotate (the old refit reused kept results);
 - Rune MIT attribution in the licence bundle.
 
 Verified on the Android 15 x86_64 emulator (1080x2400, 420 dpi): full-screen
 overlay appearing immediately on activation, glyph taps, lookup cards, the
-alternatives panel with the character crop, panning at fit, back-layer close,
+alternatives panel with the character crop, panning at fit, the manual field
+opening the IME above the panel with typed text retained, back-layer close,
 share-image display, rotate + re-OCR, the lookup-cache unit tests, and the
 R8/release build. The Pixel 7a was offline for this work; the software-rendered
 emulator paints a state update only after a few seconds, which is why the

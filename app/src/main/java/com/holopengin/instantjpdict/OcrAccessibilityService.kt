@@ -1278,8 +1278,22 @@ class OcrAccessibilityService : AccessibilityService() {
         if (runeOverlay == null) return
         val eventPackage = event.packageName?.toString()
         if (eventPackage == null || eventPackage == packageName) return
+        // The keyboard is a full-screen window of another package. It belongs to
+        // the overlay's manual field, so it must not be read as the app leaving
+        // the overlay behind.
+        if (isInputMethodPackage(eventPackage)) return
         if (event.isFullScreen != true) return
         closeOverlay("rune overlay left behind by $eventPackage")
+    }
+
+    /** Whether [pkg] is one of the enabled IMEs (the keyboard over our field). */
+    private fun isInputMethodPackage(pkg: String): Boolean {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager ?: return false
+        return try {
+            imm.enabledInputMethodList.any { it.packageName == pkg }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     override fun onInterrupt() {}
