@@ -150,9 +150,29 @@ class RuneOverlayHost(
                 withContext(Dispatchers.Main) { fail() }
                 return@launch
             }
+            // Rune's image atlas caps a source side at 1024, so a full-res PNG
+            // spends encode/decode/upload time on detail the overlay cannot draw.
+            // Downscale the displayed copy; the OCR pass still uses the original.
+            val longestSide = maxOf(source.width, source.height)
+            val display = if (longestSide > MAX_IMAGE_SIDE) {
+                val scale = MAX_IMAGE_SIDE.toFloat() / longestSide
+                try {
+                    Bitmap.createScaledBitmap(
+                        source,
+                        (source.width * scale).toInt().coerceAtLeast(1),
+                        (source.height * scale).toInt().coerceAtLeast(1),
+                        true,
+                    )
+                } catch (t: Throwable) {
+                    Log.w(TAG, "screenshot downscale failed; sending full size", t)
+                    source
+                }
+            } else {
+                source
+            }
             val bytes = try {
                 ByteArrayOutputStream().use { out ->
-                    if (!source.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    if (!display.compress(Bitmap.CompressFormat.PNG, 100, out)) {
                         Log.e(TAG, "screenshot PNG compression returned false")
                         withContext(Dispatchers.Main) { fail() }
                         return@launch
@@ -164,6 +184,7 @@ class RuneOverlayHost(
                 withContext(Dispatchers.Main) { fail() }
                 return@launch
             } finally {
+                if (display !== source) display.recycle()
                 if (source !== bitmap) source.recycle()
             }
             withContext(Dispatchers.Main) {
@@ -237,5 +258,7 @@ class RuneOverlayHost(
         const val LIBRARY = "rune_overlay"
         const val ACTION_POLL_MS = 40L
         const val IMAGE_TIMEOUT_MS = 6_000L
+        /** Rune's image atlas caps a side here; there is no point sending more. */
+        const val MAX_IMAGE_SIDE = 1_024
     }
 }

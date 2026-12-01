@@ -604,19 +604,10 @@ class OcrAccessibilityService : AccessibilityService() {
 
     private fun showScreenshotOverlay(image: Bitmap) {
         if (isDestroyed || overlayActive) return
-        // A8/#86: the engine is built off the main thread, so a trigger in the
-        // service's first moments can arrive before it exists. Wait for the build
-        // rather than reading an uninitialised lateinit — the capture bitmap is
-        // already in hand, and the wait is only the tail of work that used to block
-        // onCreate. A trigger after the build (every later one) takes the direct path.
-        val ready = engineReady
-        if (ready != null && !ready.isCompleted) {
-            serviceScope.launch {
-                ready.join()
-                if (!isDestroyed && !overlayActive) showScreenshotOverlayNow(image)
-            }
-            return
-        }
+        // A8/#86 used to wait for the OCR engine here. That made the first
+        // activation after enabling the service sit on a blank screen while the
+        // models loaded. The overlay and its screenshot do not need the engine;
+        // the OCR pass below joins the engine immediately before recognition.
         showScreenshotOverlayNow(image)
     }
 
@@ -688,6 +679,18 @@ class OcrAccessibilityService : AccessibilityService() {
         Log.d(TAG, "rune overlay up ${SystemClock.elapsedRealtime() - lastActivationAt} ms after the '$lastActivationReason' activation")
 
         ocrPass = serviceScope.launch {
+            // The window and screenshot are already up; wait for the engine here
+            // rather than before the host is created, so the first activation
+            // after enabling the service is not a blank screen.
+            val ready = engineReady
+            if (ready != null && !ready.isCompleted) {
+                runeStatus = "Loading OCR…"
+                pushRuneState()
+                val waitStart = SystemClock.elapsedRealtime()
+                ready.join()
+                Log.d(TAG, "rune overlay waited ${SystemClock.elapsedRealtime() - waitStart} ms for the OCR engine")
+                if (runeOverlay !== host) return@launch
+            }
             val started = SystemClock.elapsedRealtime()
             val pageLines = try {
                 withContext(Dispatchers.IO) { ocrEngine.recognizePage(image) }

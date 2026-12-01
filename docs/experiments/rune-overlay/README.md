@@ -33,6 +33,10 @@ Implemented in Rune:
 
 - full-screen screenshot background with the recognised glyph overlay at the
   per-character boxes (red for OCR, orange for tree text, yellow selection);
+  the displayed copy is downscaled to Rune's 1024 px image-atlas side before
+  PNG encoding, and the window is shown before the OCR engine has finished
+  loading (the recognition pass joins it), so the first activation is not a
+  blank wait;
 - tap a glyph to look up, per-glyph press targets;
 - pan (drag/two-finger wheel) from the fit view as well as when zoomed, and
   pinch zoom over the old overlay's 0.5x–5x range. The screenshot and the glyph
