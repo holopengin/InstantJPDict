@@ -49,6 +49,7 @@ struct AppNode {
     trailing: String,
     style: String,
     progress: f32,
+    compact: bool,
     children: Vec<AppNode>,
 }
 
@@ -293,7 +294,7 @@ fn node_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
     }
 }
 
-fn modal_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
+fn modal_view(n: &AppNode, t: &tok::Theme, accent: rune::Color, safe: [f32; 4]) -> El {
     let mut body = col().w_full().gap(10.0).padding(16.0).fill(t.card).radius(20.0)
         .border(1.0, t.card_border);
     body = body.child(
@@ -323,20 +324,47 @@ fn modal_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
                     .child(text("×".to_string()).font(TextStyle::new(18.0, 500.0)).color(t.text)),
             ),
     );
-    body = body.child(
-        col()
+    // A confirm dialog is small: size it to its content and centre it. A list
+    // (catalog, manager) fills the available height and scrolls.
+    let body = if n.compact {
+        body.children(n.children.iter().map(|c| node_view(c, t, accent)))
             .w_full()
-            .grow(1.0)
-            .min_h(0.0)
-            .scroll(ScrollSpec::default())
-            .children(n.children.iter().map(|c| node_view(c, t, accent))),
-    );
-    el()
+            .max_w(560.0)
+    } else {
+        body.child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll(ScrollSpec::default())
+                .children(n.children.iter().map(|c| node_view(c, t, accent))),
+        )
         .w_full()
         .h_full()
-        .fill(rune::oklcha(0.0, 0.0, 0.0, 0.62))
+        .max_w(560.0)
+    };
+    // The scrim is its own sibling, not the card container's fill: a
+    // translucent fill on the container would blend the card and its text with
+    // the home screen behind it.
+    let scrim = el()
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .fill(rune::oklcha(0.0, 0.0, 0.0, 0.62));
+    // Margins plus the safe-area insets, instead of a fixed 480x680 card: on a
+    // phone the dialog fits the width it has, and in landscape it shrinks to
+    // the screen height rather than clipping. Without the insets the header
+    // (and its close control) sits under the status bar.
+    let content = el()
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .pt(12.0 + safe[0].max(0.0))
+        .pb(12.0 + safe[2].max(0.0))
+        .pl(12.0 + safe[3].max(0.0))
+        .pr(12.0 + safe[1].max(0.0))
         .center()
-        .child(body.w(480.0).h(680.0).max_w(480.0))
+        .child(body);
+    el()
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .child(scrim)
+        .child(content)
 }
 
 fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
@@ -438,7 +466,7 @@ fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     }
 
     if let Some(modal) = &s.ui.modal {
-        root = root.child(modal_view(modal, &t, accent));
+        root = root.child(modal_view(modal, &t, accent, safe));
     }
     root
 }

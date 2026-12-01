@@ -30,6 +30,7 @@ internal data class RuneAppNode(
     val trailing: String = "",
     val style: String = "",
     val progress: Float = -1f,
+    val compact: Boolean = false,
     val children: List<RuneAppNode> = emptyList(),
 ) {
     companion object {
