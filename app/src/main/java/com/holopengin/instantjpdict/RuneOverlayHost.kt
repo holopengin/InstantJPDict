@@ -43,9 +43,21 @@ object RuneOverlayBridge {
 
     fun takeAction(): String? = nativeTakeAction()
 
+    /**
+     * Drop the previous session's screenshot/state before a new overlay is created.
+     * The cdylib keeps them in process-wide statics, so without this an immediately
+     * visible overlay would flash the last screenshot it drew.
+     */
+    fun reset() = nativeReset()
+
+    /** The crop of the character under correction, for the alternatives header. */
+    fun setPreview(line: Int, char: Int, png: ByteArray) = nativeSetPreview(line, char, png)
+
     private external fun nativeSetImage(png: ByteArray)
     private external fun nativeSetState(json: String)
     private external fun nativeTakeAction(): String?
+    private external fun nativeReset()
+    private external fun nativeSetPreview(line: Int, char: Int, png: ByteArray)
 }
 
 class RuneOverlayHost(
@@ -67,11 +79,10 @@ class RuneOverlayHost(
     private val view = RuneView(context, LIBRARY)
     private var shown = false
     private var closed = false
-    private var revealed = false
 
-    private val revealTimeout = Runnable {
-        if (!closed && !revealed) {
-            Log.e(TAG, "Rune overlay image did not arrive; closing instead of showing black")
+    private val imageTimeout = Runnable {
+        if (!closed) {
+            Log.e(TAG, "Rune overlay never received the screenshot; closing")
             fail()
         }
     }
@@ -107,16 +118,18 @@ class RuneOverlayHost(
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         return try {
-            // Stay invisible until the screenshot pixels are on their way. A
-            // SurfaceView starts as an opaque black layer, and showing that layer
-            // before the image is ready is the black flash this host must not cause.
-            view.visibility = View.INVISIBLE
-            view.alpha = 0f
+            // The overlay is visible from the first frame: with Rune's transparent
+            // Android surface (aa6d3c49) an empty scene composites to nothing, so
+            // waiting for the screenshot would only add the black-surfaced flash
+            // this gate used to hide. The new state ("Recognising…") arrives a
+            // frame later; a failed capture still closes the overlay.
+            view.visibility = View.VISIBLE
+            view.alpha = 1f
             windowManager.addView(view, params)
             shown = true
             view.onResume()
             handler.postDelayed(actionPoll, ACTION_POLL_MS)
-            handler.postDelayed(revealTimeout, IMAGE_TIMEOUT_MS)
+            handler.postDelayed(imageTimeout, IMAGE_TIMEOUT_MS)
             true
         } catch (t: Throwable) {
             Log.e(TAG, "Rune overlay window refused", t)
@@ -164,7 +177,8 @@ class RuneOverlayHost(
                 if (!closed) {
                     try {
                         RuneOverlayBridge.setImage(bytes)
-                        reveal()
+                        handler.removeCallbacks(imageTimeout)
+                        view.scheduleFrame()
                     } catch (t: Throwable) {
                         Log.e(TAG, "screenshot upload failed", t)
                         fail()
@@ -174,17 +188,18 @@ class RuneOverlayHost(
         }
     }
 
-    private fun reveal() {
-        if (closed || revealed) return
-        revealed = true
-        handler.removeCallbacks(revealTimeout)
-        view.postOnAnimation {
-            view.postOnAnimation {
-                if (!closed) {
-                    view.alpha = 1f
-                    view.visibility = View.VISIBLE
-                }
+    fun setPreview(line: Int, char: Int, png: ByteArray) {
+        if (closed) return
+        try {
+            RuneOverlayBridge.setPreview(line, char, png)
+            // The preview arrives from an IO coroutine; schedule the frame on the
+            // view's thread. Choreographer is thread-local, so this cannot be done
+            // directly from IO.
+            view.post {
+                if (!closed) view.scheduleFrame()
             }
+        } catch (t: Throwable) {
+            Log.e(TAG, "preview upload failed", t)
         }
     }
 
@@ -198,6 +213,9 @@ class RuneOverlayHost(
         if (closed) return
         try {
             RuneOverlayBridge.setState(gson.toJson(state))
+            // Rune commits the update on its own thread; asking for a vsync here
+            // as well keeps a state change from sitting behind a lost frame.
+            view.scheduleFrame()
         } catch (t: Throwable) {
             Log.e(TAG, "state upload failed", t)
         }
@@ -207,7 +225,7 @@ class RuneOverlayHost(
         if (closed) return
         closed = true
         handler.removeCallbacks(actionPoll)
-        handler.removeCallbacks(revealTimeout)
+        handler.removeCallbacks(imageTimeout)
         ioScope.cancel()
         if (shown) {
             shown = false
@@ -225,6 +243,6 @@ class RuneOverlayHost(
         const val TAG = "RuneOverlay"
         const val LIBRARY = "rune_overlay"
         const val ACTION_POLL_MS = 40L
-        const val IMAGE_TIMEOUT_MS = 2_500L
+        const val IMAGE_TIMEOUT_MS = 6_000L
     }
 }
