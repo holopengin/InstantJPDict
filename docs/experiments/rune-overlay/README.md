@@ -12,18 +12,22 @@ normal tagged/dev identity logic.
 
 ## Current state
 
-The **accessibility overlay is Rune-only**. `OcrAccessibilityService` no longer
-creates `OcrOverlayView`; the fallback path has been removed. A full-screen
-`dev.rune.RuneView` owns the accessibility-overlay window, the screenshot,
-recognised glyphs, gestures and the dictionary/alternatives panels. Kotlin still
-owns OCR, the dictionary and `OcrOverlayStateController`.
+Both overlay hosts are Rune. `OcrAccessibilityService` and
+`ShareImageActivity` create a full-screen `dev.rune.RuneView`; the screenshot,
+recognised glyphs, gestures and dictionary/alternatives panels are Rune. Kotlin
+still owns OCR, the dictionary and `OcrOverlayStateController`.
+`OcrOverlayView` and `LineOverlayView` are deleted.
 
 ```
-capture → OCR / #106 route → controller
-        → JSON UI state + PNG screenshot → rune_overlay (Rust)
-        → Rune draws screenshot, glyphs, cards, alternatives
-        → action queue → service → lookup/close/bookmark/copy/replace
+capture/share → OCR / #106 route → controller
+             → JSON UI state + PNG screenshot → rune_overlay (Rust)
+             → Rune draws screenshot, glyphs, cards, alternatives
+             → action queue → host → lookup/close/bookmark/copy/replace
 ```
+
+The accessibility service uses `RuneOverlayHost` (WindowManager window); the
+share activity uses `RuneShareModel` + a RuneView in its own content container.
+The share activity's rotate controls recompose the image and re-run OCR.
 
 Implemented in Rune:
 
@@ -39,29 +43,24 @@ Implemented in Rune:
 - `#106` tree routing: node-backed lines are installed as glyph lines
   (`fromScreenText = true`), with an approximate per-character box split.
 
-Still on the old UI (not the accessibility overlay):
-
-- `ShareImageActivity` still hosts `OcrOverlayView`; its rotate/refit/share
-  chrome and host profile have not been ported. `OcrOverlayView` and
-  `LineOverlayView` therefore remain in the tree, but the accessibility overlay
-  no longer references them.
-- `DictionaryResultView` remains the renderer for the separate manual-lookup
-  screen; the overlay uses the Rune-native cards.
+Remaining old UI: none in the overlay or share-image hosts.
+`DictionaryResultView` is still the renderer for the separate manual-lookup
+screen, which is not an overlay host.
 
 Known gaps / next:
 
-- port `ShareImageActivity` to a Rune activity host, then delete
-  `OcrOverlayView`/`LineOverlayView`;
 - exact `#106` paragraph row layout (the Rune path currently splits a node's
   boxes across the union rect);
 - gamepad/volume navigation and double-tap zoom parity;
 - IME/manual-input device check (the field is present and the window is
   focusable, but typed input was not exercised);
+- the share host re-runs OCR after a rotate (the old refit reused kept results);
 - Rune MIT attribution in the licence bundle.
 
 Verified on the Android 15 x86_64 emulator (1080x2400, 420 dpi): full-screen
 overlay, glyph taps, lookup cards, alternative replacement, back-layer close,
-and the R8/release build. The Pixel 7a was offline for this work.
+share-image display, rotate + re-OCR, and the R8/release build. The Pixel 7a was
+offline for this work.
 
 [glyph overlay](glyphs.png) · [lookup cards](lookup.png) ·
 [alternatives](alternatives.png)

@@ -3,8 +3,10 @@ package com.holopengin.instantjpdict
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import androidx.appcompat.widget.AppCompatButton
+import androidx.core.content.ContextCompat
 
 /**
  * A Button that centers its text precisely within its bounds using the actual
@@ -41,3 +43,7 @@ class CenteredButton @JvmOverloads constructor(
         canvas.drawText(textStr, x, baselineOffsetY, paint)
     }
 }
+
+/** The app's own mark as a button background, shared by the camera and overlay chrome. */
+internal fun logoButtonBackground(context: Context): Drawable =
+    ContextCompat.getDrawable(context, R.drawable.logo)!!

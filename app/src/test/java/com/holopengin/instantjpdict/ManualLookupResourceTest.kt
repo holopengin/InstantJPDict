@@ -173,24 +173,15 @@ class ManualLookupResourceTest {
     }
 
     @Test
-    fun bothHostsRenderThroughTheOneSharedComponent() {
-        // Acceptance criterion 2, as a standing guard: the overlay and the manual
-        // screen must build their entry cards through [DictionaryResultView], not
-        // each with their own copy. The source files are the only place this can be
-        // pinned without a device: a fork would be a second renderer that no
-        // behavioural unit test could see.
-        val overlay = sourceFile("src/main/java/com/holopengin/instantjpdict/OcrOverlayView.kt").readText()
+    fun manualHostStillRendersThroughTheSharedComponent() {
+        // The manual lookup screen is the remaining Android-rendered host; the
+        // accessibility overlay moved to the Rune surface in the rune-overlay
+        // experiment. Pin the manual screen's shared renderer so it cannot fork.
         val manual = sourceFile("src/main/java/com/holopengin/instantjpdict/ManualLookupActivity.kt").readText()
-        listOf("OcrOverlayView.kt" to overlay, "ManualLookupActivity.kt" to manual).forEach { (name, src) ->
-            assertTrue(
-                "$name does not render through DictionaryResultView — the renderer was forked",
-                src.contains("DictionaryResultView."),
-            )
-        }
-        // The shared component must not reach back into OCR/viewport state: a
-        // reference to the overlay's controller there would make the manual
-        // screen's reuse impossible to reason about. (The class doc names
-        // OcrOverlayView, so the check is on a CODE reference, not the name.)
+        assertTrue(
+            "ManualLookupActivity.kt does not render through DictionaryResultView — the renderer was forked",
+            manual.contains("DictionaryResultView."),
+        )
         val shared = sourceFile("src/main/java/com/holopengin/instantjpdict/DictionaryResultView.kt").readText()
         assertTrue(
             "DictionaryResultView references the overlay controller",
