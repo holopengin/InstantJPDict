@@ -19,6 +19,8 @@ internal class RuneAppHost(
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
     private var closed = false
+    private var stateSeq = 0
+    private var modalShown = false
 
     private val poll = object : Runnable {
         override fun run() {
@@ -36,19 +38,16 @@ internal class RuneAppHost(
         }
     }
 
-    /** Attach the poll and reveal the surface after the first frame is due. */
+    /**
+     * Attach the poll. The app surface has no screenshot to wait for (unlike
+     * the overlay), so it is visible from the first frame: hiding it behind
+     * `alpha = 0` until `postOnAnimation` ran left a black window whenever the
+     * callback fired before the SurfaceView was attached.
+     */
     fun start() {
-        view.visibility = View.INVISIBLE
-        view.alpha = 0f
+        view.alpha = 1f
+        view.visibility = View.VISIBLE
         handler.postDelayed(poll, POLL_MS)
-        view.postOnAnimation {
-            view.postOnAnimation {
-                if (!closed) {
-                    view.alpha = 1f
-                    view.visibility = View.VISIBLE
-                }
-            }
-        }
     }
 
     fun onResume() {
@@ -61,11 +60,38 @@ internal class RuneAppHost(
 
     fun setState(state: RuneAppUiState) {
         if (closed) return
+        val json = try {
+            gson.toJson(state)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Rune app state encoding failed", t)
+            return
+        }
         try {
-            RuneAppBridge.setState(gson.toJson(state))
+            RuneAppBridge.setState(json)
         } catch (t: Throwable) {
             Log.e(TAG, "Rune app state upload failed", t)
+            return
         }
+        Log.d(TAG, "state ${state.screen} modal=${state.modal?.title ?: "-"}")
+        val seq = ++stateSeq
+        // Rune can present the first frame of an overlay subtree as a blank
+        // surface and wait for the next update: opening the catalog as the
+        // first action after launch then left a black window until Back.
+        // Upload the same state once more on the next frame; a newer state
+        // cancels it, so a burst of progress updates still ends with one
+        // repeat.
+        if (state.modal != null && !modalShown) {
+            view.postOnAnimation {
+                if (!closed && stateSeq == seq) {
+                    try {
+                        RuneAppBridge.setState(json)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "Rune app state re-upload failed", t)
+                    }
+                }
+            }
+        }
+        modalShown = state.modal != null
     }
 
     /** True if Rune consumed Back; false lets the Activity handle it. */

@@ -61,6 +61,13 @@ class MainActivity : AppCompatActivity() {
         setContentView(runeView)
         host.start()
         model.start()
+        // The SurfaceView can be created after Rune's first frame; re-send the
+        // state once the surface is attached so a launch never stays black.
+        runeView.postOnAnimation {
+            runeView.postOnAnimation {
+                if (!isFinishing && !isDestroyed) model.refresh()
+            }
+        }
         ensureBundledPitchDictionary()
 
         // Static shortcuts: cold launches arrive here with the shortcut action.
@@ -71,7 +78,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::host.isInitialized) host.onResume()
+        if (::host.isInitialized) {
+            host.onResume()
+            // Returning from the camera/share host (or any pause) hands the
+            // surface back; refresh so the screen is not left on its last frame.
+            if (::model.isInitialized) model.refresh()
+        }
     }
 
     override fun onPause() {
