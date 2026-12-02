@@ -2,6 +2,7 @@ package com.holopengin.instantjpdict
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import com.holopengin.instantjpdict.data.AppDatabase
 import com.holopengin.instantjpdict.data.DictionaryDownloader
@@ -48,6 +49,8 @@ internal class RuneCatalogScreen(
     private var banner = ""
     private var pendingRemove: CatalogEntry? = null
     private var active = false
+    @Volatile private var lastDownloadUiAt = 0L
+    @Volatile private var lastImportUiAt = 0L
 
     fun open() {
         active = true
@@ -214,6 +217,8 @@ internal class RuneCatalogScreen(
         if (jobs[entry.id]?.isActive == true) return
         busy += entry.id
         cancellable += entry.id
+        lastDownloadUiAt = 0L
+        lastImportUiAt = 0L
         phases[entry.id] = ImportProgress.verify(entry.bytes, entry.fileName())
         progress[entry.id] = -1f
         build()
@@ -223,13 +228,7 @@ internal class RuneCatalogScreen(
             val file: File?
             try {
                 file = downloader.download(entry) { written ->
-                    phases[entry.id] = ImportProgress.download(written, entry.bytes, entry.fileName())
-                    progress[entry.id] = if (entry.bytes > 0) {
-                        written.toFloat() / entry.bytes.toFloat()
-                    } else {
-                        -1f
-                    }
-                    build()
+                    postDownloadProgress(entry, written)
                 }
                 try {
                     cancellable -= entry.id
@@ -239,12 +238,7 @@ internal class RuneCatalogScreen(
                         importer.importZip(
                             Uri.fromFile(file), entry.name, catalogId = entry.id
                         ) { n ->
-                            phases[entry.id] = ImportProgress.importing(
-                                processed = n, total = null, name = entry.name,
-                                indeterminate = true,
-                            )
-                            progress[entry.id] = -1f
-                            build()
+                            postImportProgress(entry, n)
                         }
                     }
                     imported.getOrThrow()
@@ -273,6 +267,45 @@ internal class RuneCatalogScreen(
                 jobs.remove(entry.id)
                 build()
             }
+        }
+    }
+
+    /**
+     * Download progress arrives on the downloader's IO thread. Post it to the
+     * activity scope so the model, Gson and RuneView are always touched on the
+     * main thread, and throttle it: a 36 MB download otherwise queues hundreds
+     * of full catalog rebuilds and janks the modal.
+     */
+    private fun postDownloadProgress(entry: CatalogEntry, written: Long) {
+        val now = SystemClock.elapsedRealtime()
+        val complete = entry.bytes > 0 && written >= entry.bytes
+        if (!complete && now - lastDownloadUiAt < 100L) return
+        lastDownloadUiAt = now
+        scope.launch {
+            if (entry.id !in cancellable) return@launch
+            phases[entry.id] = ImportProgress.download(written, entry.bytes, entry.fileName())
+            progress[entry.id] = if (entry.bytes > 0) {
+                written.toFloat() / entry.bytes.toFloat()
+            } else {
+                -1f
+            }
+            build()
+        }
+    }
+
+    /** Same main-thread/throttle rule for the importer's row-count callback. */
+    private fun postImportProgress(entry: CatalogEntry, processed: Int) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastImportUiAt < 100L) return
+        lastImportUiAt = now
+        scope.launch {
+            if (entry.id !in busy || entry.id in cancellable) return@launch
+            phases[entry.id] = ImportProgress.importing(
+                processed = processed, total = null, name = entry.name,
+                indeterminate = true,
+            )
+            progress[entry.id] = -1f
+            build()
         }
     }
 
