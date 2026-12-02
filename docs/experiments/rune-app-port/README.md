@@ -122,7 +122,8 @@ top-level buttons and pinned camera FAB), rendered by app mode in the shared
 The catalog and manager are the existing Material dialogs, opened from the Rune
 home. Their entry points, install/remove paths and confirmations are unchanged
 from the pre-port app. A later pass can move them into the Rune surface once the
-modal host lays out a child column reliably.
+modal host lays out a child column reliably; filed as
+[anomalyco/rune#3229](https://github.com/anomalyco/rune/issues/3229).
 
 `ProtoCameraActivity` was **not** ported. This is a real Rune gap, not a
 shortcut:
