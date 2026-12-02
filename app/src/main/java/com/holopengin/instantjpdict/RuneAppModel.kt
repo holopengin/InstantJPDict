@@ -5,6 +5,7 @@ import android.content.res.Configuration.UI_MODE_NIGHT_MASK
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.provider.Settings
 import android.util.Log
+import androidx.lifecycle.lifecycleScope
 import com.holopengin.instantjpdict.util.PitchAccent
 import org.json.JSONObject
 
@@ -14,8 +15,8 @@ import org.json.JSONObject
  * performed: dialogs, preferences, intents and the camera handoff. No behaviour
  * lives in Rust.
  *
- * Phase 2: the home screen is Rune; the catalog and manager entry points still
- * open their existing Android dialogs (ported in the next slice).
+ * The home, catalog and manager are Rune. Android-only dialogs (bookmarks,
+ * gamepad settings, licences, debug) stay native.
  */
 internal class RuneAppModel(
     private val activity: MainActivity,
@@ -27,6 +28,19 @@ internal class RuneAppModel(
     private var pitch = PitchAccent.isEnabled(activity)
     private var modal: RuneAppNode? = null
     private var screen = "home"
+
+    private val catalog = RuneCatalogScreen(
+        context = activity,
+        scope = activity.lifecycleScope,
+        onModal = { node -> modal = node; push() },
+        onStatus = { text -> setStatus(text) },
+    )
+    private val manager = RuneManagerScreen(
+        context = activity,
+        scope = activity.lifecycleScope,
+        onModal = { node -> modal = node; push() },
+        onInstallZip = { activity.importLauncher.launch(arrayOf("application/zip")) },
+    )
 
     fun start() {
         push()
@@ -44,6 +58,11 @@ internal class RuneAppModel(
         activity.resources.configuration.uiMode and UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
 
     private fun closeModal() {
+        // Set the screen first: close() clears the modal through onModal(null),
+        // which pushes the home screen once.
+        screen = "home"
+        catalog.close()
+        manager.close()
         if (modal != null) {
             modal = null
             push()
@@ -109,16 +128,21 @@ internal class RuneAppModel(
     fun handle(action: JSONObject) {
         val id = action.optString("id")
         if (modal != null) {
-            if (id == "modal:close") {
+            if (id == "modal:close" || id == "catalog:close" || id == "manager:close") {
                 closeModal()
                 return
             }
+            if (catalog.handle(id) || manager.handle(id)) return
         }
         when (id) {
             "runeError" -> Log.e("RuneAppModel", action.optString("error"))
-            "catalog" -> DictionaryCatalogDialog.show(activity)
-            "manager" -> DictionaryManagerDialog.show(activity) {
-                activity.importLauncher.launch(arrayOf("application/zip"))
+            "catalog" -> {
+                screen = "catalog"
+                catalog.open()
+            }
+            "manager" -> {
+                screen = "manager"
+                manager.open()
             }
             "bookmarks" -> BookmarkViewerDialog.show(activity)
             "manual" -> activity.openManualLookup()

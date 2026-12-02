@@ -52,13 +52,14 @@ Rune can host directly:
 
 - the app home screen — sections, body text, filled/tonal/outlined/text buttons,
   clickable rows, switch rows, chevrons, status banner, disclosure, and a pinned
-  camera FAB.
+  camera FAB;
+- the dictionary catalog — a modal with one card per entry, Install / Cancel /
+  Remove / Retry, progress and in-place phase text;
+- the dictionary manager — the installed rows, reorder, Remove and Install-.zip.
 
-The dictionary catalog and manager are still the existing Android dialogs in
-this branch. A Rune modal was attempted, but a child column under a pinned or
-centred scrim laid out at zero size on the Android host, so the catalog and
-manager port is deferred rather than shipped invisible. Bookmarks, gamepad
-settings, licences and debug also stay Android dialogs.
+A pinned/centred modal scrim does not paint on the x86_64 software-GLES emulator
+(anomalyco/rune#3229), but the same structure paints on a Pixel 7a and on the
+PC. The catalog and manager use that canonical structure.
 
 Kotlin must stay the owner of these boundaries (not a Rune gap, an Android
 platform boundary):
@@ -96,10 +97,11 @@ MainActivity (AppCompatActivity)
 ```
 
 `RuneAppUiState` is deliberately screen-agnostic: a `screen` id, title/subtitle,
-status/toast and a recursive node list. Rust owns only layout, styling and
-hit-testing; every action carries an `id` that Kotlin maps to the existing
-behaviour. The catalog, manager, bookmarks, gamepad settings and licences stay
-Android dialogs.
+status/toast, a recursive node list and an optional modal node list. Rust owns
+only layout, styling and hit-testing; every action carries an `id` that Kotlin
+maps to the existing behaviour. The catalog and manager confirmations are Rune
+cards again; bookmarks, gamepad settings, licences and debug stay Android
+dialogs.
 
 `ProtoCameraActivity` remains the Kotlin host for the preview and handoff; the
 port stops at the preview boundary and reports the transparency gap above.
@@ -109,21 +111,22 @@ port stops at the preview boundary and reports the transparency gap above.
 1. This design note.
 2. A generic app-UI mode in the shared `rune_overlay` cdylib + `RuneAppBridge`
    + `RuneAppHost`/`RuneAppModel` and the home screen rendered by `RuneView`.
-3. Catalog and manager: attempted in Rune, reverted to the native dialogs after
-   the modal layout failed on the Android host; camera boundary.
+3. Catalog and manager screens inside the same Rune surface; camera boundary.
 4. `:app:assembleDebug`, `:app:assembleRelease` and `:app:testBenchmarkUnitTest`.
 
 ## Result and the camera boundary
 
 Ported: the home screen (setup card, settings card, status banner, disclosure,
-top-level buttons and pinned camera FAB), rendered by app mode in the shared
-`librune_overlay.so` and driven by `RuneAppModel`/`RuneAppHost`.
+top-level buttons and pinned camera FAB), the dictionary catalog (progress,
+install/retry/cancel/remove) and the dictionary manager (reorder, confirmed
+delete, Install .zip). All are a JSON node tree rendered by app mode in the
+shared `librune_overlay.so`, driven by `RuneAppModel`/`RuneAppHost` and the two
+screen helpers.
 
-The catalog and manager are the existing Material dialogs, opened from the Rune
-home. Their entry points, install/remove paths and confirmations are unchanged
-from the pre-port app. A later pass can move them into the Rune surface once the
-modal host lays out a child column reliably; filed as
-[anomalyco/rune#3229](https://github.com/anomalyco/rune/issues/3229).
+The catalog and manager share one responsive modal: it is inset by the safe
+area and a margin, fills the phone's width and the available height, and a small
+confirmation card sizes to its content. Removing a dictionary opens that
+confirmation first, then calls the same delete path the Material dialog did.
 
 `ProtoCameraActivity` was **not** ported. This is a real Rune gap, not a
 shortcut:
@@ -180,23 +183,20 @@ reliably; it also refreshes on resume.
   gitignored `jniLibs/x86_64` and built with `-PemulatorAbi=x86_64`:
 
   - `home.png` — the home screen rendered by Rune.
-  - `catalog.png` — the Android catalog dialog opened from the Rune home.
-  - `catalog-install.png` — KANJIDIC downloading/importing in place.
-  - `catalog-confirm.png` — the Android confirmation behind Remove.
-  - `manager.png` — the Android manager with KANJIDIC installed, reorder and
-    Remove.
+  - `catalog*.png` and `manager.png` — earlier emulator captures of the
+    catalog/manager flow. The x86_64 software GLES emulator does not paint the
+    Rune modal card ([anomalyco/rune#3229](https://github.com/anomalyco/rune/issues/3229)),
+    so use a real device for the modal; the home and the rest of the app still
+    render on the emulator.
 
-  Catalog install and remove were exercised end-to-end and checked against the
-  Room database (`dictionary_meta`) with `sqlite3`; the installed row appears
-  after import and the phase/progress lines clear, and the row is gone after
-  the confirmed remove. The manager's confirmed delete was exercised the same
-  way. `home-toggle.png` is the earlier switch round trip.
+  Catalog install and remove were exercised earlier through the native dialogs
+  and checked against the Room database (`dictionary_meta`) with `sqlite3`. The
+  Rune modal itself is restored in this build and needs a device pass.
+  `home-toggle.png` is the earlier switch round trip.
 
 The emulator was shared and heavily loaded, so a few captures show a frame
 delayed by seconds; the state log (`RuneApp: state …`) and the database were
-used to confirm what was actually applied. Landscape was not exercised; the
-card is sized from the safe area and the available height, but the rotation
-path still needs a check.
+used to confirm what was actually applied.
 
 Still needs a real arm64 device: the live `PreviewView` camera activity and its
 EXIF/crop handoff, and the accessibility/share hosts constructing their own

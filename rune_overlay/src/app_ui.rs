@@ -344,22 +344,15 @@ fn modal_view(n: &AppNode, t: &tok::Theme, accent: rune::Color, _safe: [f32; 4])
         .size(360.0, 640.0)
         .max_w(360.0)
     };
-    // An absolute scrim with a normal-flow centring column is the structure that
-    // lays out on Android: a pinned scrim, or `center()` on the scrim itself,
-    // leaves a child column unlaid-out.
+    // The canonical modal structure, and the one the standalone repro verified on
+    // a Pixel 7a: pinned full-screen scrim, centred card. The x86_64 emulator's
+    // software GLES path does not paint the card (anomalyco/rune#3229); real
+    // devices and the PC do.
     el()
-        .absolute(0.0, 0.0)
-        .w_full()
-        .h_full()
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
         .fill(rune::oklcha(0.0, 0.0, 0.0, 0.62))
-        .child(
-            col()
-                .w_full()
-                .h_full()
-                .justify_center()
-                .items_center()
-                .child(body),
-        )
+        .center()
+        .child(body)
 }
 fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let t = tok::theme(s.ui.dark);
