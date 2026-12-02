@@ -177,6 +177,9 @@ class ShareImageActivity : AppCompatActivity() {
 
     private fun installRune(bitmap: Bitmap) {
         val root = container ?: return
+        // Same cdylib as the app-UI mode; select the overlay AppSpec before
+        // RuneView's constructor calls nativeInit.
+        RuneAppBridge.setOverlayMode()
         val view = RuneView(this, "rune_overlay")
         runeView = view
         root.addView(

@@ -1,0 +1,115 @@
+package com.holopengin.instantjpdict
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.View
+import com.google.gson.Gson
+import dev.rune.RuneView
+import org.json.JSONObject
+
+/**
+ * The Android host for the Rune app surface. Owns the [RuneView] lifecycle and
+ * the action poll; all decisions stay in [RuneAppModel] / the Activity.
+ */
+internal class RuneAppHost(
+    private val view: RuneView,
+    private val onAction: (JSONObject) -> Unit,
+) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val gson = Gson()
+    private var closed = false
+    private var stateSeq = 0
+    private var modalShown = false
+
+    private val poll = object : Runnable {
+        override fun run() {
+            if (closed) return
+            while (true) {
+                val action = RuneAppBridge.takeAction() ?: break
+                try {
+                    onAction(JSONObject(action))
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Rune app action failed: $action", t)
+                }
+                if (closed) return
+            }
+            handler.postDelayed(this, POLL_MS)
+        }
+    }
+
+    /**
+     * Attach the poll. The app surface has no screenshot to wait for (unlike
+     * the overlay), so it is visible from the first frame: hiding it behind
+     * `alpha = 0` until `postOnAnimation` ran left a black window whenever the
+     * callback fired before the SurfaceView was attached.
+     */
+    fun start() {
+        view.alpha = 1f
+        view.visibility = View.VISIBLE
+        handler.postDelayed(poll, POLL_MS)
+    }
+
+    fun onResume() {
+        if (!closed) view.onResume()
+    }
+
+    fun onPause() {
+        if (!closed) view.onPause()
+    }
+
+    fun setState(state: RuneAppUiState) {
+        if (closed) return
+        val json = try {
+            gson.toJson(state)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Rune app state encoding failed", t)
+            return
+        }
+        try {
+            RuneAppBridge.setState(json)
+            // The app mode has no timers of its own; ask the host for a frame so
+            // a modal state cannot sit behind an unscheduled frame.
+            view.scheduleFrame()
+        } catch (t: Throwable) {
+            Log.e(TAG, "Rune app state upload failed", t)
+            return
+        }
+        Log.d(TAG, "state ${state.screen} modal=${state.modal?.title ?: "-"}")
+        val seq = ++stateSeq
+        // Rune can present the first frame of an overlay subtree as a blank
+        // surface and wait for the next update: opening the catalog as the
+        // first action after launch then left a black window until Back.
+        // Upload the same state once more on the next frame; a newer state
+        // cancels it, so a burst of progress updates still ends with one
+        // repeat.
+        if (state.modal != null && !modalShown) {
+            view.postOnAnimation {
+                if (!closed && stateSeq == seq) {
+                    try {
+                        RuneAppBridge.setState(json)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "Rune app state re-upload failed", t)
+                    }
+                }
+            }
+        }
+        modalShown = state.modal != null
+    }
+
+    /** True if Rune consumed Back; false lets the Activity handle it. */
+    fun handleBack(): Boolean = !closed && view.handleBack()
+
+    fun close() {
+        if (closed) return
+        closed = true
+        handler.removeCallbacks(poll)
+        view.onPause()
+        view.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "RuneApp"
+        const val POLL_MS = 40L
+    }
+}

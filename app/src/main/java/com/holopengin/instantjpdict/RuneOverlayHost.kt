@@ -69,6 +69,13 @@ class RuneOverlayHost(
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        // The shared cdylib picks its AppSpec in nativeInit, which RuneView
+        // calls in its constructor. Restore overlay mode before creating it.
+        RuneAppBridge.setOverlayMode()
+    }
+
     private val view = RuneView(context, LIBRARY)
     private var shown = false
     private var closed = false

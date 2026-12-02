@@ -45,6 +45,16 @@
 -keep class com.holopengin.instantjpdict.RuneCandidate { *; }
 -keep class com.holopengin.instantjpdict.RuneNeighbors { *; }
 
+# experiment/rune-app: same cdylib, app-UI mode. The bridge's native methods
+# are exported as Java_com_holopengin_instantjpdict_RuneAppBridge_*, so the
+# class and its member names must survive R8.
+-keep class com.holopengin.instantjpdict.RuneAppBridge { *; }
+# Gson maps the app-mode state and its recursive node tree onto the Rust
+# AppUiState/AppNode by field name (screen, title, nodes, type, ...). Renaming
+# either class or its fields silently renders an empty app screen in release.
+-keep class com.holopengin.instantjpdict.RuneAppUiState { *; }
+-keep class com.holopengin.instantjpdict.RuneAppNode { *; }
+
 # JNA Rules
 -keep class com.sun.jna.** { *; }
 -keepclassmembers class com.sun.jna.** {

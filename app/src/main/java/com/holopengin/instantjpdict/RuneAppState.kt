@@ -1,0 +1,55 @@
+package com.holopengin.instantjpdict
+
+/**
+ * Gson-serialized mirror of the app-mode `AppUiState` in
+ * `rune_overlay/src/app_ui.rs`. Field names must stay in step with the Rust
+ * struct; defaults cover absent optional fields.
+ */
+internal data class RuneAppUiState(
+    val screen: String,
+    val title: String,
+    val subtitle: String = "",
+    val status: String = "",
+    val toast: String? = null,
+    val dark: Boolean = false,
+    val fab: RuneAppNode? = null,
+    val nodes: List<RuneAppNode> = emptyList(),
+    val modal: RuneAppNode? = null,
+)
+
+/** One declarative node; `type` and `style` are strings shared with Rust. */
+internal data class RuneAppNode(
+    val id: String = "",
+    val type: String,
+    val title: String = "",
+    val subtitle: String = "",
+    val value: String = "",
+    val checked: Boolean = false,
+    val disabled: Boolean = false,
+    val selected: Boolean = false,
+    val trailing: String = "",
+    val style: String = "",
+    val progress: Float = -1f,
+    val compact: Boolean = false,
+    val children: List<RuneAppNode> = emptyList(),
+) {
+    companion object {
+        fun text(value: String, style: String = "", id: String = "") =
+            RuneAppNode(id = id, type = "text", value = value, style = style)
+
+        fun section(title: String, id: String, children: List<RuneAppNode>) =
+            RuneAppNode(id = id, type = "section", title = title, children = children)
+
+        fun button(id: String, label: String, style: String = "filled") =
+            RuneAppNode(id = id, type = "button", title = label, style = style)
+
+        fun switch(id: String, label: String, checked: Boolean) =
+            RuneAppNode(id = id, type = "switch", title = label, checked = checked)
+
+        fun row(id: String, label: String, supporting: String? = null) =
+            RuneAppNode(
+                id = id, type = "row", title = label,
+                subtitle = supporting.orEmpty(), trailing = "chevron",
+            )
+    }
+}
