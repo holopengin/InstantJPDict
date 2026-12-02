@@ -295,12 +295,16 @@ fn node_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
 }
 
 fn modal_view(n: &AppNode, t: &tok::Theme, accent: rune::Color, _safe: [f32; 4]) -> El {
+    let close_id = n.id.clone();
     let mut body = col()
         .padding(16.0)
         .gap(10.0)
         .radius(20.0)
         .fill(t.card)
-        .border(1.0, t.card_border);
+        .border(1.0, t.card_border)
+        .role("dialog")
+        .label(n.title.clone())
+        .modal(true, move |_s: &mut AppState| click(close_id.clone()));
     body = body.child(
         row()
             .w_full()
