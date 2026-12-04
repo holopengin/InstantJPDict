@@ -10,7 +10,7 @@ name = "rune_overlay"
 [dependencies]
 # Rune is pre-release and its `dev` branch is never rewritten. Pinned to the
 # revision the PC app builds against so both frontends use the same host code.
-rune = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
 jni-sys = "0.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde = { version = "1", features = ["derive"] }
@@ -20,11 +20,11 @@ serde_json = "1"
 # dependency's patches, so every app embedding Rune must patch them at the
 # same revision.
 [patch.crates-io]
-winit = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-naga = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
-accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "aa6d3c4968b8bf094054b74c624f5af5d7d85f40" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "7412eef4ed4c10f6f555ec8fff442f1c90c1ddc8" }
