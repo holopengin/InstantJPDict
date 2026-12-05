@@ -3,7 +3,6 @@ package com.holopengin.instantjpdict
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
-import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -48,8 +47,7 @@ class ManualLookupProcessTextTest {
             var results = 0
             while (results == 0 && SystemClock.uptimeMillis() < deadline) {
                 scenario.onActivity { activity ->
-                    results = activity.findViewById<ViewGroup>(R.id.manual_lookup_results)
-                        ?.childCount ?: 0
+                    results = activity.resultCount
                 }
                 if (results == 0) Thread.sleep(POLL_MS)
             }

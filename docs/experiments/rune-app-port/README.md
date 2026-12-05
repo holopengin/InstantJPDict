@@ -106,7 +106,9 @@ pane renderer grew `radio` and `slider` nodes for them; a slider queues its id
 with the chosen `value`, which Kotlin clamps and rounds to the row's step. The
 old `GamepadSettingsDialog`, `LicenseDialog` and `BookmarkViewerDialog` are no
 longer reached; they stay in the tree as the behavioural reference for their
-Rune replacements.
+Rune replacements. `ManualLookupActivity` is a Rune app screen too: its pinned
+field and direction switch live outside the result nodes, and the cards are
+built from the same `FormattedEntry` data the native renderer used.
 
 `ProtoCameraActivity` remains the Kotlin host for the preview and handoff; the
 port stops at the preview boundary and reports the transparency gap above.

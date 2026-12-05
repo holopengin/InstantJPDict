@@ -174,18 +174,17 @@ class ManualLookupResourceTest {
 
     @Test
     fun manualHostStillRendersThroughTheSharedComponent() {
-        // The manual lookup screen is the remaining Android-rendered host; the
-        // accessibility overlay moved to the Rune surface in the rune-overlay
-        // experiment. Pin the manual screen's shared renderer so it cannot fork.
+        // The manual lookup screen moved to the Rune app surface with the other
+        // panes. Pin it to the shared model, so the lookup chain cannot fork.
         val manual = sourceFile("src/main/java/com/holopengin/instantjpdict/ManualLookupActivity.kt").readText()
         assertTrue(
-            "ManualLookupActivity.kt does not render through DictionaryResultView — the renderer was forked",
-            manual.contains("DictionaryResultView."),
+            "ManualLookupActivity.kt does not host the Rune app surface",
+            manual.contains("RuneAppHost(") && manual.contains("RuneManualModel("),
         )
-        val shared = sourceFile("src/main/java/com/holopengin/instantjpdict/DictionaryResultView.kt").readText()
+        val model = sourceFile("src/main/java/com/holopengin/instantjpdict/RuneManualModel.kt").readText()
         assertTrue(
-            "DictionaryResultView references the overlay controller",
-            !shared.contains("OcrOverlayStateController") && !shared.contains("OcrEngine"),
+            "RuneManualModel.kt does not use the shared lookup chain",
+            model.contains("lookupJapaneseText") && model.contains("lookupDefinitionText"),
         )
     }
 

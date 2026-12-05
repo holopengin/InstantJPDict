@@ -99,6 +99,18 @@ black for the frame before the first scene, so the `RuneView` is added
 upload. The host calls `nativeReset()` before creating the new `RuneView` so the
 process-wide screenshot/state statics cannot flash the previous session.
 
+## Dictionary panel placement
+
+The lookup/alternatives sheet is 42% of the image height (max 440 pt), down from
+52%. It opens on the side away from the pressed character: the press point is
+captured on the glyph's down, and the first frame that shows a panel decides
+top-or-bottom from it (or from the character box for a non-pointer open). The
+side is then held while the panel stays open, so a later lookup result cannot
+make the sheet jump; it animates in with a 28 pt offset plus opacity. The
+neighbour strip follows the panel (above it at the bottom, below it at the top),
+and its selected chip is scrolled to the strip's centre by offset, since
+`Tx::scroll_center_in` only names direct rows and these chips live in one row.
+
 ## Activation latency
 
 The press path no longer encodes or decodes a PNG. `Bitmap.copyPixelsToBuffer`

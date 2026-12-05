@@ -16,7 +16,8 @@ use std::sync::Mutex;
 use jni_sys::{jint, jstring, jobject, JNIEnv};
 use rune::tok::{self, type_};
 use rune::{
-    col, el, row, text, App, AppHandle, AppSpec, Cx, Drag, El, Phase, ScrollSpec, TextStyle,
+    col, el, row, text, text_input, App, AppHandle, AppSpec, Cx, Drag, El, Phase, ScrollSpec,
+    TextEdit, TextStyle,
 };
 use serde::Deserialize;
 
@@ -32,6 +33,18 @@ struct AppUiState {
     fab: Option<AppNode>,
     nodes: Vec<AppNode>,
     modal: Option<AppNode>,
+    manual: Option<ManualUi>,
+}
+
+/// The manual-lookup screen (#89): a search field, direction switch and the
+/// result cards in `AppUiState.nodes`.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct ManualUi {
+    query: String,
+    hint: String,
+    en_to_jp: bool,
+    loading: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -58,6 +71,9 @@ struct AppNode {
 
 struct AppState {
     ui: AppUiState,
+    /// The manual screen's live field. Kept across state pushes so the caret
+    /// and IME composition are not reset by the model echoing each edit back.
+    manual: TextEdit,
 }
 
 impl AppState {
@@ -67,7 +83,22 @@ impl AppState {
             .unwrap_or_else(|e| e.into_inner())
             .clone()
             .unwrap_or_default();
-        Self { ui }
+        let manual = TextEdit::new(ui.manual.as_ref().map_or("", |m| m.query.as_str()));
+        Self { ui, manual }
+    }
+
+    /// Adopt a query the model changed (share prefill, clear, new intent) but
+    /// leave the field alone while it already holds that text, so an echo of
+    /// the user's own typing cannot move the caret.
+    fn sync_manual(&mut self) {
+        if let Some(manual) = &self.ui.manual {
+            if manual.query != self.manual.text {
+                self.manual = TextEdit::new(&manual.query);
+                let end = manual.query.len();
+                self.manual.anchor = end;
+                self.manual.focus = end;
+            }
+        }
     }
 }
 
@@ -443,7 +474,163 @@ fn modal_view(n: &AppNode, t: &tok::Theme, accent: rune::Color, _safe: [f32; 4])
         .center()
         .child(body)
 }
+/// The manual-lookup screen (#89). The search field and direction switch stay
+/// pinned; `nodes` holds the result cards and scrolls under them.
+fn manual_view(s: &AppState, cx: &mut Cx<AppState>) -> El {
+    let t = tok::theme(s.ui.dark);
+    let accent = tok::accent(0, s.ui.dark);
+    let safe = cx.safe_area();
+    let top = safe[0].max(0.0);
+    let bottom = safe[2].max(0.0);
+    let Some(manual) = s.ui.manual.as_ref() else {
+        return col();
+    };
+
+    let mut root = col()
+        .w_full()
+        .h_full()
+        .fill(t.bg)
+        .pl(14.0 + safe[3].max(0.0))
+        .pr(14.0 + safe[1].max(0.0))
+        .pt(top + 8.0)
+        .pb(bottom + 10.0)
+        .gap(10.0);
+
+    root = root.child(
+        row()
+            .w_full()
+            .items_center()
+            .gap(10.0)
+            .child(
+                el()
+                    .role("button")
+                    .label("Back")
+                    .size(36.0, 36.0)
+                    .radius(18.0)
+                    .fill(t.control_off)
+                    .center()
+                    .on_press(|_s: &mut AppState| click("manual:back".to_string()))
+                    .child(text("←".to_string()).font(TextStyle::new(18.0, 500.0)).color(t.text)),
+            )
+            .child(
+                text("Manual lookup".to_string())
+                    .font(TextStyle::new(22.0, 700.0))
+                    .color(t.text)
+                    .grow(1.0)
+                    .wrap(),
+            ),
+    );
+
+    let field = text_input(&s.manual, type_::BODY)
+        .key("manual-query")
+        .single_line()
+        .placeholder(manual.hint.clone(), t.text_secondary)
+        .color(t.text)
+        .grow(1.0)
+        .h(46.0)
+        .padding(12.0)
+        .radius(12.0)
+        .fill(t.control_off)
+        .on_edit(|s: &mut AppState| &mut s.manual)
+        .on_input_change(|s: &mut AppState, _tx: &mut rune::Tx| {
+            let text = s.manual.text.clone();
+            queue(serde_json::json!({
+                "action": "click",
+                "id": "manual:query",
+                "value": text,
+            }));
+        })
+        .on_submit(|_s: &mut AppState, _tx: &mut rune::Tx| click("manual:submit".to_string()));
+    root = root.child(
+        row()
+            .w_full()
+            .items_center()
+            .gap(8.0)
+            .child(field)
+            .child(
+                el()
+                    .role("button")
+                    .label("Go")
+                    .size(58.0, 46.0)
+                    .radius(12.0)
+                    .fill(accent)
+                    .center()
+                    .on_press(|_s: &mut AppState| click("manual:submit".to_string()))
+                    .child(text("Go".to_string()).font(TextStyle::new(14.0, 650.0)).color(t.knob)),
+            ),
+    );
+
+    let mode_button = |label: &str, id: &str, selected: bool| {
+        let mut e = el()
+            .role("radio")
+            .label(label)
+            .grow(1.0)
+            .h(40.0)
+            .radius(10.0)
+            .center()
+            .fill(if selected { accent } else { t.control_off })
+            .on_press({
+                let id = id.to_string();
+                move |_s: &mut AppState| click(id.clone())
+            });
+        e = e.child(
+            text(label.to_string())
+                .font(TextStyle::new(13.0, 600.0))
+                .color(if selected { t.knob } else { t.text }),
+        );
+        e
+    };
+    root = root.child(
+        row()
+            .w_full()
+            .gap(8.0)
+            .child(mode_button("JP → EN", "manual:mode:jp", !manual.en_to_jp))
+            .child(mode_button("EN → JP", "manual:mode:en", manual.en_to_jp)),
+    );
+
+    if !s.ui.status.is_empty() {
+        root = root.child(
+            text(s.ui.status.clone())
+                .font(type_::SECTION)
+                .color(t.text)
+                .padding(10.0)
+                .radius(10.0)
+                .fill(t.control_off)
+                .w_full()
+                .wrap(),
+        );
+    }
+
+    root = root.child(
+        col()
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .gap(10.0)
+            .scroll(ScrollSpec::default())
+            .children(s.ui.nodes.iter().map(|n| node_view(n, &t, accent))),
+    );
+
+    if let Some(toast) = &s.ui.toast {
+        root = root.child(
+            row().w_full().justify_center().child(
+                text(toast.clone())
+                    .font(type_::BODY)
+                    .color(t.text)
+                    .padding(10.0)
+                    .radius(12.0)
+                    .fill(t.card)
+                    .wrap(),
+            ),
+        );
+    }
+    root
+}
+
 fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
+    if s.ui.manual.is_some() {
+        return manual_view(s, cx);
+    }
     let t = tok::theme(s.ui.dark);
     let accent = tok::accent(0, s.ui.dark);
     let safe = cx.safe_area();
@@ -637,7 +824,10 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_na
     }
     if let Ok(handle) = APP_HANDLE.lock() {
         if let Some(handle) = handle.as_ref() {
-            handle.update(move |s, _tx| s.ui = ui);
+            handle.update(move |s, _tx| {
+                s.ui = ui;
+                s.sync_manual();
+            });
         }
     }
 }

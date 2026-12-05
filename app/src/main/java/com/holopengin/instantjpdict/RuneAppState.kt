@@ -15,6 +15,15 @@ internal data class RuneAppUiState(
     val fab: RuneAppNode? = null,
     val nodes: List<RuneAppNode> = emptyList(),
     val modal: RuneAppNode? = null,
+    val manual: RuneManualUi? = null,
+)
+
+/** The manual-lookup screen's pinned field and direction, held outside `nodes`. */
+internal data class RuneManualUi(
+    val query: String,
+    val hint: String,
+    val enToJp: Boolean,
+    val loading: Boolean,
 )
 
 /** One declarative node; `type` and `style` are strings shared with Rust. */

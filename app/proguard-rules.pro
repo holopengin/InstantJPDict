@@ -55,6 +55,7 @@
 # either class or its fields silently renders an empty app screen in release.
 -keep class com.holopengin.instantjpdict.RuneAppUiState { *; }
 -keep class com.holopengin.instantjpdict.RuneAppNode { *; }
+-keep class com.holopengin.instantjpdict.RuneManualUi { *; }
 
 # JNA Rules
 -keep class com.sun.jna.** { *; }

@@ -7,6 +7,7 @@
 //! The old Android `OcrOverlayView` / `LineOverlayView` are deliberately not used: every
 //! visible pixel in the accessibility overlay is Rune.
 
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -19,7 +20,8 @@ use jni_sys::{
 use rune::tok::{self, type_};
 use rune::{
     el, text, Align, App, AppHandle, AppSpec, Curve, Cx, Drag, El, Key, KeyEvent, MagnifyEvent,
-    Phase, Pixels, ScrollSpec, SurfaceFit, TextEdit, TextStyle, WheelEvent, col, row, text_input,
+    Phase, Pixels, ScrollSpec, SurfaceFit, TextEdit, TextStyle, Transition, WheelEvent, col, row,
+    text_input,
 };
 use serde::Deserialize;
 
@@ -168,6 +170,10 @@ struct State {
     manual: TextEdit,
     pan_start: Option<(f32, f32)>,
     dragged: bool,
+    /// The last glyph press, in points; the dictionary panel picks its side
+    /// from this once, when it opens, and keeps it while open.
+    tap_y: Cell<Option<f32>>,
+    panel_at_top: Cell<Option<bool>>,
     toast_until: Option<Instant>,
 }
 
@@ -195,6 +201,8 @@ impl State {
             manual: TextEdit::new(""),
             pan_start: None,
             dragged: false,
+            tap_y: Cell::new(None),
+            panel_at_top: Cell::new(None),
             toast_until: None,
         }
     }
@@ -395,7 +403,11 @@ fn glyph(
         .color(color)
         .on_drag(|s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
             // A drag that starts on a glyph pans the page instead of pressing it;
-            // a release that did not move still runs on_press below.
+            // a release that did not move still runs on_press below. The down
+            // point also decides which side the dictionary panel opens on.
+            if d.phase == Phase::Down {
+                s.tap_y.set(Some(d.y));
+            }
             pan_camera(s, d);
         })
         .on_press(move |s: &mut State| {
@@ -629,7 +641,14 @@ fn entry_card(entry: &Entry, t: &tok::Theme) -> El {
     card
 }
 
-fn lookup_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
+fn lookup_panel(
+    s: &State,
+    t: &tok::Theme,
+    panel_h: f32,
+    top_pin: Option<f32>,
+    bottom_pin: Option<f32>,
+    at_top: bool,
+) -> El {
     let word = s
         .ui
         .lookup
@@ -742,13 +761,18 @@ fn lookup_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
     }
 
     let panel = col()
-        .pin(None, None, None, Some(bottom))
+        .key("dictionary-panel")
+        .pin(None, top_pin, None, bottom_pin)
         .w_full()
         .h(panel_h)
         .padding(12.0)
         .gap(8.0)
         .fill(t.card)
         .radius(16.0)
+        .transition(
+            Transition::offset(0.0, if at_top { -28.0 } else { 28.0 })
+                .combined(Transition::opacity()),
+        )
         .on_press(|_: &mut State| {})
         .child(header)
         .child(
@@ -762,7 +786,14 @@ fn lookup_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
     panel
 }
 
-fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
+fn alternatives_panel(
+    s: &State,
+    t: &tok::Theme,
+    panel_h: f32,
+    top_pin: Option<f32>,
+    bottom_pin: Option<f32>,
+    at_top: bool,
+) -> El {
     let Some(alt) = &s.ui.alternatives else {
         return el();
     };
@@ -897,13 +928,18 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
     }
 
     let mut panel = col()
-        .pin(None, None, None, Some(bottom))
+        .key("dictionary-panel")
+        .pin(None, top_pin, None, bottom_pin)
         .w_full()
         .h(panel_h)
         .padding(12.0)
         .gap(8.0)
         .fill(t.card)
         .radius(16.0)
+        .transition(
+            Transition::offset(0.0, if at_top { -28.0 } else { 28.0 })
+                .combined(Transition::opacity()),
+        )
         .on_press(|_: &mut State| {})
         .child(header);
     if let Some(manual_row) = manual_row {
@@ -919,61 +955,85 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
     )
 }
 
-fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
+fn neighbors_strip(s: &State, t: &tok::Theme, top_pin: Option<f32>, bottom_pin: Option<f32>) -> El {
     let Some(neighbors) = &s.ui.neighbors else {
         return el();
     };
     let mut strip = row().gap(4.0).items_center().padding(4.0);
+    // The strip is pinned 8 pt from each edge; the scroll target is the chip's
+    // centre minus half the viewport, so the selected character lands mid-strip.
+    let viewport_w = (s.image_points().0 - 16.0).max(1.0);
+    let mut cursor = 4.0f32;
     let mut rendered_lines = 0usize;
     for line in neighbors.lines.iter().filter(|line| !line.chars.is_empty()) {
         if rendered_lines > 0 {
             strip = strip.child(el().w(1.0).h(24.0).fill(t.separator));
+            cursor += 1.0 + 4.0;
         }
         rendered_lines += 1;
         let line_no = line.line;
         for (idx, ch) in line.chars.iter().enumerate() {
             let text_value = ch.clone();
             let selected = line_no == neighbors.selected_line && idx == neighbors.selected_char;
-            strip = strip.child(
-                el()
-                    .role("button")
-                    .label(text_value.clone())
-                    .size(34.0, 34.0)
-                    .radius(6.0)
-                    .fill(if selected {
-                        t.indicator
+            // The selected chip's key changes with the selection, so it remounts
+            // and its on_mount centres it in the strip. Without that the strip
+            // stays parked at the line's first character and the tapped one can
+            // sit off-screen.
+            let chip_key = if selected {
+                format!("neighbor-selected-{line_no}-{idx}")
+            } else {
+                format!("neighbor-{line_no}-{idx}")
+            };
+            let mut chip = el()
+                .key(chip_key)
+                .role("button")
+                .label(text_value.clone())
+                .size(34.0, 34.0)
+                .radius(6.0)
+                .fill(if selected {
+                    t.indicator
+                } else {
+                    t.control_off
+                })
+                .center()
+                .on_press(move |_s: &mut State| {
+                    if selected {
+                        queue(serde_json::json!({
+                            "action": "alternatives",
+                            "line": line_no,
+                            "char": idx,
+                        }));
                     } else {
-                        t.control_off
-                    })
-                    .center()
-                    .on_press(move |_s: &mut State| {
-                        if selected {
-                            queue(serde_json::json!({
-                                "action": "alternatives",
-                                "line": line_no,
-                                "char": idx,
-                            }));
-                        } else {
-                            queue(serde_json::json!({
-                                "action": "lookup",
-                                "line": line_no,
-                                "char": idx,
-                            }));
-                        }
-                    })
-                    .child(
-                        text(text_value)
-                            .font(TextStyle::new(16.0, 500.0))
-                            .color(t.text),
-                    ),
-            );
+                        queue(serde_json::json!({
+                            "action": "lookup",
+                            "line": line_no,
+                            "char": idx,
+                        }));
+                    }
+                })
+                .child(
+                    text(text_value)
+                        .font(TextStyle::new(16.0, 500.0))
+                        .color(t.text),
+                );
+            if selected {
+                let target_x = (cursor + 17.0 - viewport_w * 0.5).max(0.0);
+                chip = chip.on_mount(move |_s: &mut State, tx: &mut rune::Tx| {
+                    // scroll_center_in only works for direct rows of the viewport;
+                    // these chips sit in one row, so name the offset explicitly.
+                    tx.scroll_to_x("neighbor-strip", target_x);
+                });
+            }
+            strip = strip.child(chip);
+            cursor += 34.0 + 4.0;
         }
     }
     if rendered_lines == 0 {
         return el();
     }
     el()
-        .pin(Some(8.0), None, Some(8.0), Some(panel_h + bottom + 6.0))
+        .key("neighbor-strip")
+        .pin(Some(8.0), top_pin, Some(8.0), bottom_pin)
         .h(46.0)
         .scroll_x()
         .child(strip)
@@ -982,11 +1042,25 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
         .on_press(|_: &mut State| {})
 }
 
+fn panel_anchor(s: &State) -> Option<(usize, usize)> {
+    match s.ui.panel.as_deref() {
+        Some("lookup") => s.ui.lookup.as_ref().map(|l| (l.line, l.char)),
+        Some("alternatives") => s.ui.alternatives.as_ref().map(|a| (a.line, a.char)),
+        _ => s.ui.selection.as_ref().map(|sel| (sel.line, sel.char)),
+    }
+}
+
+fn char_center_y(s: &State, line: usize, char: usize) -> Option<f32> {
+    let line = s.ui.lines.iter().find(|l| l.index == line)?;
+    let b = line.boxes.get(char)?;
+    Some((b[1] + b[3]) * 0.5 * s.points_per_px())
+}
+
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     // The overlay is always dark, independent of the app or system theme.
     let t = tok::theme(true);
     let (_iw, ih) = s.image_points();
-    let panel_h = (ih * 0.52).clamp(190.0, 560.0);
+    let panel_h = (ih * 0.42).clamp(180.0, 440.0);
     let safe = cx.safe_area();
     let top = s.ui.status_bar_height.max(8.0);
     // A bottom panel follows the on-screen keyboard, not just the nav bar. On
@@ -995,12 +1069,49 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     // the keyboard.
     let bottom = safe[2].max(cx.keyboard_inset());
 
+    // Keep the panel off the tapped character. The side is chosen once, from
+    // the press point (or the character's box when a non-pointer action opened
+    // the panel), and held while it stays open: a lookup result arriving later
+    // must not make the sheet jump from one edge to the other.
+    let panel_open = s.ui.panel.is_some();
+    if !panel_open {
+        s.panel_at_top.set(None);
+        s.tap_y.set(None);
+    }
+    let at_top = if !panel_open {
+        false
+    } else if let Some(side) = s.panel_at_top.get() {
+        side
+    } else {
+        let anchor = s
+            .tap_y
+            .get()
+            .or_else(|| {
+                panel_anchor(s)
+                    .and_then(|(line, char)| char_center_y(s, line, char))
+            });
+        let side = anchor.is_some_and(|y| y > ih - panel_h - bottom - 58.0);
+        s.panel_at_top.set(Some(side));
+        side
+    };
+    let panel_top = if at_top { top } else { ih - panel_h - bottom };
+    let panel_bottom = panel_top + panel_h;
+    let (top_pin, bottom_pin) = if at_top {
+        (Some(top), None)
+    } else {
+        (None, Some(bottom))
+    };
+
     let mut root = el()
         .w_full()
         .h_full()
         .on_drag(move |s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
-            let panel_top = ih - panel_h - bottom - 60.0;
-            if s.ui.panel.is_some() && d.start_y >= panel_top {
+            let (guard_top, guard_bottom) = if at_top {
+                (top, panel_bottom + 58.0)
+            } else {
+                (panel_top - 58.0, ih)
+            };
+            if s.ui.panel.is_some() && d.start_y >= guard_top && d.start_y <= guard_bottom {
                 return;
             }
             pan_camera(s, d);
@@ -1046,8 +1157,10 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     }
 
     if !s.ui.status.is_empty() {
-        let status_y = if s.ui.panel.is_some() {
-            (ih - panel_h - bottom - 34.0).max(top + 52.0)
+        let status_y = if at_top {
+            (ih - bottom - 34.0).max(top + 52.0)
+        } else if s.ui.panel.is_some() {
+            (panel_top - 34.0).max(top + 52.0)
         } else {
             (ih - bottom - 34.0).max(top + 52.0)
         };
@@ -1068,17 +1181,29 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     }
 
     if s.ui.panel.as_deref() == Some("alternatives") {
-        root = root.child(alternatives_panel(s, &t, panel_h, bottom));
-        root = root.child(neighbors_strip(s, &t, panel_h, bottom));
+        root = root.child(alternatives_panel(s, &t, panel_h, top_pin, bottom_pin, at_top));
+        root = root.child(if at_top {
+            neighbors_strip(s, &t, Some(panel_bottom + 6.0), None)
+        } else {
+            neighbors_strip(s, &t, None, Some(panel_h + bottom + 6.0))
+        });
     } else if s.ui.panel.as_deref() == Some("lookup") {
-        root = root.child(lookup_panel(s, &t, panel_h, bottom));
-        root = root.child(neighbors_strip(s, &t, panel_h, bottom));
+        root = root.child(lookup_panel(s, &t, panel_h, top_pin, bottom_pin, at_top));
+        root = root.child(if at_top {
+            neighbors_strip(s, &t, Some(panel_bottom + 6.0), None)
+        } else {
+            neighbors_strip(s, &t, None, Some(panel_h + bottom + 6.0))
+        });
     }
 
     if let Some(toast) = &s.ui.toast {
         root = root.child(
             row()
-                .absolute(0.0, (ih - panel_h - 64.0).max(top + 60.0))
+                .absolute(0.0, if at_top {
+                    (ih - bottom - 64.0).max(top + 60.0)
+                } else {
+                    (panel_top - 64.0).max(top + 60.0)
+                })
                 .w_full()
                 .justify_center()
                 .child(
