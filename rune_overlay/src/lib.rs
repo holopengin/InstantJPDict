@@ -854,7 +854,10 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
     };
 
     let mut body = col().w_full().gap(8.0);
-    let mut grid_row = row().w_full().gap(6.0);
+    // The old panel packed the candidates from the left edge of the sheet; the
+    // buttons belong on the right, so every row starts with a spacer that eats
+    // the leftover width and the partial last row keeps the same right edge.
+    let mut grid_row = row().w_full().gap(6.0).child(el().grow(1.0));
     let mut in_row = 0;
     for candidate in &alt.candidates {
         let ch = candidate.ch.clone();
@@ -885,7 +888,7 @@ fn alternatives_panel(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> E
         in_row += 1;
         if in_row == 6 {
             body = body.child(grid_row);
-            grid_row = row().w_full().gap(6.0);
+            grid_row = row().w_full().gap(6.0).child(el().grow(1.0));
             in_row = 0;
         }
     }
