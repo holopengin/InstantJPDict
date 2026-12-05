@@ -161,6 +161,13 @@ internal class RuneShareModel(
         return true
     }
 
+    /** Stop polling without closing the host: another RuneView already did. */
+    fun abandon() {
+        if (closed) return
+        closed = true
+        handler.removeCallbacks(poll)
+    }
+
     fun close() {
         if (closed) return
         closed = true

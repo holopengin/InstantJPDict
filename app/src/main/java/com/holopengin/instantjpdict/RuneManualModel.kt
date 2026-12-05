@@ -52,6 +52,9 @@ internal class RuneManualModel(
     /** The result count, for the process-text device test. */
     val resultCount: Int get() = entries.size
 
+    /** The current field text, saved across a host-replacement recreate. */
+    val currentQuery: String get() = query
+
     fun start() {
         mode = ManualLookupMode.read(activity)
         push()

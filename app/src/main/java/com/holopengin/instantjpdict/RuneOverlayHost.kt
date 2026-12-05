@@ -78,10 +78,16 @@ class RuneOverlayHost(
     private val gson = Gson()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** The host slot this view took; released with [RuneSurfaceEpoch.viewReleased]. */
+    val epoch: Long
+
     init {
         // The shared cdylib picks its AppSpec in nativeInit, which RuneView
         // calls in its constructor. Restore overlay mode before creating it.
         RuneAppBridge.setOverlayMode()
+        // This host replaces the process' one live Rune view; the app screens
+        // compare this epoch when the overlay is gone.
+        epoch = RuneSurfaceEpoch.begin()
     }
 
     private val view = RuneView(context, LIBRARY)
@@ -257,6 +263,9 @@ class RuneOverlayHost(
             }
         }
         destroyView()
+        // This host may have been the process' live one; wake the app screen
+        // behind it. A newer host (already shown over it) keeps the slot.
+        RuneSurfaceEpoch.viewReleased(epoch)
     }
 
     /** Tear down a host that was prepared but never shown (or already closed). */

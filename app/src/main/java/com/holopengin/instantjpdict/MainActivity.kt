@@ -4,12 +4,15 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.holopengin.instantjpdict.data.AppDatabase
 import com.holopengin.instantjpdict.data.DictionaryImporter
@@ -39,6 +42,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var host: RuneAppHost
     private lateinit var model: RuneAppModel
 
+    /** The Rune host this activity's view was built in; see [RuneSurfaceEpoch]. */
+    private var viewEpoch = 0L
+    private var rebuilding = false
+    private val rebuildHandler = Handler(Looper.getMainLooper())
+    private val runeSurfaceListener: () -> Unit = {
+        rebuildHandler.post { maybeRebuildRune() }
+    }
+
     internal val importLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -55,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         // The shared cdylib selects its AppSpec in nativeInit, which RuneView
         // calls in its constructor. Set the mode BEFORE creating the view.
         RuneAppBridge.setAppMode()
+        viewEpoch = RuneSurfaceEpoch.begin()
         runeView = RuneView(this, RuneAppBridge.LIBRARY)
         host = RuneAppHost(runeView) { action -> model.handle(action) }
         model = RuneAppModel(this, host)
@@ -78,27 +90,78 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::host.isInitialized) {
-            host.onResume()
-            // Returning from the camera/share host (or any pause) hands the
-            // surface back; refresh so the screen is not left on its last frame.
-            if (::model.isInitialized) model.refresh()
+        rebuilding = false
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        RuneSurfaceEpoch.addReleaseListener(runeSurfaceListener)
+        if (!::host.isInitialized) return
+        // A foreign Rune host (the overlay, the share view) may have shut this
+        // one down while the activity was paused or behind it. Rebuild first;
+        // calling onResume into the dead view would be a native use-after-free.
+        val live = RuneSurfaceEpoch.liveHost()
+        if (live != viewEpoch) {
+            // 0: the foreign host is gone, recreate; anything else: it is still
+            // up over us, so this dead view must wait.
+            if (live == 0L) maybeRebuildRune()
+            return
         }
+        host.onResume()
+        // Returning from the camera/share host (or any pause) hands the
+        // surface back; refresh so the screen is not left on its last frame.
+        if (::model.isInitialized) model.refresh()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // The accessibility overlay is a window, not an activity: closing it
+        // does not call onResume, only returns focus.
+        if (hasFocus) maybeRebuildRune()
     }
 
     override fun onPause() {
-        if (::host.isInitialized) host.onPause()
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        if (::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch) host.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
-        if (::host.isInitialized) host.close()
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        val wasLive = ::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch
+        if (::host.isInitialized) {
+            if (wasLive) host.close() else host.abandon()
+        }
+        // A normally finishing screen frees the slot for the screen behind it;
+        // a screen destroyed by a recreate/foreign host must not.
+        if (wasLive) RuneSurfaceEpoch.viewReleased(viewEpoch)
         super.onDestroy()
+    }
+
+    /**
+     * Rebuild this screen's Rune surface after another `RuneView` replaced the
+     * process' one live host. Only call when nothing is covering this window.
+     */
+    private fun maybeRebuildRune() {
+        if (isFinishing || isDestroyed) return
+        if (!::runeView.isInitialized || !::host.isInitialized || !::model.isInitialized) return
+        val live = RuneSurfaceEpoch.liveHost()
+        if (live == viewEpoch) return
+        // A foreign host still owns the process slot: the overlay is covering
+        // us. Recreating now would tear that host down.
+        if (live != 0L) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!hasWindowFocus()) return
+        if (rebuilding) return
+        Log.d("MainActivity", "Rune host was replaced; recreating the app screen")
+        rebuilding = true
+        // Swapping the SurfaceView in place leaves the window black; a fresh
+        // Activity is the known-good surface path. The catalog/manager modal is
+        // transient and returns to the home screen.
+        recreate()
     }
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (!::host.isInitialized || !host.handleBack()) super.onBackPressed()
+        val alive = ::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch
+        if (!alive || !host.handleBack()) super.onBackPressed()
     }
 
     override fun onNewIntent(intent: Intent) {

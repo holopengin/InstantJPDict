@@ -13,6 +13,8 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -58,8 +60,14 @@ class ShareImageActivity : AppCompatActivity() {
     private var surfaceHeight = 0
     private var container: FrameLayout? = null
     private var runeView: RuneView? = null
+    private var runeEpoch = 0L
     private var model: RuneShareModel? = null
     private var currentPass: Job? = null
+    private var rebuilding = false
+    private val rebuildHandler = Handler(Looper.getMainLooper())
+    private val runeSurfaceListener: () -> Unit = {
+        rebuildHandler.post { maybeRebuildRune() }
+    }
     private var rotateJob: Job? = null
     private var rotateBar: View? = null
     private var backButton: View? = null
@@ -180,6 +188,7 @@ class ShareImageActivity : AppCompatActivity() {
         // Same cdylib as the app-UI mode; select the overlay AppSpec before
         // RuneView's constructor calls nativeInit.
         RuneAppBridge.setOverlayMode()
+        runeEpoch = RuneSurfaceEpoch.begin()
         val view = RuneView(this, "rune_overlay")
         runeView = view
         root.addView(
@@ -221,6 +230,65 @@ class ShareImageActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        rebuilding = false
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        RuneSurfaceEpoch.addReleaseListener(runeSurfaceListener)
+        maybeRebuildRune()
+    }
+
+    override fun onPause() {
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) maybeRebuildRune()
+    }
+
+    /** Rebuild this share surface after another RuneView took the live slot. */
+    private fun maybeRebuildRune() {
+        if (isFinishing || isDestroyed || rebuilding) return
+        val bitmap = image ?: return
+        val live = RuneSurfaceEpoch.liveHost()
+        if (live == runeEpoch) return
+        if (live != 0L) return
+        if (!hasWindowFocus()) return
+        val pass = currentPass
+        if (pass != null && !pass.isCompleted) {
+            // The old pass may still be inside the shared engine; wait for it
+            // rather than starting a second one on the same nets.
+            pass.invokeOnCompletion {
+                rebuildHandler.post {
+                    if (!isFinishing && !isDestroyed && RuneSurfaceEpoch.liveHost() == 0L) {
+                        installRebuiltRune(bitmap)
+                    }
+                }
+            }
+            return
+        }
+        installRebuiltRune(bitmap)
+    }
+
+    private fun installRebuiltRune(bitmap: Bitmap) {
+        if (isFinishing || isDestroyed || rebuilding) return
+        rebuilding = true
+        model?.abandon()
+        model = null
+        runeView?.let { view ->
+            runeView = null
+            try {
+                container?.removeView(view)
+            } catch (t: Throwable) {
+                Log.w(TAG, "removing the dead Rune view failed", t)
+            }
+        }
+        installRune(bitmap)
+        rebuilding = false
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         val root = container ?: return
@@ -252,6 +320,8 @@ class ShareImageActivity : AppCompatActivity() {
             }
         }
         runeView = null
+        RuneSurfaceEpoch.viewReleased(runeEpoch)
+        runeEpoch = 0L
         overlayScope.cancel()
         val pass = currentPass
         val construction = engineConstruction

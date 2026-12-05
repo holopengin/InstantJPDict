@@ -3,10 +3,13 @@ package com.holopengin.instantjpdict
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import com.holopengin.instantjpdict.data.GlossIndexer
 import dev.rune.RuneView
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +47,12 @@ class ManualLookupActivity : AppCompatActivity() {
     private lateinit var runeView: RuneView
     private lateinit var host: RuneAppHost
     private lateinit var model: RuneManualModel
+    private var viewEpoch = 0L
+    private var rebuilding = false
+    private val rebuildHandler = Handler(Looper.getMainLooper())
+    private val runeSurfaceListener: () -> Unit = {
+        rebuildHandler.post { maybeRebuildRune() }
+    }
 
     /** Exposed for [ManualLookupProcessTextTest]; the Rune tree has no result view. */
     internal val resultCount: Int
@@ -63,6 +72,7 @@ class ManualLookupActivity : AppCompatActivity() {
         // The shared cdylib selects its AppSpec in nativeInit, which RuneView
         // calls in its constructor. Set the mode BEFORE creating the view.
         RuneAppBridge.setAppMode()
+        viewEpoch = RuneSurfaceEpoch.begin()
         runeView = RuneView(this, RuneAppBridge.LIBRARY)
         host = RuneAppHost(runeView) { action -> model.handle(action) }
         model = RuneManualModel(
@@ -86,31 +96,82 @@ class ManualLookupActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) model.start()
             }
         }
-        applyIncomingText()
+        val restored = savedInstanceState?.getString(STATE_QUERY)
+        if (!restored.isNullOrBlank()) {
+            model.prefill(restored)
+        } else {
+            applyIncomingText()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::host.isInitialized) {
-            host.onResume()
-            if (::model.isInitialized) model.start()
+        rebuilding = false
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        RuneSurfaceEpoch.addReleaseListener(runeSurfaceListener)
+        if (!::host.isInitialized) return
+        val live = RuneSurfaceEpoch.liveHost()
+        if (live != viewEpoch) {
+            // 0: the foreign host is gone, recreate; anything else: it is still
+            // up over us, so this dead view must wait.
+            if (live == 0L) maybeRebuildRune()
+            return
         }
+        host.onResume()
+        if (::model.isInitialized) model.start()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) maybeRebuildRune()
     }
 
     override fun onPause() {
-        if (::host.isInitialized) host.onPause()
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        if (::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch) host.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
-        if (::host.isInitialized) host.close()
+        RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        val wasLive = ::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch
+        if (::host.isInitialized) {
+            if (wasLive) host.close() else host.abandon()
+        }
+        if (wasLive) RuneSurfaceEpoch.viewReleased(viewEpoch)
         lookupScope.cancel()
         super.onDestroy()
     }
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (!::host.isInitialized || !host.handleBack()) super.onBackPressed()
+        val alive = ::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch
+        if (!alive || !host.handleBack()) super.onBackPressed()
+    }
+
+    /** Rebuild after another `RuneView` replaced the process' one live host. */
+    private fun maybeRebuildRune() {
+        if (isFinishing || isDestroyed) return
+        if (!::runeView.isInitialized || !::host.isInitialized || !::model.isInitialized) return
+        val live = RuneSurfaceEpoch.liveHost()
+        if (live == viewEpoch) return
+        // A foreign host still owns the process slot: the overlay is covering
+        // us. Recreating now would tear that host down.
+        if (live != 0L) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!hasWindowFocus()) return
+        if (rebuilding) return
+        Log.d(TAG, "Rune host was replaced; recreating the manual screen")
+        rebuilding = true
+        // A fresh Activity is the one path proven to bring a Rune surface up;
+        // swapping the SurfaceView in place leaves the window black. The query
+        // is carried through onSaveInstanceState so typing survives.
+        recreate()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::model.isInitialized) outState.putString(STATE_QUERY, model.currentQuery)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,5 +216,6 @@ class ManualLookupActivity : AppCompatActivity() {
 
     private companion object {
         const val TAG = "ManualLookupActivity"
+        const val STATE_QUERY = "manual_query"
     }
 }

@@ -583,8 +583,11 @@ class OcrAccessibilityService : AccessibilityService() {
             },
         )
         // The screenshot request is asynchronous. Build the Rune host now, while
-        // it is in flight, so the two costs overlap instead of adding up.
-        prepareRuneHost()
+        // it is in flight, so the two costs overlap instead of adding up — but
+        // not when the app's own Rune screen is in front: that host would be
+        // destroyed before the overlay window exists, and a failed capture
+        // would leave the app blank with no focus change to trigger a rebuild.
+        if (foreground != packageName) prepareRuneHost()
     }
 
     private fun triggerCapture(

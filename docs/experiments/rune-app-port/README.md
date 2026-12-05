@@ -110,6 +110,21 @@ Rune replacements. `ManualLookupActivity` is a Rune app screen too: its pinned
 field and direction switch live outside the result nodes, and the cards are
 built from the same `FormattedEntry` data the native renderer used.
 
+### One live Rune view and the rebuild
+
+Rune's Android backend keeps one host per process (`nativeInit` shuts the
+previous one down), so the accessibility overlay and the share/camera view
+destroy the app screen's Rune view when they open. `RuneSurfaceEpoch` records
+which host currently owns the slot; a screen whose epoch is no longer live
+rebuilds when nothing foreign is covering it. The manual screen uses
+`recreate()` (an in-place `SurfaceView` swap left the window black on the
+emulator) and carries its query through `onSaveInstanceState`, so the lookup
+re-runs; the home recreates too, which returns a catalog/manager modal to the
+home. The share activity re-installs its Rune surface from the retained image
+after any in-flight OCR pass finishes. `RuneSurfaceEpochTest` pins the slot
+arithmetic; the app-side blank-screen caveat is gone, but true simultaneous
+views still need the upstream per-view host change.
+
 `ProtoCameraActivity` remains the Kotlin host for the preview and handoff; the
 port stops at the preview boundary and reports the transparency gap above.
 

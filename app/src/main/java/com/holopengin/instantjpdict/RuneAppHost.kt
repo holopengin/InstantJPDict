@@ -108,6 +108,17 @@ internal class RuneAppHost(
         view.onDestroy()
     }
 
+    /**
+     * Stop polling without touching the view. The one live Rune host was
+     * already torn down by another `RuneView`; calling into this view's
+     * `onDestroy` again would be a second native teardown.
+     */
+    fun abandon() {
+        if (closed) return
+        closed = true
+        handler.removeCallbacks(poll)
+    }
+
     private companion object {
         const val TAG = "RuneApp"
         const val POLL_MS = 40L
