@@ -100,8 +100,13 @@ MainActivity (AppCompatActivity)
 status/toast, a recursive node list and an optional modal node list. Rust owns
 only layout, styling and hit-testing; every action carries an `id` that Kotlin
 maps to the existing behaviour. The catalog and manager confirmations are Rune
-cards again; bookmarks, gamepad settings, licences and debug stay Android
-dialogs.
+cards again, and bookmarks, gamepad settings, licences and debug settings are
+Rune modals over the same preferences, database and bundled assets. The docked
+pane renderer grew `radio` and `slider` nodes for them; a slider queues its id
+with the chosen `value`, which Kotlin clamps and rounds to the row's step. The
+old `GamepadSettingsDialog`, `LicenseDialog` and `BookmarkViewerDialog` are no
+longer reached; they stay in the tree as the behavioural reference for their
+Rune replacements.
 
 `ProtoCameraActivity` remains the Kotlin host for the preview and handoff; the
 port stops at the preview boundary and reports the transparency gap above.
@@ -178,6 +183,12 @@ reliably; it also refreshes on resume.
   R8 release APK was installed and launched, and its home screen still
   deserialized and rendered the node tree.
 - `./gradlew :app:testBenchmarkUnitTest` — BUILD SUCCESSFUL.
+- `RunePanesTest` (instrumentation, `:app:assembleBenchmarkAndroidTest`):
+  builds the gamepad, debug, licence and bookmark panes against the real
+  context and drives them through the queued JSON actions. It checks the
+  `gamepad_prefs` keys the overlay reads, a feature toggle and a tuning write,
+  the licence index/detail transition, and the bookmark pane's controls. 4/4 on
+  the x86_64 emulator.
 - Emulator (Android 15 x86_64, 1080x2400, 420 dpi), with locally built
   `librune_overlay` / `libnav_graph_core` x86_64 libraries copied into the
   gitignored `jniLibs/x86_64` and built with `-PemulatorAbi=x86_64`:

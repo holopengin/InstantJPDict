@@ -31,6 +31,9 @@ internal data class RuneAppNode(
     val style: String = "",
     val progress: Float = -1f,
     val compact: Boolean = false,
+    val min: Float = 0f,
+    val max: Float = 0f,
+    val step: Float = 0f,
     val children: List<RuneAppNode> = emptyList(),
 ) {
     companion object {
@@ -51,5 +54,24 @@ internal data class RuneAppNode(
                 id = id, type = "row", title = label,
                 subtitle = supporting.orEmpty(), trailing = "chevron",
             )
+
+        fun radio(id: String, label: String, selected: Boolean, supporting: String? = null) =
+            RuneAppNode(
+                id = id, type = "radio", title = label, selected = selected,
+                subtitle = supporting.orEmpty(),
+            )
+
+        fun slider(
+            id: String,
+            label: String,
+            value: Float,
+            min: Float,
+            max: Float,
+            step: Float,
+            supporting: String = "",
+        ) = RuneAppNode(
+            id = id, type = "slider", title = label, value = value.toString(),
+            subtitle = supporting, min = min, max = max, step = step,
+        )
     }
 }

@@ -367,15 +367,27 @@ internal class RuneShareModel(
             null
         }
         val neighborLine = lookupLine.takeIf { it >= 0 } ?: altLine.takeIf { it >= 0 }
-        val neighbors = neighborLine?.let { index ->
-            controller.getNeighborUiState().getOrNull(index)?.let { state ->
-                RuneNeighbors(
-                    line = index,
-                    selected = state.chars.indexOfFirst { it.isSelected }.coerceAtLeast(0),
-                    chars = state.chars.map { it.text },
-                )
+        val neighborLines = controller.getNeighborUiState().mapNotNull { state ->
+            if (state.chars.isEmpty()) {
+                null
+            } else {
+                RuneNeighborLine(state.lineIdx, state.chars.map { it.text })
             }
         }
+        val selectedChar = if (panel == "alternatives") altChar else lookupChar
+        val orderedNeighbors = neighborLine?.let { line ->
+            val start = neighborLines.indexOfFirst { it.line == line }
+            if (start > 0) neighborLines.drop(start) + neighborLines.take(start) else neighborLines
+        } ?: neighborLines
+        val neighbors = neighborLine
+            ?.takeIf { line -> neighborLines.any { it.line == line } }
+            ?.let { line ->
+                RuneNeighbors(
+                    lines = orderedNeighbors,
+                    selectedLine = line,
+                    selectedChar = selectedChar.coerceAtLeast(0),
+                )
+            }
         val density = context.resources.displayMetrics.density
         val statusBar = context.resources.getIdentifier("status_bar_height", "dimen", "android")
             .takeIf { it > 0 }
@@ -397,6 +409,7 @@ internal class RuneShareModel(
             neighbors = neighbors,
             toast = toast,
             panel = panel,
+            showBack = true,
         )
     }
 

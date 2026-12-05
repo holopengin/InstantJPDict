@@ -1086,15 +1086,27 @@ class OcrAccessibilityService : AccessibilityService() {
         }
         val neighborLine = runeLookupLine.takeIf { it >= 0 }
             ?: runeAltLine.takeIf { it >= 0 }
-        val neighbors = neighborLine?.let { idx ->
-            controller.getNeighborUiState().getOrNull(idx)?.let { state ->
-                RuneNeighbors(
-                    line = idx,
-                    selected = state.chars.indexOfFirst { it.isSelected }.coerceAtLeast(0),
-                    chars = state.chars.map { it.text },
-                )
+        val neighborLines = controller.getNeighborUiState().mapNotNull { state ->
+            if (state.chars.isEmpty()) {
+                null
+            } else {
+                RuneNeighborLine(state.lineIdx, state.chars.map { it.text })
             }
         }
+        val selectedChar = if (runePanel == "alternatives") runeAltChar else runeLookupChar
+        val orderedNeighbors = neighborLine?.let { line ->
+            val start = neighborLines.indexOfFirst { it.line == line }
+            if (start > 0) neighborLines.drop(start) + neighborLines.take(start) else neighborLines
+        } ?: neighborLines
+        val neighbors = neighborLine
+            ?.takeIf { line -> neighborLines.any { it.line == line } }
+            ?.let { line ->
+                RuneNeighbors(
+                    lines = orderedNeighbors,
+                    selectedLine = line,
+                    selectedChar = selectedChar.coerceAtLeast(0),
+                )
+            }
         return RuneUiState(
             generation = runeGeneration,
             status = runeStatus,
@@ -1111,6 +1123,7 @@ class OcrAccessibilityService : AccessibilityService() {
             neighbors = neighbors,
             toast = runeToast,
             panel = runePanel,
+            showBack = false,
         )
     }
 

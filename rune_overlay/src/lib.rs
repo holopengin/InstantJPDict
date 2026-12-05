@@ -54,6 +54,7 @@ struct UiState {
     neighbors: Option<Neighbors>,
     toast: Option<String>,
     panel: Option<String>,
+    show_back: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -128,8 +129,15 @@ struct Candidate {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct Neighbors {
+    lines: Vec<NeighborLine>,
+    selected_line: usize,
+    selected_char: usize,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct NeighborLine {
     line: usize,
-    selected: usize,
     chars: Vec<String>,
 }
 
@@ -347,11 +355,20 @@ fn glyph(
         return None;
     }
     let pp = s.points_per_px();
-    let x = b[0] * pp;
-    let y = b[1] * pp;
-    let w = ((b[2] - b[0]) * pp).max(1.0);
-    let h = ((b[3] - b[1]) * pp).max(1.0);
-    let mut size = h * 0.90 * line.glyph_scale.max(0.1);
+    let box_x = b[0] * pp;
+    let box_y = b[1] * pp;
+    let box_w = ((b[2] - b[0]) * pp).max(1.0);
+    let box_h = ((b[3] - b[1]) * pp).max(1.0);
+    // The old overlay's per-character press target was deliberately larger than
+    // the glyph: a fingertip is wider than a text box, and a tap near a character
+    // should still select it. Keep the drawn glyph on the original box but grow
+    // the element (and so its hit rect) around it.
+    let pad = (box_h * 0.15).clamp(2.0, 8.0);
+    let x = box_x - pad;
+    let y = box_y - pad;
+    let w = box_w + pad * 2.0;
+    let h = box_h + pad * 2.0;
+    let mut size = box_h * 0.90 * line.glyph_scale.max(0.1);
     if line.half_width.get(char_idx).copied().unwrap_or(false) {
         size *= 0.9;
     }
@@ -903,45 +920,49 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
     let Some(neighbors) = &s.ui.neighbors else {
         return el();
     };
-    let line = neighbors.line;
     let mut strip = row().gap(4.0).items_center().padding(4.0);
-    for (idx, ch) in neighbors.chars.iter().enumerate() {
-        let text_value = ch.clone();
-        let line = line;
-        let selected = idx == neighbors.selected;
-        strip = strip.child(
-            el()
-                .role("button")
-                .label(text_value.clone())
-                .size(34.0, 34.0)
-                .radius(6.0)
-                .fill(if selected {
-                    t.indicator
-                } else {
-                    t.control_off
-                })
-                .center()
-                .on_press(move |_s: &mut State| {
-                    if selected {
-                        queue(serde_json::json!({
-                            "action": "alternatives",
-                            "line": line,
-                            "char": idx,
-                        }));
+    for (line_pos, line) in neighbors.lines.iter().enumerate() {
+        if line_pos > 0 {
+            strip = strip.child(el().w(1.0).h(24.0).fill(t.separator));
+        }
+        let line_no = line.line;
+        for (idx, ch) in line.chars.iter().enumerate() {
+            let text_value = ch.clone();
+            let selected = line_no == neighbors.selected_line && idx == neighbors.selected_char;
+            strip = strip.child(
+                el()
+                    .role("button")
+                    .label(text_value.clone())
+                    .size(34.0, 34.0)
+                    .radius(6.0)
+                    .fill(if selected {
+                        t.indicator
                     } else {
-                        queue(serde_json::json!({
-                            "action": "lookup",
-                            "line": line,
-                            "char": idx,
-                        }));
-                    }
-                })
-                .child(
-                    text(text_value)
-                        .font(TextStyle::new(16.0, 500.0))
-                        .color(t.text),
-                ),
-        );
+                        t.control_off
+                    })
+                    .center()
+                    .on_press(move |_s: &mut State| {
+                        if selected {
+                            queue(serde_json::json!({
+                                "action": "alternatives",
+                                "line": line_no,
+                                "char": idx,
+                            }));
+                        } else {
+                            queue(serde_json::json!({
+                                "action": "lookup",
+                                "line": line_no,
+                                "char": idx,
+                            }));
+                        }
+                    })
+                    .child(
+                        text(text_value)
+                            .font(TextStyle::new(16.0, 500.0))
+                            .color(t.text),
+                    ),
+            );
+        }
     }
     el()
         .pin(Some(8.0), None, Some(8.0), Some(panel_h + bottom + 6.0))
@@ -997,21 +1018,24 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         })
         .child(glyph_layer(s));
 
-    // Back / close control, above the glyphs.
-    root = root.child(
-        el()
-            .role("button")
-            .label("Close overlay")
-            .absolute(12.0 + safe[3].max(0.0), top + 6.0)
-            .size(40.0, 40.0)
-            .radius(20.0)
-            .fill(t.card)
-            .on_press(|_s: &mut State| {
-                queue(serde_json::json!({ "action": "tapAway" }));
-            })
-            .center()
-            .child(text("←").font(TextStyle::new(20.0, 500.0)).color(t.text)),
-    );
+    // Back / close control, above the glyphs. The accessibility screenshot
+    // overlay has no back control; the camera/share Rune overlay keeps it.
+    if s.ui.show_back {
+        root = root.child(
+            el()
+                .role("button")
+                .label("Close overlay")
+                .absolute(12.0 + safe[3].max(0.0), top + 6.0)
+                .size(40.0, 40.0)
+                .radius(20.0)
+                .fill(t.card)
+                .on_press(|_s: &mut State| {
+                    queue(serde_json::json!({ "action": "tapAway" }));
+                })
+                .center()
+                .child(text("←").font(TextStyle::new(20.0, 500.0)).color(t.text)),
+        );
+    }
 
     if !s.ui.status.is_empty() {
         let status_y = if s.ui.panel.is_some() {

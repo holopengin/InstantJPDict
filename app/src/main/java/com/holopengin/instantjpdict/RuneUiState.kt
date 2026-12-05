@@ -20,6 +20,7 @@ internal data class RuneUiState(
     val neighbors: RuneNeighbors?,
     val toast: String?,
     val panel: String?,
+    val showBack: Boolean = false,
 )
 
 internal data class RuneLine(
@@ -77,7 +78,12 @@ internal data class RuneCandidate(
 )
 
 internal data class RuneNeighbors(
+    val lines: List<RuneNeighborLine>,
+    val selectedLine: Int,
+    val selectedChar: Int,
+)
+
+internal data class RuneNeighborLine(
     val line: Int,
-    val selected: Int,
     val chars: List<String>,
 )

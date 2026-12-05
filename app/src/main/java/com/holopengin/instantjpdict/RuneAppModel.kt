@@ -15,8 +15,9 @@ import org.json.JSONObject
  * performed: dialogs, preferences, intents and the camera handoff. No behaviour
  * lives in Rust.
  *
- * The home, catalog and manager are Rune. Android-only dialogs (bookmarks,
- * gamepad settings, licences, debug) stay native.
+ * The home, catalog, manager and the second-level panes (bookmarks, gamepad
+ * settings, licences, debug) are all Rune. Only the camera activity stays
+ * Android-native.
  */
 internal class RuneAppModel(
     private val activity: MainActivity,
@@ -27,20 +28,39 @@ internal class RuneAppModel(
     private var serif = OverlayFont.face(activity) == OverlayFont.FACE_SERIF
     private var pitch = PitchAccent.isEnabled(activity)
     private var modal: RuneAppNode? = null
+    private var modalKind: String? = null
     private var screen = "home"
 
     private val catalog = RuneCatalogScreen(
         context = activity,
         scope = activity.lifecycleScope,
-        onModal = { node -> modal = node; push() },
+        onModal = { node -> setModal("catalog", node) },
         onStatus = { text -> setStatus(text) },
     )
     private val manager = RuneManagerScreen(
         context = activity,
         scope = activity.lifecycleScope,
-        onModal = { node -> modal = node; push() },
+        onModal = { node -> setModal("manager", node) },
         onInstallZip = { activity.importLauncher.launch(arrayOf("application/zip")) },
     )
+    private val gamepad = RuneGamepadScreen(activity) { node -> setModal("gamepad", node) }
+    private val license = RuneLicenseScreen(activity) { node -> setModal("licenses", node) }
+    private val debug = RuneDebugScreen(activity) { node -> setModal("debug", node) }
+    private val bookmarks = RuneBookmarkScreen(activity, activity.lifecycleScope) { node ->
+        setModal("bookmarks", node)
+    }
+
+    private fun setModal(kind: String, node: RuneAppNode?) {
+        if (node != null) {
+            modalKind = kind
+            modal = node
+        } else if (modalKind == kind) {
+            modalKind = null
+            modal = null
+            screen = "home"
+        }
+        push()
+    }
 
     fun start() {
         push()
@@ -58,13 +78,21 @@ internal class RuneAppModel(
         activity.resources.configuration.uiMode and UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
 
     private fun closeModal() {
-        // Set the screen first: close() clears the modal through onModal(null),
-        // which pushes the home screen once.
-        screen = "home"
-        catalog.close()
-        manager.close()
+        val kind = modalKind
+        when (kind) {
+            "catalog" -> catalog.close()
+            "manager" -> manager.close()
+            "gamepad" -> gamepad.close()
+            "licenses" -> license.close()
+            "debug" -> debug.close()
+            "bookmarks" -> bookmarks.close()
+        }
+        // A screen's close() normally clears the modal through onModal(null); this
+        // fallback covers a screen that has not built one yet.
         if (modal != null) {
             modal = null
+            modalKind = null
+            screen = "home"
             push()
         }
     }
@@ -128,11 +156,20 @@ internal class RuneAppModel(
     fun handle(action: JSONObject) {
         val id = action.optString("id")
         if (modal != null) {
-            if (id == "modal:close" || id == "catalog:close" || id == "manager:close") {
+            if (id == "modal:close") {
                 closeModal()
                 return
             }
-            if (catalog.handle(id) || manager.handle(id)) return
+            val handled = when (modalKind) {
+                "catalog" -> catalog.handle(id)
+                "manager" -> manager.handle(id)
+                "gamepad" -> gamepad.handle(action)
+                "licenses" -> license.handle(action)
+                "debug" -> debug.handle(action)
+                "bookmarks" -> bookmarks.handle(action)
+                else -> false
+            }
+            if (handled) return
         }
         when (id) {
             "runeError" -> Log.e("RuneAppModel", action.optString("error"))
@@ -144,7 +181,7 @@ internal class RuneAppModel(
                 screen = "manager"
                 manager.open()
             }
-            "bookmarks" -> BookmarkViewerDialog.show(activity)
+            "bookmarks" -> bookmarks.open()
             "manual" -> activity.openManualLookup()
             "accessibility" -> activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             "denial" -> {
@@ -167,9 +204,9 @@ internal class RuneAppModel(
                 Log.d("MainActivity", "pitch_accent_enabled=$pitch")
                 push()
             }
-            "gamepad" -> GamepadSettingsDialog.show(activity)
-            "licenses" -> LicenseDialog.show(activity)
-            "debug" -> activity.startActivity(Intent(activity, DebugSettingsActivity::class.java))
+            "gamepad" -> gamepad.open()
+            "licenses" -> license.open()
+            "debug" -> debug.open()
             "feedback" -> activity.sendFeedback()
             "camera" -> activity.openCamera()
             "back" -> if (modal != null) closeModal() else activity.finish()

@@ -16,7 +16,7 @@ use std::sync::Mutex;
 use jni_sys::{jint, jstring, jobject, JNIEnv};
 use rune::tok::{self, type_};
 use rune::{
-    col, el, row, text, App, AppHandle, AppSpec, Cx, El, ScrollSpec, TextStyle,
+    col, el, row, text, App, AppHandle, AppSpec, Cx, Drag, El, Phase, ScrollSpec, TextStyle,
 };
 use serde::Deserialize;
 
@@ -50,6 +50,9 @@ struct AppNode {
     style: String,
     progress: f32,
     compact: bool,
+    min: f32,
+    max: f32,
+    step: f32,
     children: Vec<AppNode>,
 }
 
@@ -81,6 +84,10 @@ fn queue(action: serde_json::Value) {
 
 fn click(id: String) {
     queue(serde_json::json!({ "action": "click", "id": id }));
+}
+
+fn click_value(id: String, value: f32) {
+    queue(serde_json::json!({ "action": "click", "id": id, "value": value }));
 }
 
 fn font_for(style: &str) -> TextStyle {
@@ -146,7 +153,7 @@ fn node_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
                 .label(n.title.clone())
                 .key(n.id.clone())
                 .w_full()
-                .h(46.0)
+                .min_h(46.0)
                 .center()
                 .padding(12.0)
                 .radius(12.0)
@@ -163,13 +170,15 @@ fn node_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
             e.child(
                 text(if n.value.is_empty() { &n.title } else { &n.value }.clone())
                     .font(TextStyle::new(14.0, 600.0))
-                    .color(label_color),
+                    .color(label_color)
+                    .wrap(),
             )
         }
-        "row" | "switch" => {
+        "row" | "switch" | "radio" => {
             let is_switch = n.kind == "switch";
+            let is_radio = n.kind == "radio";
             let mut e = el()
-                .role(if is_switch { "switch" } else { "button" })
+                .role(if is_switch || is_radio { "radio" } else { "button" })
                 .label(n.title.clone())
                 .key(n.id.clone())
                 .w_full()
@@ -216,6 +225,20 @@ fn node_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
                                 .fill(t.knob),
                         ),
                 );
+            } else if is_radio {
+                e = e.child(
+                    el()
+                        .size(20.0, 20.0)
+                        .radius(10.0)
+                        .border(2.0, if n.selected { accent } else { t.control_off })
+                        .center()
+                        .child(
+                            el()
+                                .size(10.0, 10.0)
+                                .radius(5.0)
+                                .fill(if n.selected { accent } else { rune::Color::TRANSPARENT }),
+                        ),
+                );
             } else if n.trailing == "chevron" {
                 e = e.child(
                     text("›".to_string())
@@ -230,6 +253,68 @@ fn node_view(n: &AppNode, t: &tok::Theme, accent: rune::Color) -> El {
                 );
             }
             e
+        }
+        "slider" => {
+            let min = n.min;
+            let max = n.max;
+            let step = n.step;
+            let value = n
+                .value
+                .parse::<f32>()
+                .unwrap_or(min)
+                .clamp(min, max);
+            let frac = if max > min {
+                (value - min) / (max - min)
+            } else {
+                0.0
+            };
+            let id = n.id.clone();
+            let mut e = col().w_full().gap(4.0).padding(4.0);
+            e = e.child(
+                text(n.title.clone())
+                    .font(type_::SECTION)
+                    .color(t.text)
+                    .w_full()
+                    .wrap(),
+            );
+            if !n.subtitle.is_empty() {
+                e = e.child(
+                    text(n.subtitle.clone())
+                        .font(type_::SECTION)
+                        .color(accent)
+                        .w_full()
+                        .wrap(),
+                );
+            }
+            e.child(
+                el()
+                    .w_full()
+                    .h(32.0)
+                    .on_drag(move |_s: &mut AppState, d: &mut Drag, _tx: &mut rune::Tx| {
+                        if d.phase == Phase::Up {
+                            let f = (d.x / d.w.max(1.0)).clamp(0.0, 1.0);
+                            let mut v = min + (max - min) * f;
+                            if step > 0.0 {
+                                v = min + ((v - min) / step).round() * step;
+                            }
+                            click_value(id.clone(), v.clamp(min, max));
+                        }
+                    })
+                    .child(
+                        el()
+                            .w_full()
+                            .h(6.0)
+                            .radius(3.0)
+                            .fill(t.control_off)
+                            .child(
+                                el()
+                                    .w((frac * 100.0).max(2.0))
+                                    .h(6.0)
+                                    .radius(3.0)
+                                    .fill(accent),
+                            ),
+                    ),
+            )
         }
         "chip" => text(n.value.clone())
             .font(type_::SECTION)
