@@ -672,8 +672,8 @@ class OcrAccessibilityService : AccessibilityService() {
         runeImageWidth = image.width
         runeImageHeight = image.height
         runeImage = image
-        // The overlay is already on screen; get its first label there in the same
-        // frame as the window instead of waiting for the screenshot upload.
+        // The window is up but still hidden until the screenshot uploads; push
+        // the first label now so the reveal shows it with the image.
         pushRuneState()
         host.setImage(image)
         Log.d(TAG, "rune overlay up ${SystemClock.elapsedRealtime() - lastActivationAt} ms after the '$lastActivationReason' activation")

@@ -118,13 +118,12 @@ class RuneOverlayHost(
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         return try {
-            // The overlay is visible from the first frame: with Rune's transparent
-            // Android surface (aa6d3c49) an empty scene composites to nothing, so
-            // waiting for the screenshot would only add the black-surfaced flash
-            // this gate used to hide. The new state ("Recognising…") arrives a
-            // frame later; a failed capture still closes the overlay.
-            view.visibility = View.VISIBLE
-            view.alpha = 1f
+            // Keep the surface out of the compositor until the screenshot is
+            // uploaded: Rune clears its surface before the first scene and that
+            // one black frame is visible as a flash. The state ("Recognising…")
+            // is already pushed, so the reveal shows image + label together.
+            view.visibility = View.INVISIBLE
+            view.alpha = 0f
             windowManager.addView(view, params)
             shown = true
             view.onResume()
@@ -157,29 +156,13 @@ class RuneOverlayHost(
                 withContext(Dispatchers.Main) { fail() }
                 return@launch
             }
-            // Rune's image atlas caps a source side at 1024, so a full-res PNG
-            // spends encode/decode/upload time on detail the overlay cannot draw.
-            // Downscale the displayed copy; the OCR pass still uses the original.
-            val longestSide = maxOf(source.width, source.height)
-            val display = if (longestSide > MAX_IMAGE_SIDE) {
-                val scale = MAX_IMAGE_SIDE.toFloat() / longestSide
-                try {
-                    Bitmap.createScaledBitmap(
-                        source,
-                        (source.width * scale).toInt().coerceAtLeast(1),
-                        (source.height * scale).toInt().coerceAtLeast(1),
-                        true,
-                    )
-                } catch (t: Throwable) {
-                    Log.w(TAG, "screenshot downscale failed; sending full size", t)
-                    source
-                }
-            } else {
-                source
-            }
+            // Rune draws the image at the screen's own resolution: its image atlas
+            // stores a slot at the source size (pages grow past 1024 for large
+            // images, up to 8192), and zooming in shows that detail. Do not
+            // downscale the overlay copy; the OCR pass already ran on the original.
             val bytes = try {
                 ByteArrayOutputStream().use { out ->
-                    if (!display.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    if (!source.compress(Bitmap.CompressFormat.PNG, 100, out)) {
                         Log.e(TAG, "screenshot PNG compression returned false")
                         withContext(Dispatchers.Main) { fail() }
                         return@launch
@@ -191,7 +174,6 @@ class RuneOverlayHost(
                 withContext(Dispatchers.Main) { fail() }
                 return@launch
             } finally {
-                if (display !== source) display.recycle()
                 if (source !== bitmap) source.recycle()
             }
             withContext(Dispatchers.Main) {
@@ -200,6 +182,17 @@ class RuneOverlayHost(
                         RuneOverlayBridge.setImage(bytes)
                         handler.removeCallbacks(imageTimeout)
                         view.scheduleFrame()
+                        // Reveal only after the frame that draws the screenshot:
+                        // two animation callbacks keep the first visible frame from
+                        // being the surface's empty (black) one.
+                        view.postOnAnimation {
+                            view.postOnAnimation {
+                                if (!closed) {
+                                    view.alpha = 1f
+                                    view.visibility = View.VISIBLE
+                                }
+                            }
+                        }
                     } catch (t: Throwable) {
                         Log.e(TAG, "screenshot upload failed", t)
                         fail()
@@ -265,7 +258,5 @@ class RuneOverlayHost(
         const val LIBRARY = "rune_overlay"
         const val ACTION_POLL_MS = 40L
         const val IMAGE_TIMEOUT_MS = 6_000L
-        /** Rune's image atlas caps a side here; there is no point sending more. */
-        const val MAX_IMAGE_SIDE = 1_024
     }
 }

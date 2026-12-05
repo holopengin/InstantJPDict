@@ -44,6 +44,7 @@
 -keep class com.holopengin.instantjpdict.RuneAlternatives { *; }
 -keep class com.holopengin.instantjpdict.RuneCandidate { *; }
 -keep class com.holopengin.instantjpdict.RuneNeighbors { *; }
+-keep class com.holopengin.instantjpdict.RuneNeighborLine { *; }
 
 # experiment/rune-app: same cdylib, app-UI mode. The bridge's native methods
 # are exported as Java_com_holopengin_instantjpdict_RuneAppBridge_*, so the

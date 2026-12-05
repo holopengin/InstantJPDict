@@ -921,10 +921,12 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
         return el();
     };
     let mut strip = row().gap(4.0).items_center().padding(4.0);
-    for (line_pos, line) in neighbors.lines.iter().enumerate() {
-        if line_pos > 0 {
+    let mut rendered_lines = 0usize;
+    for line in neighbors.lines.iter().filter(|line| !line.chars.is_empty()) {
+        if rendered_lines > 0 {
             strip = strip.child(el().w(1.0).h(24.0).fill(t.separator));
         }
+        rendered_lines += 1;
         let line_no = line.line;
         for (idx, ch) in line.chars.iter().enumerate() {
             let text_value = ch.clone();
@@ -963,6 +965,9 @@ fn neighbors_strip(s: &State, t: &tok::Theme, panel_h: f32, bottom: f32) -> El {
                     ),
             );
         }
+    }
+    if rendered_lines == 0 {
+        return el();
     }
     el()
         .pin(Some(8.0), None, Some(8.0), Some(panel_h + bottom + 6.0))

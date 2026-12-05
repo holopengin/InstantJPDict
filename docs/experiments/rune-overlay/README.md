@@ -33,10 +33,10 @@ Implemented in Rune:
 
 - full-screen screenshot background with the recognised glyph overlay at the
   per-character boxes (red for OCR, orange for tree text, yellow selection);
-  the displayed copy is downscaled to Rune's 1024 px image-atlas side before
-  PNG encoding, and the window is shown before the OCR engine has finished
-  loading (the recognition pass joins it), so the first activation is not a
-  blank wait;
+  the displayed copy is sent at the screenshot's own resolution (Rune's image
+  atlas grows pages past 1024 for large images), and the window is shown before
+  the OCR engine has finished loading (the recognition pass joins it), so the
+  first activation is not a blank wait;
 - tap a glyph to look up, per-glyph press targets;
 - pan (drag/two-finger wheel) from the fit view as well as when zoomed, and
   pinch zoom over the old overlay's 0.5x–5x range. The screenshot and the glyph
@@ -92,8 +92,9 @@ fixed by #3044): the runtime clears to transparent black and switches the
 with `App::window_options(WindowOptions { transparent: true, .. })`, so the live
 app composites through the real surface.
 
-There is no `View.alpha` workaround and no reveal gate any more. The overlay is
-visible from the first frame; the screenshot is drawn at 0.86 with the old dark
-scrim at 0.22. The host calls `nativeReset()` before creating the new
-`RuneView` so the process-wide screenshot/state statics cannot flash the
-previous session. The share-image host keeps its window opaque.
+There is no `View.alpha` workaround on the share host, which stays opaque. The
+accessibility host still reveals with a gate: the transparent surface can clear
+black for the frame before the first scene, so the `RuneView` is added
+`INVISIBLE`/`alpha = 0` and revealed two animation frames after the screenshot
+upload. The host calls `nativeReset()` before creating the new `RuneView` so the
+process-wide screenshot/state statics cannot flash the previous session.
