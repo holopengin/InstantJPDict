@@ -86,6 +86,8 @@ class OcrAccessibilityService : AccessibilityService() {
     private var isDestroyed = false
     /** experiment/rune-overlay: the Rune overlay, or null when no overlay is showing. */
     private var runeOverlay: RuneOverlayHost? = null
+    /** A host constructed while the screenshot is in flight, not yet added to a window. */
+    private var preparedRuneHost: RuneOverlayHost? = null
     private val overlayActive: Boolean get() = runeOverlay != null
 
     // experiment/rune-overlay: the model Kotlin pushes into Rune.
@@ -289,6 +291,19 @@ class OcrAccessibilityService : AccessibilityService() {
             } catch (_: Exception) {
             }
             controller.registerAccessibilityButtonCallback(accessibilityButtonCallback)
+        }
+        // Load the Rune cdylib while the service is connecting, not on the
+        // accessibility-button press. The object initializer only dlopens the
+        // library; no RuneView is created, so the process' one live view stays
+        // free for the app UI.
+        serviceScope.launch(Dispatchers.IO) {
+            try {
+                val started = SystemClock.elapsedRealtime()
+                RuneOverlayBridge.prewarm()
+                Log.d(TAG, "rune library ready in ${SystemClock.elapsedRealtime() - started} ms")
+            } catch (t: Throwable) {
+                Log.e(TAG, "rune library preload failed", t)
+            }
         }
         // #105: a connect is an activation only when the user toggled us on. The
         // framework also re-connects an already-enabled service — a `serviceInfo`
@@ -559,6 +574,7 @@ class OcrAccessibilityService : AccessibilityService() {
             onSuccessAction = { bitmap -> showScreenshotOverlay(bitmap) },
             onFailedAction = { errorCode ->
                 if (isRetry || errorCode == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) {
+                    discardPreparedRuneHost()
                     Log.d(TAG, "activation '$reason': screenshot failed ($errorCode); not retrying")
                     return@triggerCapture
                 }
@@ -566,15 +582,20 @@ class OcrAccessibilityService : AccessibilityService() {
                 mainHandler.postDelayed({ capture(reason, isRetry = true, freshBind = freshBind) }, CAPTURE_RETRY_DELAY_MS)
             },
         )
+        // The screenshot request is asynchronous. Build the Rune host now, while
+        // it is in flight, so the two costs overlap instead of adding up.
+        prepareRuneHost()
     }
 
     private fun triggerCapture(
         onSuccessAction: (Bitmap) -> Unit,
         onFailedAction: (errorCode: Int) -> Unit = {},
     ) {
+        val captureStart = SystemClock.elapsedRealtime()
         takeScreenshot(Display.DEFAULT_DISPLAY, applicationContext.mainExecutor,
             object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
+                    Log.d(TAG, "screenshot ready in ${SystemClock.elapsedRealtime() - captureStart} ms")
                     val buffer = result.hardwareBuffer
                     val bitmap = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
                         ?.copy(Bitmap.Config.ARGB_8888, true)
@@ -603,7 +624,10 @@ class OcrAccessibilityService : AccessibilityService() {
     }
 
     private fun showScreenshotOverlay(image: Bitmap) {
-        if (isDestroyed || overlayActive) return
+        if (isDestroyed || overlayActive) {
+            discardPreparedRuneHost()
+            return
+        }
         // A8/#86 used to wait for the OCR engine here. That made the first
         // activation after enabling the service sit on a blank screen while the
         // models loaded. The overlay and its screenshot do not need the engine;
@@ -612,7 +636,10 @@ class OcrAccessibilityService : AccessibilityService() {
     }
 
     private fun showScreenshotOverlayNow(image: Bitmap) {
-        if (isDestroyed || overlayActive) return
+        if (isDestroyed || overlayActive) {
+            discardPreparedRuneHost()
+            return
+        }
         controller.resetState()
         Log.d(TAG, "showScreenshotOverlay detThresh=${OcrEngine.getDetThresh(this)} longSide=${OcrEngine.getDetLongSide(this)}")
         if (!showRuneOverlayNow(image)) {
@@ -634,25 +661,54 @@ class OcrAccessibilityService : AccessibilityService() {
      * Returns false only when the Rune window could not be added, so the caller
      * can fall back to [OcrOverlayView].
      */
-    private fun showRuneOverlayNow(image: Bitmap): Boolean {
-        // The cdylib keeps the last screenshot/state in process-wide statics. Clear
-        // them before the new RuneView starts so an immediately visible overlay
-        // cannot flash the previous session's frame.
+    /**
+     * Build a Rune host while the screenshot is still in flight. The cdylib keeps
+     * the last screenshot/state in process-wide statics, so clear them first: an
+     * immediately visible overlay must not flash the previous session's frame.
+     */
+    private fun prepareRuneHost(): RuneOverlayHost? {
+        if (isDestroyed || overlayActive) return null
+        preparedRuneHost?.let { return it }
+        val started = SystemClock.elapsedRealtime()
         try {
             RuneOverlayBridge.reset()
         } catch (t: Throwable) {
             Log.e(TAG, "rune overlay could not reset its globals", t)
-            return false
+            return null
         }
-        val host = try {
+        return try {
             RuneOverlayHost(this, windowManager, ::handleRuneAction) {
                 closeOverlay("rune image failed")
+            }.also {
+                preparedRuneHost = it
+                Log.d(TAG, "rune host prepared in ${SystemClock.elapsedRealtime() - started} ms")
             }
         } catch (t: Throwable) {
             Log.e(TAG, "rune overlay could not load; not showing an overlay", t)
+            null
+        }
+    }
+
+    private fun discardPreparedRuneHost() {
+        preparedRuneHost?.let {
+            preparedRuneHost = null
+            it.close()
+        }
+    }
+
+    private fun showRuneOverlayNow(image: Bitmap): Boolean {
+        val host = preparedRuneHost ?: prepareRuneHost()
+        preparedRuneHost = null
+        if (host == null) {
+            Log.e(TAG, "rune overlay could not load; not showing an overlay")
             return false
         }
-        if (!host.show()) return false
+        val showStart = SystemClock.elapsedRealtime()
+        if (!host.show()) {
+            host.close()
+            return false
+        }
+        Log.d(TAG, "rune host shown in ${SystemClock.elapsedRealtime() - showStart} ms")
         runeOverlay = host
         runeGeneration++
         runeLines = emptyList()
@@ -675,8 +731,14 @@ class OcrAccessibilityService : AccessibilityService() {
         // The window is up but still hidden until the screenshot uploads; push
         // the first label now so the reveal shows it with the image.
         pushRuneState()
+        val uploadStart = SystemClock.elapsedRealtime()
         host.setImage(image)
-        Log.d(TAG, "rune overlay up ${SystemClock.elapsedRealtime() - lastActivationAt} ms after the '$lastActivationReason' activation")
+        Log.d(
+            TAG,
+            "rune setImage queued in ${SystemClock.elapsedRealtime() - uploadStart} ms; " +
+                "rune overlay up ${SystemClock.elapsedRealtime() - lastActivationAt} ms after " +
+                "the '$lastActivationReason' activation",
+        )
 
         ocrPass = serviceScope.launch {
             // The window and screenshot are already up; wait for the engine here
@@ -1240,6 +1302,7 @@ class OcrAccessibilityService : AccessibilityService() {
                             triggerCapture(onSuccessAction = { bitmap ->
                                 showScreenshotOverlay(bitmap)
                             })
+                            prepareRuneHost()
                             return true
                         }
                     }
@@ -1262,6 +1325,7 @@ class OcrAccessibilityService : AccessibilityService() {
         runePreviewJob = null
         runeImage = null
         runeLoading = false
+        discardPreparedRuneHost()
         runeOverlay?.let { host ->
             runeOverlay = null
             host.close()
@@ -1366,13 +1430,13 @@ class OcrAccessibilityService : AccessibilityService() {
          * #105: how long a LIVE trigger waits — one that arrives on a service that
          * is already connected (the accessibility button).
          *
-         * Nothing is being torn down and no window list has to be read, so this is
-         * deliberately not the bind's 300 ms: it is the 50 ms the old app-owned
-         * button posted before hiding itself, the only wait that path ever had.
-         * What is left after it is the platform's screenshot cost — the same cost
-         * the button paid.
+         * Nothing is being torn down and no window list has to be read. The old
+         * app-owned floating button posted 50 ms so it could hide itself before the
+         * capture; that button is gone, and the accessibility button is part of the
+         * system UI the screenshot already includes. Post with no added wait and
+         * let the capture start on the next loop turn.
          */
-        private const val LIVE_POST_DELAY_MS = 50L
+        private const val LIVE_POST_DELAY_MS = 0L
 
         /**
          * #105: the minimum gap between two activations.

@@ -5,13 +5,14 @@ import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import com.google.gson.Gson
 import dev.rune.RuneView
-import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,9 +34,8 @@ object RuneOverlayBridge {
         System.loadLibrary("rune_overlay")
     }
 
-    fun setImage(png: ByteArray) {
-        nativeSetImage(png)
-    }
+    fun setImageRgba(width: Int, height: Int, rgba: ByteBuffer) =
+        nativeSetImageRgba(width, height, rgba)
 
     fun setState(json: String) {
         nativeSetState(json)
@@ -53,7 +53,15 @@ object RuneOverlayBridge {
     /** The crop of the character under correction, for the alternatives header. */
     fun setPreview(line: Int, char: Int, png: ByteArray) = nativeSetPreview(line, char, png)
 
-    private external fun nativeSetImage(png: ByteArray)
+    /**
+     * Load the cdylib before the first activation. The object's initializer is
+     * only `System.loadLibrary`; touching it from the service connect keeps that
+     * dlopen off the press path without constructing a RuneView (which would
+     * claim the process' one live view).
+     */
+    fun prewarm() = Unit
+
+    private external fun nativeSetImageRgba(width: Int, height: Int, rgba: ByteBuffer)
     private external fun nativeSetState(json: String)
     private external fun nativeTakeAction(): String?
     private external fun nativeReset()
@@ -79,6 +87,7 @@ class RuneOverlayHost(
     private val view = RuneView(context, LIBRARY)
     private var shown = false
     private var closed = false
+    private var destroyed = false
 
     private val imageTimeout = Runnable {
         if (!closed) {
@@ -132,56 +141,52 @@ class RuneOverlayHost(
             true
         } catch (t: Throwable) {
             Log.e(TAG, "Rune overlay window refused", t)
-            try {
-                view.onDestroy()
-            } catch (ignored: Throwable) {
-                Log.e(TAG, "Rune overlay teardown after a refused window failed", ignored)
-            }
+            destroyView()
             false
         }
     }
 
     fun setImage(bitmap: Bitmap) {
         if (closed) return
+        val queuedAt = SystemClock.elapsedRealtime()
         ioScope.launch {
-            // takeScreenshot returns a HARDWARE bitmap on recent Android; PNG
-            // compression silently refuses those. Copy to ARGB_8888 first, or the
-            // overlay stays on its black placeholder with no image at all.
-            val source = if (bitmap.config == Bitmap.Config.HARDWARE) {
-                bitmap.copy(Bitmap.Config.ARGB_8888, false)
-            } else {
+            val encodeStart = SystemClock.elapsedRealtime()
+            // takeScreenshot returns a HARDWARE bitmap on recent Android, which
+            // cannot be read back pixel by pixel. Copy to ARGB_8888 first, then to
+            // a direct buffer: Rune takes tightly packed RGBA, and a direct buffer
+            // keeps the 10 MB upload to one copy instead of Java→JNI→Rust.
+            val source = if (bitmap.config == Bitmap.Config.ARGB_8888) {
                 bitmap
+            } else {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
             } ?: run {
-                Log.e(TAG, "screenshot hardware bitmap copy failed")
+                Log.e(TAG, "screenshot ARGB_8888 copy failed")
                 withContext(Dispatchers.Main) { fail() }
                 return@launch
             }
-            // Rune draws the image at the screen's own resolution: its image atlas
-            // stores a slot at the source size (pages grow past 1024 for large
-            // images, up to 8192), and zooming in shows that detail. Do not
-            // downscale the overlay copy; the OCR pass already ran on the original.
-            val bytes = try {
-                ByteArrayOutputStream().use { out ->
-                    if (!source.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                        Log.e(TAG, "screenshot PNG compression returned false")
-                        withContext(Dispatchers.Main) { fail() }
-                        return@launch
-                    }
-                    out.toByteArray()
+            val width = source.width
+            val height = source.height
+            val rgba = try {
+                ByteBuffer.allocateDirect(source.byteCount).also {
+                    source.copyPixelsToBuffer(it)
+                    it.rewind()
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "screenshot PNG encode failed", t)
+                Log.e(TAG, "screenshot pixel copy failed", t)
                 withContext(Dispatchers.Main) { fail() }
                 return@launch
             } finally {
                 if (source !== bitmap) source.recycle()
             }
+            Log.d(TAG, "screenshot copied in ${SystemClock.elapsedRealtime() - encodeStart} ms")
             withContext(Dispatchers.Main) {
                 if (!closed) {
                     try {
-                        RuneOverlayBridge.setImage(bytes)
+                        val uploadStart = SystemClock.elapsedRealtime()
+                        RuneOverlayBridge.setImageRgba(width, height, rgba)
                         handler.removeCallbacks(imageTimeout)
                         view.scheduleFrame()
+                        Log.d(TAG, "screenshot uploaded in ${SystemClock.elapsedRealtime() - uploadStart} ms")
                         // Reveal only after the frame that draws the screenshot:
                         // two animation callbacks keep the first visible frame from
                         // being the surface's empty (black) one.
@@ -190,6 +195,7 @@ class RuneOverlayHost(
                                 if (!closed) {
                                     view.alpha = 1f
                                     view.visibility = View.VISIBLE
+                                    Log.d(TAG, "screenshot revealed ${SystemClock.elapsedRealtime() - queuedAt} ms after setImage")
                                 }
                             }
                         }
@@ -246,10 +252,21 @@ class RuneOverlayHost(
             try {
                 view.onPause()
                 windowManager.removeViewImmediate(view)
-                view.onDestroy()
             } catch (t: Throwable) {
                 Log.e(TAG, "Rune overlay removal failed", t)
             }
+        }
+        destroyView()
+    }
+
+    /** Tear down a host that was prepared but never shown (or already closed). */
+    private fun destroyView() {
+        if (destroyed) return
+        destroyed = true
+        try {
+            view.onDestroy()
+        } catch (t: Throwable) {
+            Log.e(TAG, "Rune view teardown failed", t)
         }
     }
 

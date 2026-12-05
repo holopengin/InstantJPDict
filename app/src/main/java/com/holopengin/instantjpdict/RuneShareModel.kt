@@ -10,7 +10,7 @@ import android.util.Log
 import android.view.View
 import com.google.gson.Gson
 import dev.rune.RuneView
-import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,38 +77,34 @@ internal class RuneShareModel(
         imageWidth = bitmap.width
         imageHeight = bitmap.height
         scope.launch {
-            val source = if (bitmap.config == Bitmap.Config.HARDWARE) {
-                bitmap.copy(Bitmap.Config.ARGB_8888, false)
-            } else {
+            val source = if (bitmap.config == Bitmap.Config.ARGB_8888) {
                 bitmap
+            } else {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
             } ?: run {
-                Log.e(TAG, "hardware bitmap copy failed")
+                Log.e(TAG, "ARGB_8888 copy failed")
                 return@launch
             }
-            val encoded = try {
+            val width = source.width
+            val height = source.height
+            val rgba = try {
                 withContext(Dispatchers.IO) {
-                    ByteArrayOutputStream().use { out ->
-                        if (source.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                            out.toByteArray()
-                        } else {
-                            null
-                        }
+                    ByteBuffer.allocateDirect(source.byteCount).also {
+                        source.copyPixelsToBuffer(it)
+                        it.rewind()
                     }
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "PNG encode failed", t)
+                Log.e(TAG, "pixel copy failed", t)
                 null
             } finally {
                 if (source !== bitmap) source.recycle()
             }
-            val bytes = encoded ?: run {
-                Log.e(TAG, "PNG compression returned no bytes")
-                return@launch
-            }
+            val buffer = rgba ?: return@launch
             withContext(Dispatchers.Main) {
                 if (!closed) {
                     try {
-                        RuneOverlayBridge.setImage(bytes)
+                        RuneOverlayBridge.setImageRgba(width, height, buffer)
                         view.postOnAnimation {
                             view.postOnAnimation {
                                 if (!closed) {

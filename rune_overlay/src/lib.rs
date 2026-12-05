@@ -1247,23 +1247,44 @@ fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Pixels)> {
     Some((w, h, pixels))
 }
 
-/// `RuneOverlayBridge.nativeSetImage(png)`.
+/// `RuneOverlayBridge.nativeSetImageRgba(width, height, rgba)` — the screenshot
+/// as tightly packed RGBA rows. The host fills a direct `ByteBuffer` with
+/// `Bitmap.copyPixelsToBuffer`, so this skips the PNG encode/decode round trip
+/// that dominated the activation path (138 ms encode on the emulator).
 #[unsafe(no_mangle)]
-pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetImage(
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetImageRgba(
     env: *mut JNIEnv,
     _this: jobject,
-    png: jbyteArray,
+    width: jint,
+    height: jint,
+    rgba: jobject,
 ) {
-    let Some(bytes) = (unsafe { jbytearray_to_vec(env, png) }) else {
-        return;
-    };
-    if bytes.is_empty() {
+    if env.is_null() || rgba.is_null() || width <= 0 || height <= 0 {
         return;
     }
-    let Some((w, h, pixels)) = decode_png(&bytes) else {
-        eprintln!("rune_overlay: screenshot decode failed");
+    let address_fn = unsafe { (**env).GetDirectBufferAddress };
+    let capacity_fn = unsafe { (**env).GetDirectBufferCapacity };
+    let (Some(address_fn), Some(capacity_fn)) = (address_fn, capacity_fn) else {
         return;
     };
+    let address = unsafe { address_fn(env, rgba) };
+    if address.is_null() {
+        return;
+    }
+    let (w, h) = (width as u32, height as u32);
+    let Some(need) = (w as usize)
+        .checked_mul(h as usize)
+        .and_then(|n| n.checked_mul(4))
+    else {
+        return;
+    };
+    let capacity = unsafe { capacity_fn(env, rgba) };
+    if capacity < 0 || (capacity as usize) < need {
+        return;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(address as *const u8, need) }.to_vec();
+    let pixels = Pixels::new();
+    pixels.set(w, h, bytes);
     {
         let mut slot = IMAGE.lock().unwrap_or_else(|e| e.into_inner());
         *slot = Some((w, h, pixels.clone()));

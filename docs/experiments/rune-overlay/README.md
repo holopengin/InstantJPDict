@@ -98,3 +98,15 @@ black for the frame before the first scene, so the `RuneView` is added
 `INVISIBLE`/`alpha = 0` and revealed two animation frames after the screenshot
 upload. The host calls `nativeReset()` before creating the new `RuneView` so the
 process-wide screenshot/state statics cannot flash the previous session.
+
+## Activation latency
+
+The press path no longer encodes or decodes a PNG. `Bitmap.copyPixelsToBuffer`
+fills a direct `ByteBuffer` with RGBA and `nativeSetImageRgba` hands it to
+`Pixels::set`; on the emulator this cut the image step from 181 ms (138 ms PNG
+encode + 14 ms upload/decode + reveal) to 35–70 ms. The Rune host is also built
+while `takeScreenshot` is in flight, so its ~10–30 ms overlaps the capture, and
+the cdylib is dlopened on a service connect rather than on the first press. A
+live activation has no post delay; only the fresh bind keeps its 300 ms
+window-server wait. Emulator numbers for a fresh bind: ~410 ms total, of which
+300 ms is that wait; the live path is ~110–150 ms.
