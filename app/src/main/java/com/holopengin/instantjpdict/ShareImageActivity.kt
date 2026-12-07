@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.exifinterface.media.ExifInterface
+import androidx.lifecycle.Lifecycle
 import dev.rune.RuneView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -67,6 +69,11 @@ class ShareImageActivity : AppCompatActivity() {
     private var imagePass: Job? = null
     private var loadJob: Job? = null
     private var composeJob: Job? = null
+    private val engineMutex = Mutex()
+    private val passJobs = java.util.Collections.synchronizedSet(mutableSetOf<Job>())
+    private var closingEngine = false
+    private var engineClosed = false
+    private val recycleRetry = java.util.concurrent.atomic.AtomicBoolean(false)
     private var rebuilding = false
     private var rebuildPending = false
     private val rebuildHandler = Handler(Looper.getMainLooper())
@@ -158,8 +165,17 @@ class ShareImageActivity : AppCompatActivity() {
                 )
             }
             engineConstruction?.join()
-            val base = withContext(Dispatchers.IO) {
-                decodeOriented(uri, surfaceWidth, surfaceHeight)
+            // A provider can revoke the read grant or fail to open; that must
+            // not take the process down with it.
+            val base = try {
+                withContext(Dispatchers.IO) {
+                    decodeOriented(uri, surfaceWidth, surfaceHeight)
+                }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                Log.e(TAG, "image decode failed", t)
+                null
             }
             if (isFinishing || isDestroyed) {
                 base?.recycle()
@@ -171,8 +187,15 @@ class ShareImageActivity : AppCompatActivity() {
                 return@launch
             }
             baseImage = base
-            val composed = withContext(Dispatchers.IO) {
-                composeForScreen(base, surfaceWidth, surfaceHeight, turns)
+            val composed = try {
+                withContext(Dispatchers.IO) {
+                    composeForScreen(base, surfaceWidth, surfaceHeight, turns)
+                }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                Log.e(TAG, "image compose failed", t)
+                null
             }
             if (isFinishing || isDestroyed) {
                 composed?.recycle()
@@ -204,7 +227,16 @@ class ShareImageActivity : AppCompatActivity() {
         RuneOverlayBridge.reset()
         runeEpoch = RuneSurfaceEpoch.begin("share")
         RuneAppBridge.setHost(runeEpoch, RuneAppBridge.MODE_OVERLAY)
-        val view = RuneView(this, "rune_overlay")
+        val view = try {
+            RuneView(this, "rune_overlay")
+        } catch (t: Throwable) {
+            // The slot was claimed but no host exists after a constructor
+            // failure; release it or every app screen refuses to rebuild.
+            RuneSurfaceEpoch.viewReleased(runeEpoch)
+            runeEpoch = 0L
+            Log.e(TAG, "share RuneView construction failed", t)
+            return
+        }
         runeView = view
         root.addView(
             view,
@@ -216,6 +248,7 @@ class ShareImageActivity : AppCompatActivity() {
             controller = controller,
             scope = overlayScope,
             view = view,
+            passMutex = engineMutex,
             epoch = runeEpoch,
             onClose = { finish() },
         )
@@ -224,6 +257,7 @@ class ShareImageActivity : AppCompatActivity() {
         imageUpload = session.setImage(bitmap)
         imagePass = session.runOcr(bitmap, engine)
         currentPass = imagePass
+        trackPass(imagePass)
     }
 
     private fun rotate(clockwise: Boolean) {
@@ -251,6 +285,9 @@ class ShareImageActivity : AppCompatActivity() {
      * pass from still reading it then.
      */
     private fun replaceImage(composed: Bitmap) {
+        // A pending rebuild waiter belongs to the old image/pass; it must not
+        // install the bitmap this method is about to retire.
+        rebuildPending = false
         val previous = image
         val previousUpload = imageUpload
         val previousPass = imagePass
@@ -259,6 +296,7 @@ class ShareImageActivity : AppCompatActivity() {
         val pass = model?.runOcr(composed, engine)
         imagePass = pass
         currentPass = pass
+        trackPass(pass)
         if (previous == null || previous === composed || previous === baseImage) return
         // Retire the old composite only after every job that could still read
         // it has finished; the new pass waits on the engine mutex behind the old.
@@ -279,9 +317,41 @@ class ShareImageActivity : AppCompatActivity() {
         }
     }
 
+    private fun trackPass(job: Job?) {
+        if (job == null) return
+        passJobs.add(job)
+        job.invokeOnCompletion {
+            passJobs.remove(job)
+            if (closingEngine) maybeCloseEngine()
+        }
+    }
+
+    private fun maybeCloseEngine() {
+        if (!closingEngine || engineClosed) return
+        val construction = engineConstruction
+        if (construction != null && !construction.isCompleted) return
+        if (passJobs.isNotEmpty()) return
+        engineClosed = true
+        if (::engine.isInitialized) engine.close()
+        recycleBitmapsIfIdle()
+    }
+
     private fun recycleBitmapsIfIdle() {
-        val jobs = listOfNotNull(imageUpload, imagePass, loadJob, composeJob, rotateJob)
-        if (jobs.any { !it.isCompleted }) return
+        val pending = listOfNotNull(imageUpload, imagePass, loadJob, composeJob, rotateJob)
+            .filter { !it.isCompleted }
+        if (pending.isNotEmpty()) {
+            // A copy/compose already running cannot be cancelled; retry when
+            // the last reader finishes instead of leaving the bitmap to the GC.
+            if (recycleRetry.compareAndSet(false, true)) {
+                pending.forEach { job ->
+                    job.invokeOnCompletion {
+                        recycleRetry.set(false)
+                        recycleBitmapsIfIdle()
+                    }
+                }
+            }
+            return
+        }
         baseImage?.recycle()
         image?.recycle()
         baseImage = null
@@ -299,6 +369,7 @@ class ShareImageActivity : AppCompatActivity() {
 
     override fun onPause() {
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        rebuildPending = false
         model?.pause()
         super.onPause()
     }
@@ -306,6 +377,7 @@ class ShareImageActivity : AppCompatActivity() {
     override fun onStop() {
         val view = runeView
         if (view != null && runeEpoch != 0L && RuneSurfaceEpoch.liveHost() != runeEpoch) {
+            view.cancelFrame()
             view.holder.removeCallback(view)
         }
         super.onStop()
@@ -333,8 +405,16 @@ class ShareImageActivity : AppCompatActivity() {
             pass.invokeOnCompletion {
                 rebuildHandler.post {
                     rebuildPending = false
+                    // The image may have been replaced (rotate/reconfigure)
+                    // while this waiter was pending; its pass and bitmap must
+                    // still be the current ones, and no install may run in the
+                    // background.
                     if (!isFinishing && !isDestroyed &&
-                        RuneSurfaceEpoch.liveHost() == 0L
+                        RuneSurfaceEpoch.liveHost() == 0L &&
+                        currentPass === pass &&
+                        image === bitmap &&
+                        hasWindowFocus() &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                     ) {
                         installRebuiltRune(bitmap)
                     }
@@ -347,6 +427,7 @@ class ShareImageActivity : AppCompatActivity() {
 
     private fun installRebuiltRune(bitmap: Bitmap) {
         if (isFinishing || isDestroyed || rebuilding || RuneSurfaceEpoch.liveHost() != 0L) return
+        if (!hasWindowFocus() || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         rebuilding = true
         model?.abandon()
         model = null
@@ -393,6 +474,7 @@ class ShareImageActivity : AppCompatActivity() {
                     view.onPause()
                     container?.removeView(view)
                     view.onDestroy()
+                    view.holder.removeCallback(view)
                     RuneOverlayBridge.reset()
                 } else {
                     // Another RuneView already replaced this host; a native
@@ -409,24 +491,12 @@ class ShareImageActivity : AppCompatActivity() {
         if (wasLive) RuneSurfaceEpoch.viewReleased(runeEpoch)
         runeEpoch = 0L
         overlayScope.cancel()
-        val pass = currentPass
+        closingEngine = true
         val construction = engineConstruction
         if (construction != null && !construction.isCompleted) {
-            construction.invokeOnCompletion {
-                if (::engine.isInitialized) {
-                    closeEngineBehindPass(pass) {
-                        engine.close()
-                        recycleBitmapsIfIdle()
-                    }
-                }
-            }
-        } else if (::engine.isInitialized) {
-            closeEngineBehindPass(pass) {
-                engine.close()
-                recycleBitmapsIfIdle()
-            }
+            construction.invokeOnCompletion { maybeCloseEngine() }
         } else {
-            recycleBitmapsIfIdle()
+            maybeCloseEngine()
         }
         super.onDestroy()
     }

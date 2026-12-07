@@ -160,8 +160,9 @@ class MainActivity : AppCompatActivity() {
         if (::host.isInitialized && RuneSurfaceEpoch.liveHost() != viewEpoch &&
             ::runeView.isInitialized
         ) {
-            // A foreign host already replaced this view; stop its surface
-            // callbacks before the window is torn down.
+            // A foreign host already replaced this view; cancel the pending
+            // frame and stop its surface callbacks before the window goes.
+            runeView.cancelFrame()
             runeView.holder.removeCallback(runeView)
         }
         super.onStop()
@@ -179,6 +180,7 @@ class MainActivity : AppCompatActivity() {
         if (::host.isInitialized) {
             if (wasLive) {
                 host.close()
+                if (::runeView.isInitialized) runeView.holder.removeCallback(runeView)
             } else {
                 // The framework may destroy this dead SurfaceView later; stop
                 // its surface callbacks from reaching the live host.

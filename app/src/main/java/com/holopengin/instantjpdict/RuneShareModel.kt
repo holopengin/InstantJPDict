@@ -32,13 +32,12 @@ internal class RuneShareModel(
     private val controller: OcrOverlayStateController,
     private val scope: CoroutineScope,
     private val view: RuneView,
+    private val passMutex: Mutex,
     val epoch: Long,
     private val onClose: () -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
-    /** Serialises OCR passes: the engine is one native instance. */
-    private val passMutex = Mutex()
     private var closed = false
     private var polling = false
     private var generation = 0L
@@ -98,7 +97,7 @@ internal class RuneShareModel(
     }
 
     fun setImage(bitmap: Bitmap): Job {
-        if (closed) return Job().apply { complete() }
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return Job().apply { complete() }
         imageWidth = bitmap.width
         imageHeight = bitmap.height
         return scope.launch {
@@ -132,7 +131,7 @@ internal class RuneShareModel(
                         RuneOverlayBridge.setImageRgba(epoch, width, height, buffer)
                         view.postOnAnimation {
                             view.postOnAnimation {
-                                if (!closed) {
+                                if (!closed && RuneSurfaceEpoch.liveHost() == epoch) {
                                     view.alpha = 1f
                                     view.visibility = View.VISIBLE
                                 }

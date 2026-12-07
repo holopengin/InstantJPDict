@@ -195,7 +195,7 @@ class RuneOverlayHost(
             }
             Log.d(TAG, "screenshot copied in ${SystemClock.elapsedRealtime() - encodeStart} ms")
             withContext(Dispatchers.Main) {
-                if (!closed) {
+                if (!closed && RuneSurfaceEpoch.liveHost() == epoch) {
                     try {
                         val uploadStart = SystemClock.elapsedRealtime()
                         RuneOverlayBridge.setImageRgba(epoch, width, height, rgba)
@@ -231,7 +231,7 @@ class RuneOverlayHost(
             // view's thread. Choreographer is thread-local, so this cannot be done
             // directly from IO.
             view.post {
-                if (!closed) view.scheduleFrame()
+                if (!closed && RuneSurfaceEpoch.liveHost() == epoch) view.scheduleFrame()
             }
         } catch (t: Throwable) {
             Log.e(TAG, "preview upload failed", t)
@@ -280,6 +280,11 @@ class RuneOverlayHost(
         }
         if (wasLive) {
             destroyView()
+            try {
+                view.holder.removeCallback(view)
+            } catch (t: Throwable) {
+                Log.w(TAG, "Surface callback removal failed", t)
+            }
             // Drop the full screenshot and parsed state with the host (H7).
             RuneOverlayBridge.reset()
             // Wake the app screen behind: the slot is free now.

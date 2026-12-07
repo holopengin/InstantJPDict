@@ -1292,6 +1292,13 @@ pub fn start() {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clear();
+    if APP_MODE.load(Ordering::SeqCst) == 0 {
+        // Overlay-mode statics are shared with the share host; a new session
+        // must not paint or retain the previous screenshot/state (F3/H7).
+        IMAGE.lock().unwrap_or_else(|e| e.into_inner()).take();
+        PREVIEW.lock().unwrap_or_else(|e| e.into_inner()).take();
+        PENDING.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
     if APP_MODE.load(Ordering::SeqCst) == 1 {
         app_ui::start();
         return;
