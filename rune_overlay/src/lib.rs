@@ -1287,6 +1287,11 @@ fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut rune::Tx) -> bool {
 
 pub fn start() {
     LIVE_HOST.store(PENDING_HOST.load(Ordering::SeqCst), Ordering::SeqCst);
+    // A previous host's queued actions belong to that screen, not this one.
+    ACTIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
     if APP_MODE.load(Ordering::SeqCst) == 1 {
         app_ui::start();
         return;

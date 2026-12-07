@@ -757,6 +757,11 @@ pub fn start() {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .take();
+    // Actions queued by the previous host must not execute on this screen.
+    APP_ACTIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
     let spec = AppSpec {
         poll: Some(poll),
         on_key: Some(on_key),

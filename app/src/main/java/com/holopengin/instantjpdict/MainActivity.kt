@@ -156,9 +156,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStop() {
+        if (::host.isInitialized && RuneSurfaceEpoch.liveHost() != viewEpoch &&
+            ::runeView.isInitialized
+        ) {
+            // A foreign host already replaced this view; stop its surface
+            // callbacks before the window is torn down.
+            runeView.holder.removeCallback(runeView)
+        }
+        super.onStop()
+    }
+
     override fun onPause() {
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
-        if (::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch) host.onPause()
+        if (::host.isInitialized) host.onPause()
         super.onPause()
     }
 
@@ -166,7 +177,14 @@ class MainActivity : AppCompatActivity() {
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
         val wasLive = ::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch
         if (::host.isInitialized) {
-            if (wasLive) host.close() else host.abandon()
+            if (wasLive) {
+                host.close()
+            } else {
+                // The framework may destroy this dead SurfaceView later; stop
+                // its surface callbacks from reaching the live host.
+                if (::runeView.isInitialized) runeView.holder.removeCallback(runeView)
+                host.abandon()
+            }
         }
         // A normally finishing screen frees the slot for the screen behind it;
         // a screen destroyed by a recreate/foreign host must not.

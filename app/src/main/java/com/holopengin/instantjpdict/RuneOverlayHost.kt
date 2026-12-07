@@ -162,7 +162,7 @@ class RuneOverlayHost(
     }
 
     fun setImage(bitmap: Bitmap) {
-        if (closed) return
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
         val queuedAt = SystemClock.elapsedRealtime()
         ioScope.launch {
             val encodeStart = SystemClock.elapsedRealtime()
@@ -207,7 +207,7 @@ class RuneOverlayHost(
                         // being the surface's empty (black) one.
                         view.postOnAnimation {
                             view.postOnAnimation {
-                                if (!closed) {
+                                if (!closed && RuneSurfaceEpoch.liveHost() == epoch) {
                                     view.alpha = 1f
                                     view.visibility = View.VISIBLE
                                     Log.d(TAG, "screenshot revealed ${SystemClock.elapsedRealtime() - queuedAt} ms after setImage")
@@ -224,7 +224,7 @@ class RuneOverlayHost(
     }
 
     fun setPreview(line: Int, char: Int, png: ByteArray) {
-        if (closed) return
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
         try {
             RuneOverlayBridge.setPreview(epoch, line, char, png)
             // The preview arrives from an IO coroutine; schedule the frame on the
@@ -245,7 +245,7 @@ class RuneOverlayHost(
     }
 
     internal fun setState(state: RuneUiState) {
-        if (closed) return
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
         try {
             RuneOverlayBridge.setState(epoch, gson.toJson(state))
             // Rune commits the update on its own thread; asking for a vsync here
@@ -266,7 +266,13 @@ class RuneOverlayHost(
         if (shown) {
             shown = false
             try {
-                if (wasLive) view.onPause()
+                if (wasLive) {
+                    view.onPause()
+                } else {
+                    // The view's host is gone; detaching it must not call
+                    // nativeSurfaceDestroyed on the live replacement host.
+                    view.holder.removeCallback(view)
+                }
                 windowManager.removeViewImmediate(view)
             } catch (t: Throwable) {
                 Log.e(TAG, "Rune overlay removal failed", t)

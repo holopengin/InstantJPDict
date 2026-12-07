@@ -27,6 +27,10 @@ internal class RuneAppHost(
     private val poll = object : Runnable {
         override fun run() {
             if (closed) return
+            if (RuneSurfaceEpoch.liveHost() != epoch) {
+                polling = false
+                return
+            }
             while (true) {
                 val action = RuneAppBridge.takeAction(epoch) ?: break
                 try {
@@ -60,7 +64,9 @@ internal class RuneAppHost(
 
     fun onPause() {
         if (closed) return
-        view.onPause()
+        // Stop the poll even when another host already took the slot; the view
+        // pause itself is only safe while this host is live.
+        if (RuneSurfaceEpoch.liveHost() == epoch) view.onPause()
         stopPolling()
     }
 

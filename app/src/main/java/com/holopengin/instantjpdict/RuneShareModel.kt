@@ -83,23 +83,25 @@ internal class RuneShareModel(
         if (closed) return
         polling = false
         handler.removeCallbacks(poll)
-        view.onPause()
+        // A dead view's onPause would dispatch into the host that replaced it.
+        if (RuneSurfaceEpoch.liveHost() == epoch) view.onPause()
     }
 
     fun resume() {
         if (closed) return
-        view.onResume()
-        if (!polling && RuneSurfaceEpoch.liveHost() == epoch) {
+        val live = RuneSurfaceEpoch.liveHost() == epoch
+        if (live) view.onResume()
+        if (live && !polling) {
             polling = true
             handler.postDelayed(poll, POLL_MS)
         }
     }
 
-    fun setImage(bitmap: Bitmap) {
-        if (closed) return
+    fun setImage(bitmap: Bitmap): Job {
+        if (closed) return Job().apply { complete() }
         imageWidth = bitmap.width
         imageHeight = bitmap.height
-        scope.launch {
+        return scope.launch {
             val source = if (bitmap.config == Bitmap.Config.ARGB_8888) {
                 bitmap
             } else {
