@@ -71,11 +71,14 @@ class ShareImageActivity : AppCompatActivity() {
     private var composeJob: Job? = null
     private val engineMutex = Mutex()
     private val passJobs = java.util.Collections.synchronizedSet(mutableSetOf<Job>())
-    private var closingEngine = false
-    private var engineClosed = false
+    @Volatile private var closingEngine = false
+    private val engineClosed = java.util.concurrent.atomic.AtomicBoolean(false)
     private val recycleRetry = java.util.concurrent.atomic.AtomicBoolean(false)
     private var rebuilding = false
     private var rebuildPending = false
+    /** Bumped whenever the pending waiter is retired; a stale waiter must not
+     * clear a newer one's [rebuildPending]. */
+    private var rebuildGeneration = 0
     private val rebuildHandler = Handler(Looper.getMainLooper())
     private val runeSurfaceListener: () -> Unit = {
         rebuildHandler.post { maybeRebuildRune() }
@@ -287,7 +290,7 @@ class ShareImageActivity : AppCompatActivity() {
     private fun replaceImage(composed: Bitmap) {
         // A pending rebuild waiter belongs to the old image/pass; it must not
         // install the bitmap this method is about to retire.
-        rebuildPending = false
+        invalidateRebuildWaiter()
         val previous = image
         val previousUpload = imageUpload
         val previousPass = imagePass
@@ -297,6 +300,10 @@ class ShareImageActivity : AppCompatActivity() {
         imagePass = pass
         currentPass = pass
         trackPass(pass)
+        // A rotate can land while a waiter armed by a released slot is still
+        // pending. That waiter is now stale, so arm a new one on this pass or
+        // the share stays blank until the next resume/focus/release.
+        maybeRebuildRune()
         if (previous == null || previous === composed || previous === baseImage) return
         // Retire the old composite only after every job that could still read
         // it has finished; the new pass waits on the engine mutex behind the old.
@@ -317,6 +324,13 @@ class ShareImageActivity : AppCompatActivity() {
         }
     }
 
+    private fun invalidateRebuildWaiter() {
+        if (rebuildPending) {
+            rebuildPending = false
+            rebuildGeneration++
+        }
+    }
+
     private fun trackPass(job: Job?) {
         if (job == null) return
         passJobs.add(job)
@@ -327,11 +341,17 @@ class ShareImageActivity : AppCompatActivity() {
     }
 
     private fun maybeCloseEngine() {
-        if (!closingEngine || engineClosed) return
+        if (!closingEngine || engineClosed.get()) return
+        // Completion handlers can run on the construction/pass dispatcher; the
+        // engine and the bitmaps are main-thread owned.
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            rebuildHandler.post { maybeCloseEngine() }
+            return
+        }
         val construction = engineConstruction
         if (construction != null && !construction.isCompleted) return
         if (passJobs.isNotEmpty()) return
-        engineClosed = true
+        if (!engineClosed.compareAndSet(false, true)) return
         if (::engine.isInitialized) engine.close()
         recycleBitmapsIfIdle()
     }
@@ -369,7 +389,7 @@ class ShareImageActivity : AppCompatActivity() {
 
     override fun onPause() {
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
-        rebuildPending = false
+        invalidateRebuildWaiter()
         model?.pause()
         super.onPause()
     }
@@ -402,9 +422,10 @@ class ShareImageActivity : AppCompatActivity() {
             // rather than starting a second one on the same nets. One waiter
             // only: onResume, focus and the release listener all call here.
             rebuildPending = true
+            val generation = ++rebuildGeneration
             pass.invokeOnCompletion {
                 rebuildHandler.post {
-                    rebuildPending = false
+                    if (rebuildGeneration == generation) rebuildPending = false
                     // The image may have been replaced (rotate/reconfigure)
                     // while this waiter was pending; its pass and bitmap must
                     // still be the current ones, and no install may run in the
