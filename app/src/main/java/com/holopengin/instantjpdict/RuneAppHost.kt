@@ -14,11 +14,13 @@ import org.json.JSONObject
  */
 internal class RuneAppHost(
     private val view: RuneView,
+    val epoch: Long,
     private val onAction: (JSONObject) -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
     private var closed = false
+    private var polling = false
     private var stateSeq = 0
     private var modalShown = false
 
@@ -26,7 +28,7 @@ internal class RuneAppHost(
         override fun run() {
             if (closed) return
             while (true) {
-                val action = RuneAppBridge.takeAction() ?: break
+                val action = RuneAppBridge.takeAction(epoch) ?: break
                 try {
                     onAction(JSONObject(action))
                 } catch (t: Throwable) {
@@ -47,19 +49,39 @@ internal class RuneAppHost(
     fun start() {
         view.alpha = 1f
         view.visibility = View.VISIBLE
-        handler.postDelayed(poll, POLL_MS)
+        startPolling()
     }
 
     fun onResume() {
-        if (!closed) view.onResume()
+        if (closed) return
+        view.onResume()
+        startPolling()
     }
 
     fun onPause() {
-        if (!closed) view.onPause()
+        if (closed) return
+        view.onPause()
+        stopPolling()
+    }
+
+    private fun startPolling() {
+        if (closed || polling) return
+        // A stale host must not drain the queue; the Rust side also rejects the
+        // epoch, but do not even ask when another host owns the slot.
+        if (RuneSurfaceEpoch.liveHost() != epoch) return
+        polling = true
+        handler.postDelayed(poll, POLL_MS)
+    }
+
+    private fun stopPolling() {
+        polling = false
+        handler.removeCallbacks(poll)
     }
 
     fun setState(state: RuneAppUiState) {
         if (closed) return
+        // A background screen must not overwrite the foreground screen's UI.
+        if (RuneSurfaceEpoch.liveHost() != epoch) return
         val json = try {
             gson.toJson(state)
         } catch (t: Throwable) {
@@ -67,7 +89,7 @@ internal class RuneAppHost(
             return
         }
         try {
-            RuneAppBridge.setState(json)
+            RuneAppBridge.setState(epoch, json)
             // The app mode has no timers of its own; ask the host for a frame so
             // a modal state cannot sit behind an unscheduled frame.
             view.scheduleFrame()
@@ -85,9 +107,9 @@ internal class RuneAppHost(
         // repeat.
         if (state.modal != null && !modalShown) {
             view.postOnAnimation {
-                if (!closed && stateSeq == seq) {
+                if (!closed && stateSeq == seq && RuneSurfaceEpoch.liveHost() == epoch) {
                     try {
-                        RuneAppBridge.setState(json)
+                        RuneAppBridge.setState(epoch, json)
                     } catch (t: Throwable) {
                         Log.e(TAG, "Rune app state re-upload failed", t)
                     }
@@ -98,12 +120,13 @@ internal class RuneAppHost(
     }
 
     /** True if Rune consumed Back; false lets the Activity handle it. */
-    fun handleBack(): Boolean = !closed && view.handleBack()
+    fun handleBack(): Boolean =
+        !closed && RuneSurfaceEpoch.liveHost() == epoch && view.handleBack()
 
     fun close() {
         if (closed) return
         closed = true
-        handler.removeCallbacks(poll)
+        stopPolling()
         view.onPause()
         view.onDestroy()
     }
@@ -116,7 +139,7 @@ internal class RuneAppHost(
     fun abandon() {
         if (closed) return
         closed = true
-        handler.removeCallbacks(poll)
+        stopPolling()
     }
 
     private companion object {

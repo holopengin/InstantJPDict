@@ -3,7 +3,7 @@
 Branch: `experiment/rune-overlay`, based on `e9b389d` (`v1.0.0-rc16`). No RC is
 cut from this branch.
 
-Install identity (temporary): `com.holopengin.instantjpdict.rune`, version
+Install identity (experiment): `com.holopengin.instantjpdict.rune`, version
 `1.0.0-rc16-rune`, label **InstantJPDict Rune**. Debug is
 `com.holopengin.instantjpdict.rune.debug` / **InstantJPDict Rune Debug**. Both
 install beside the rc16 release; enable the accessibility service once for the
@@ -59,9 +59,9 @@ The tap lookup is cached by its 20-character window, so revisiting a character
 (or its neighbours) on the same page answers without another database pass. The
 cache is dropped at the start of a new overlay and after a bookmark toggle.
 
-Remaining old UI: none in the overlay or share-image hosts.
-`DictionaryResultView` is still the renderer for the separate manual-lookup
-screen, which is not an overlay host.
+Remaining old UI: none. The separate manual-lookup screen is a Rune app screen
+too; `DictionaryResultView` is no longer reached and is kept only as the
+behavioural reference for the card content.
 
 Known gaps / next:
 

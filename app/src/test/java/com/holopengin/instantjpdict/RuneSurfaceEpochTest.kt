@@ -29,6 +29,24 @@ class RuneSurfaceEpochTest {
     }
 
     @Test
+    fun aStaleReleaseNeitherClearsNorNotifies() {
+        val stale = RuneSurfaceEpoch.begin("share")
+        val live = RuneSurfaceEpoch.begin("overlay")
+        var released = 0
+        val listener = { released += 1 }
+        RuneSurfaceEpoch.addReleaseListener(listener)
+        try {
+            RuneSurfaceEpoch.viewReleased(stale)
+            assertEquals(live, RuneSurfaceEpoch.liveHost())
+            assertEquals("overlay", RuneSurfaceEpoch.liveKind())
+            assertEquals(0, released)
+        } finally {
+            RuneSurfaceEpoch.removeReleaseListener(listener)
+            RuneSurfaceEpoch.viewReleased(live)
+        }
+    }
+
+    @Test
     fun aReleaseNotifiesWhenTheSlotBecomesFree() {
         var released = 0
         val listener = { released += 1 }

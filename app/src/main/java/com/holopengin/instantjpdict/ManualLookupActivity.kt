@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.widget.FrameLayout
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -49,9 +50,13 @@ class ManualLookupActivity : AppCompatActivity() {
     private lateinit var model: RuneManualModel
     private var viewEpoch = 0L
     private var rebuilding = false
+    private var deferred = false
+    private var pendingRestoredQuery: String? = null
     private val rebuildHandler = Handler(Looper.getMainLooper())
     private val runeSurfaceListener: () -> Unit = {
-        rebuildHandler.post { maybeRebuildRune() }
+        rebuildHandler.post {
+            if (::host.isInitialized) maybeRebuildRune() else maybeInstallDeferredRune()
+        }
     }
 
     /** Exposed for [ManualLookupProcessTextTest]; the Rune tree has no result view. */
@@ -69,12 +74,22 @@ class ManualLookupActivity : AppCompatActivity() {
             Log.d(TAG, "process-text lookup, readOnly=${isProcessTextReadOnly()}")
         }
 
+        pendingRestoredQuery = savedInstanceState?.getString(STATE_QUERY)
+        if (RuneSurfaceEpoch.canCreateAppSurface()) {
+            installRuneSurface()
+        } else {
+            deferred = true
+            showPlaceholder()
+        }
+    }
+
+    private fun installRuneSurface() {
         // The shared cdylib selects its AppSpec in nativeInit, which RuneView
         // calls in its constructor. Set the mode BEFORE creating the view.
-        RuneAppBridge.setAppMode()
         viewEpoch = RuneSurfaceEpoch.begin()
+        RuneAppBridge.setHost(viewEpoch, RuneAppBridge.MODE_APP)
         runeView = RuneView(this, RuneAppBridge.LIBRARY)
-        host = RuneAppHost(runeView) { action -> model.handle(action) }
+        host = RuneAppHost(runeView, viewEpoch) { action -> model.handle(action) }
         model = RuneManualModel(
             activity = this,
             host = host,
@@ -96,12 +111,30 @@ class ManualLookupActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) model.start()
             }
         }
-        val restored = savedInstanceState?.getString(STATE_QUERY)
+        val restored = pendingRestoredQuery
         if (!restored.isNullOrBlank()) {
             model.prefill(restored)
         } else {
             applyIncomingText()
         }
+        deferred = false
+    }
+
+    private fun showPlaceholder() {
+        setContentView(
+            FrameLayout(this).apply {
+                setBackgroundColor(getColor(android.R.color.background_light))
+            }
+        )
+    }
+
+    private fun maybeInstallDeferredRune() {
+        if (!deferred || ::host.isInitialized || isFinishing || isDestroyed) return
+        if (RuneSurfaceEpoch.liveHost() != 0L) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!hasWindowFocus()) return
+        Log.d(TAG, "Rune slot free; installing the deferred manual surface")
+        installRuneSurface()
     }
 
     override fun onResume() {
@@ -109,7 +142,10 @@ class ManualLookupActivity : AppCompatActivity() {
         rebuilding = false
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
         RuneSurfaceEpoch.addReleaseListener(runeSurfaceListener)
-        if (!::host.isInitialized) return
+        if (!::host.isInitialized) {
+            maybeInstallDeferredRune()
+            return
+        }
         val live = RuneSurfaceEpoch.liveHost()
         if (live != viewEpoch) {
             // 0: the foreign host is gone, recreate; anything else: it is still
@@ -123,7 +159,9 @@ class ManualLookupActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) maybeRebuildRune()
+        if (hasFocus) {
+            if (::host.isInitialized) maybeRebuildRune() else maybeInstallDeferredRune()
+        }
     }
 
     override fun onPause() {
@@ -171,7 +209,11 @@ class ManualLookupActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (::model.isInitialized) outState.putString(STATE_QUERY, model.currentQuery)
+        if (::model.isInitialized) {
+            outState.putString(STATE_QUERY, model.currentQuery)
+        } else {
+            pendingRestoredQuery?.let { outState.putString(STATE_QUERY, it) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

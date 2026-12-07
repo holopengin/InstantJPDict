@@ -587,7 +587,7 @@ class OcrAccessibilityService : AccessibilityService() {
         // not when the app's own Rune screen is in front: that host would be
         // destroyed before the overlay window exists, and a failed capture
         // would leave the app blank with no focus change to trigger a rebuild.
-        if (foreground != packageName) prepareRuneHost()
+        if (foreground != null && foreground != packageName) prepareRuneHost()
     }
 
     private fun triggerCapture(
@@ -629,6 +629,7 @@ class OcrAccessibilityService : AccessibilityService() {
     private fun showScreenshotOverlay(image: Bitmap) {
         if (isDestroyed || overlayActive) {
             discardPreparedRuneHost()
+            image.recycle()
             return
         }
         // A8/#86 used to wait for the OCR engine here. That made the first
@@ -641,12 +642,14 @@ class OcrAccessibilityService : AccessibilityService() {
     private fun showScreenshotOverlayNow(image: Bitmap) {
         if (isDestroyed || overlayActive) {
             discardPreparedRuneHost()
+            image.recycle()
             return
         }
         controller.resetState()
         Log.d(TAG, "showScreenshotOverlay detThresh=${OcrEngine.getDetThresh(this)} longSide=${OcrEngine.getDetLongSide(this)}")
         if (!showRuneOverlayNow(image)) {
             Log.e(TAG, "Rune overlay could not start; no Android overlay fallback remains")
+            image.recycle()
             closeOverlay("rune start failed")
         }
     }
@@ -661,8 +664,8 @@ class OcrAccessibilityService : AccessibilityService() {
      * the Rune cdylib over JNI. Rune never opens the database or the OCR engine;
      * the bridge is the boundary under test.
      *
-     * Returns false only when the Rune window could not be added, so the caller
-     * can fall back to [OcrOverlayView].
+     * Returns false only when the Rune window could not be added; there is no
+     * Android overlay fallback any more.
      */
     /**
      * Build a Rune host while the screenshot is still in flight. The cdylib keeps

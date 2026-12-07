@@ -5,8 +5,12 @@ package com.holopengin.instantjpdict
  *
  * Rune registers `dev.rune.RuneView`'s native methods per loaded library and its
  * Android host keeps a single live view, so the app port shares the overlay's
- * library rather than shipping a second cdylib. [setMode] must be called before
- * the [dev.rune.RuneView] is constructed: `nativeInit` picks the AppSpec then.
+ * library rather than shipping a second cdylib. [setHost] must be called
+ * immediately before the [dev.rune.RuneView] is constructed: `nativeInit` picks
+ * the AppSpec and records the epoch then.
+ *
+ * The epoch scopes the process-wide Rust queues and handles: a paused or stale
+ * host can neither drain the foreground host's actions nor write its state.
  */
 internal object RuneAppBridge {
     const val LIBRARY = "rune_overlay"
@@ -17,18 +21,13 @@ internal object RuneAppBridge {
         System.loadLibrary(LIBRARY)
     }
 
-    fun setMode(mode: Int) = nativeSetMode(mode)
+    fun setHost(epoch: Long, mode: Int) = nativeSetHost(epoch, mode)
 
-    fun setAppMode() = setMode(MODE_APP)
+    fun setState(epoch: Long, json: String) = nativeSetState(epoch, json)
 
-    /** The accessibility/share hosts use the same library and must select their mode. */
-    fun setOverlayMode() = setMode(MODE_OVERLAY)
+    fun takeAction(epoch: Long): String? = nativeTakeAction(epoch)
 
-    fun setState(json: String) = nativeSetState(json)
-
-    fun takeAction(): String? = nativeTakeAction()
-
-    private external fun nativeSetMode(mode: Int)
-    private external fun nativeSetState(json: String)
-    private external fun nativeTakeAction(): String?
+    private external fun nativeSetHost(epoch: Long, mode: Int)
+    private external fun nativeSetState(epoch: Long, json: String)
+    private external fun nativeTakeAction(epoch: Long): String?
 }

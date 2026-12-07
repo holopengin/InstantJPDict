@@ -11,9 +11,10 @@
 
 use std::collections::VecDeque;
 use std::ptr;
+use std::sync::atomic::Ordering;
 use std::sync::Mutex;
 
-use jni_sys::{jint, jstring, jobject, JNIEnv};
+use jni_sys::{jint, jlong, jstring, jobject, JNIEnv};
 use rune::tok::{self, type_};
 use rune::{
     col, el, row, text, text_input, App, AppHandle, AppSpec, Cx, Drag, El, Phase, ScrollSpec,
@@ -481,7 +482,9 @@ fn manual_view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let accent = tok::accent(0, s.ui.dark);
     let safe = cx.safe_area();
     let top = safe[0].max(0.0);
-    let bottom = safe[2].max(0.0);
+    // The manual field sits under the IME; unlike the home screen this layout
+    // must reserve the keyboard inset or the result cards hide behind it.
+    let bottom = safe[2].max(cx.keyboard_inset());
     let Some(manual) = s.ui.manual.as_ref() else {
         return col();
     };
@@ -748,6 +751,12 @@ fn on_key(_s: &mut AppState, ev: &rune::KeyEvent, _tx: &mut rune::Tx) -> bool {
 }
 
 pub fn start() {
+    // A new host must not paint the previous Activity's last state before the
+    // new model pushes its own (M4). The model pushes immediately after init.
+    APP_PENDING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take();
     let spec = AppSpec {
         poll: Some(poll),
         on_key: Some(on_key),
@@ -803,8 +812,12 @@ fn new_jstring(env: *mut JNIEnv, text: &str) -> jstring {
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_nativeSetState(
     env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
     json: jstring,
 ) {
+    if epoch.max(0) as u64 != crate::LIVE_HOST.load(Ordering::SeqCst) {
+        return;
+    }
     let Some(json) = jstring_to_string(env, json) else {
         return;
     };
@@ -822,13 +835,16 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_na
         let mut slot = APP_PENDING.lock().unwrap_or_else(|e| e.into_inner());
         *slot = Some(ui.clone());
     }
-    if let Ok(handle) = APP_HANDLE.lock() {
-        if let Some(handle) = handle.as_ref() {
-            handle.update(move |s, _tx| {
-                s.ui = ui;
-                s.sync_manual();
-            });
-        }
+    let handle = APP_HANDLE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .cloned();
+    if let Some(handle) = handle {
+        handle.update(move |s, _tx| {
+            s.ui = ui;
+            s.sync_manual();
+        });
     }
 }
 
@@ -837,7 +853,11 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_na
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_nativeTakeAction(
     env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
 ) -> jstring {
+    if epoch.max(0) as u64 != crate::LIVE_HOST.load(Ordering::SeqCst) {
+        return ptr::null_mut();
+    }
     let action = APP_ACTIONS
         .lock()
         .unwrap_or_else(|e| e.into_inner())

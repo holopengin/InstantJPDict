@@ -2,6 +2,7 @@ package com.holopengin.instantjpdict
 
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * A process-wide sequence for the one live Rune host.
@@ -22,17 +23,28 @@ import java.util.concurrent.atomic.AtomicLong
 internal object RuneSurfaceEpoch {
     private val epoch = AtomicLong(0)
     private val live = AtomicLong(0)
+    private val kind = AtomicReference("")
     private val released = CopyOnWriteArrayList<() -> Unit>()
 
     /** Advance and return the epoch for a `RuneView` that is about to be built. */
-    fun begin(): Long {
+    fun begin(owner: String = "app"): Long {
         val value = epoch.incrementAndGet()
         live.set(value)
+        kind.set(owner)
         return value
     }
 
     /** The epoch of the host that currently owns the process slot, or 0. */
     fun liveHost(): Long = live.get()
+
+    /** Who owns the slot: "overlay", "share", "app", or "". */
+    fun liveKind(): String = kind.get()
+
+    /** An app screen may take the slot from another app/share, not from the overlay. */
+    fun canCreateAppSurface(): Boolean {
+        val live = live.get()
+        return live == 0L || kind.get() != "overlay"
+    }
 
     /** A screen that is visible registers to hear when a foreign host is gone. */
     fun addReleaseListener(listener: () -> Unit) {
@@ -51,9 +63,10 @@ internal object RuneSurfaceEpoch {
     fun viewReleased(releasedEpoch: Long) {
         if (releasedEpoch == 0L) return
         if (live.compareAndSet(releasedEpoch, 0L)) {
-            released.forEach { it() }
-        } else if (live.get() == 0L) {
+            kind.set("")
             released.forEach { it() }
         }
+        // A stale release (a newer host already took the slot, or the slot is
+        // already free) must not wake screens again.
     }
 }

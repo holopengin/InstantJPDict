@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
+import android.widget.FrameLayout
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.util.Log
@@ -45,9 +46,12 @@ class MainActivity : AppCompatActivity() {
     /** The Rune host this activity's view was built in; see [RuneSurfaceEpoch]. */
     private var viewEpoch = 0L
     private var rebuilding = false
+    private var deferred = false
     private val rebuildHandler = Handler(Looper.getMainLooper())
     private val runeSurfaceListener: () -> Unit = {
-        rebuildHandler.post { maybeRebuildRune() }
+        rebuildHandler.post {
+            if (::host.isInitialized) maybeRebuildRune() else maybeInstallDeferredRune()
+        }
     }
 
     internal val importLauncher = registerForActivityResult(
@@ -63,12 +67,30 @@ class MainActivity : AppCompatActivity() {
         // RuneView's WindowInsets listener, so the decor must not consume them.
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        // The accessibility overlay is topmost. Creating a RuneView behind it
+        // would tear its host down under the still-attached window, so a launch
+        // or share intent that lands while it is up waits for its release.
+        if (RuneSurfaceEpoch.canCreateAppSurface()) {
+            installRuneSurface()
+        } else {
+            deferred = true
+            showPlaceholder()
+        }
+        ensureBundledPitchDictionary()
+
+        // Static shortcuts: cold launches arrive here with the shortcut action.
+        // The screen just built is a routing artefact, so remove it; warm
+        // re-entry keeps this activity as the screen the user came from.
+        if (openCameraFrom(intent) || openLookupFrom(intent)) finish()
+    }
+
+    private fun installRuneSurface() {
         // The shared cdylib selects its AppSpec in nativeInit, which RuneView
         // calls in its constructor. Set the mode BEFORE creating the view.
-        RuneAppBridge.setAppMode()
         viewEpoch = RuneSurfaceEpoch.begin()
+        RuneAppBridge.setHost(viewEpoch, RuneAppBridge.MODE_APP)
         runeView = RuneView(this, RuneAppBridge.LIBRARY)
-        host = RuneAppHost(runeView) { action -> model.handle(action) }
+        host = RuneAppHost(runeView, viewEpoch) { action -> model.handle(action) }
         model = RuneAppModel(this, host)
         setContentView(runeView)
         host.start()
@@ -80,12 +102,24 @@ class MainActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) model.refresh()
             }
         }
-        ensureBundledPitchDictionary()
+        deferred = false
+    }
 
-        // Static shortcuts: cold launches arrive here with the shortcut action.
-        // The screen just built is a routing artefact, so remove it; warm
-        // re-entry keeps this activity as the screen the user came from.
-        if (openCameraFrom(intent) || openLookupFrom(intent)) finish()
+    private fun showPlaceholder() {
+        setContentView(
+            FrameLayout(this).apply {
+                setBackgroundColor(getColor(android.R.color.background_light))
+            }
+        )
+    }
+
+    private fun maybeInstallDeferredRune() {
+        if (!deferred || ::host.isInitialized || isFinishing || isDestroyed) return
+        if (RuneSurfaceEpoch.liveHost() != 0L) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!hasWindowFocus()) return
+        Log.d("MainActivity", "Rune slot free; installing the deferred app surface")
+        installRuneSurface()
     }
 
     override fun onResume() {
@@ -93,7 +127,10 @@ class MainActivity : AppCompatActivity() {
         rebuilding = false
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
         RuneSurfaceEpoch.addReleaseListener(runeSurfaceListener)
-        if (!::host.isInitialized) return
+        if (!::host.isInitialized) {
+            maybeInstallDeferredRune()
+            return
+        }
         // A foreign Rune host (the overlay, the share view) may have shut this
         // one down while the activity was paused or behind it. Rebuild first;
         // calling onResume into the dead view would be a native use-after-free.
@@ -114,7 +151,9 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         // The accessibility overlay is a window, not an activity: closing it
         // does not call onResume, only returns focus.
-        if (hasFocus) maybeRebuildRune()
+        if (hasFocus) {
+            if (::host.isInitialized) maybeRebuildRune() else maybeInstallDeferredRune()
+        }
     }
 
     override fun onPause() {

@@ -34,14 +34,14 @@ object RuneOverlayBridge {
         System.loadLibrary("rune_overlay")
     }
 
-    fun setImageRgba(width: Int, height: Int, rgba: ByteBuffer) =
-        nativeSetImageRgba(width, height, rgba)
+    fun setImageRgba(epoch: Long, width: Int, height: Int, rgba: ByteBuffer) =
+        nativeSetImageRgba(epoch, width, height, rgba)
 
-    fun setState(json: String) {
-        nativeSetState(json)
+    fun setState(epoch: Long, json: String) {
+        nativeSetState(epoch, json)
     }
 
-    fun takeAction(): String? = nativeTakeAction()
+    fun takeAction(epoch: Long): String? = nativeTakeAction(epoch)
 
     /**
      * Drop the previous session's screenshot/state before a new overlay is created.
@@ -51,7 +51,8 @@ object RuneOverlayBridge {
     fun reset() = nativeReset()
 
     /** The crop of the character under correction, for the alternatives header. */
-    fun setPreview(line: Int, char: Int, png: ByteArray) = nativeSetPreview(line, char, png)
+    fun setPreview(epoch: Long, line: Int, char: Int, png: ByteArray) =
+        nativeSetPreview(epoch, line, char, png)
 
     /**
      * Load the cdylib before the first activation. The object's initializer is
@@ -61,11 +62,11 @@ object RuneOverlayBridge {
      */
     fun prewarm() = Unit
 
-    private external fun nativeSetImageRgba(width: Int, height: Int, rgba: ByteBuffer)
-    private external fun nativeSetState(json: String)
-    private external fun nativeTakeAction(): String?
+    private external fun nativeSetImageRgba(epoch: Long, width: Int, height: Int, rgba: ByteBuffer)
+    private external fun nativeSetState(epoch: Long, json: String)
+    private external fun nativeTakeAction(epoch: Long): String?
     private external fun nativeReset()
-    private external fun nativeSetPreview(line: Int, char: Int, png: ByteArray)
+    private external fun nativeSetPreview(epoch: Long, line: Int, char: Int, png: ByteArray)
 }
 
 class RuneOverlayHost(
@@ -80,17 +81,25 @@ class RuneOverlayHost(
 
     /** The host slot this view took; released with [RuneSurfaceEpoch.viewReleased]. */
     val epoch: Long
+    private val view: RuneView
 
     init {
-        // The shared cdylib picks its AppSpec in nativeInit, which RuneView
-        // calls in its constructor. Restore overlay mode before creating it.
-        RuneAppBridge.setOverlayMode()
         // This host replaces the process' one live Rune view; the app screens
         // compare this epoch when the overlay is gone.
-        epoch = RuneSurfaceEpoch.begin()
+        val e = RuneSurfaceEpoch.begin("overlay")
+        // The shared cdylib picks its AppSpec in nativeInit, which RuneView
+        // calls in its constructor. Select the host epoch/mode before it.
+        RuneAppBridge.setHost(e, RuneAppBridge.MODE_OVERLAY)
+        epoch = e
+        view = try {
+            RuneView(context, LIBRARY)
+        } catch (t: Throwable) {
+            // The slot was claimed but no host exists; release it or every app
+            // screen refuses to rebuild forever (H6).
+            RuneSurfaceEpoch.viewReleased(e)
+            throw t
+        }
     }
-
-    private val view = RuneView(context, LIBRARY)
     private var shown = false
     private var closed = false
     private var destroyed = false
@@ -104,9 +113,9 @@ class RuneOverlayHost(
 
     private val actionPoll = object : Runnable {
         override fun run() {
-            if (closed) return
+            if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
             while (true) {
-                val action = RuneOverlayBridge.takeAction() ?: break
+                val action = RuneOverlayBridge.takeAction(epoch) ?: break
                 try {
                     onAction(JSONObject(action))
                 } catch (t: Throwable) {
@@ -189,7 +198,7 @@ class RuneOverlayHost(
                 if (!closed) {
                     try {
                         val uploadStart = SystemClock.elapsedRealtime()
-                        RuneOverlayBridge.setImageRgba(width, height, rgba)
+                        RuneOverlayBridge.setImageRgba(epoch, width, height, rgba)
                         handler.removeCallbacks(imageTimeout)
                         view.scheduleFrame()
                         Log.d(TAG, "screenshot uploaded in ${SystemClock.elapsedRealtime() - uploadStart} ms")
@@ -217,7 +226,7 @@ class RuneOverlayHost(
     fun setPreview(line: Int, char: Int, png: ByteArray) {
         if (closed) return
         try {
-            RuneOverlayBridge.setPreview(line, char, png)
+            RuneOverlayBridge.setPreview(epoch, line, char, png)
             // The preview arrives from an IO coroutine; schedule the frame on the
             // view's thread. Choreographer is thread-local, so this cannot be done
             // directly from IO.
@@ -238,7 +247,7 @@ class RuneOverlayHost(
     internal fun setState(state: RuneUiState) {
         if (closed) return
         try {
-            RuneOverlayBridge.setState(gson.toJson(state))
+            RuneOverlayBridge.setState(epoch, gson.toJson(state))
             // Rune commits the update on its own thread; asking for a vsync here
             // as well keeps a state change from sitting behind a lost frame.
             view.scheduleFrame()
@@ -253,19 +262,27 @@ class RuneOverlayHost(
         handler.removeCallbacks(actionPoll)
         handler.removeCallbacks(imageTimeout)
         ioScope.cancel()
+        val wasLive = RuneSurfaceEpoch.liveHost() == epoch
         if (shown) {
             shown = false
             try {
-                view.onPause()
+                if (wasLive) view.onPause()
                 windowManager.removeViewImmediate(view)
             } catch (t: Throwable) {
                 Log.e(TAG, "Rune overlay removal failed", t)
             }
         }
-        destroyView()
-        // This host may have been the process' live one; wake the app screen
-        // behind it. A newer host (already shown over it) keeps the slot.
-        RuneSurfaceEpoch.viewReleased(epoch)
+        if (wasLive) {
+            destroyView()
+            // Drop the full screenshot and parsed state with the host (H7).
+            RuneOverlayBridge.reset()
+            // Wake the app screen behind: the slot is free now.
+            RuneSurfaceEpoch.viewReleased(epoch)
+        } else {
+            // Another host already shut this view down. Calling onDestroy (or
+            // reset) here would act on that new host (B3).
+            destroyed = true
+        }
     }
 
     /** Tear down a host that was prepared but never shown (or already closed). */

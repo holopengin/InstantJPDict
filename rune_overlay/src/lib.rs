@@ -10,13 +10,11 @@
 use std::cell::Cell;
 use std::collections::VecDeque;
 use std::ptr;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use jni_sys::{
-    jbyteArray, jint, jobject, jstring, JNIEnv, JNI_ABORT,
-};
+use jni_sys::{jbyteArray, jint, jlong, jobject, jstring, JNIEnv, JNI_ABORT};
 use rune::tok::{self, type_};
 use rune::{
     el, text, Align, App, AppHandle, AppSpec, Curve, Cx, Drag, El, Key, KeyEvent, MagnifyEvent,
@@ -31,6 +29,10 @@ mod app_ui;
 /// Kotlin before the RuneView is constructed: `nativeInit` reads it to pick
 /// which AppSpec to run. One cdylib, one RuneView host per process.
 static APP_MODE: AtomicU8 = AtomicU8::new(0);
+/// The host epoch selected by Kotlin for the `RuneView` being constructed.
+static PENDING_HOST: AtomicU64 = AtomicU64::new(0);
+/// The host epoch that currently owns the process' one Rune host.
+pub(crate) static LIVE_HOST: AtomicU64 = AtomicU64::new(0);
 
 const APP_TITLE: &str = "InstantJPDict Overlay";
 const DEFAULT_VIEWPORT: (f32, f32) = (411.0, 914.0);
@@ -309,7 +311,6 @@ static IMAGE: Mutex<Option<(u32, u32, Pixels)>> = Mutex::new(None);
 static PREVIEW: Mutex<Option<(usize, usize, Pixels)>> = Mutex::new(None);
 static HANDLE: Mutex<Option<AppHandle<State>>> = Mutex::new(None);
 static ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-static STARTED: AtomicBool = AtomicBool::new(false);
 
 fn queue(action: serde_json::Value) {
     ACTIONS
@@ -1285,11 +1286,11 @@ fn on_key(s: &mut State, ev: &KeyEvent, tx: &mut rune::Tx) -> bool {
 }
 
 pub fn start() {
+    LIVE_HOST.store(PENDING_HOST.load(Ordering::SeqCst), Ordering::SeqCst);
     if APP_MODE.load(Ordering::SeqCst) == 1 {
         app_ui::start();
         return;
     }
-    STARTED.store(true, Ordering::SeqCst);
     let spec = AppSpec {
         poll: Some(poll),
         on_key: Some(on_key),
@@ -1383,11 +1384,17 @@ fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Pixels)> {
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetImageRgba(
     env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
     width: jint,
     height: jint,
     rgba: jobject,
 ) {
-    if env.is_null() || rgba.is_null() || width <= 0 || height <= 0 {
+    if env.is_null()
+        || rgba.is_null()
+        || width <= 0
+        || height <= 0
+        || epoch.max(0) as u64 != LIVE_HOST.load(Ordering::SeqCst)
+    {
         return;
     }
     let address_fn = unsafe { (**env).GetDirectBufferAddress };
@@ -1417,13 +1424,15 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
         let mut slot = IMAGE.lock().unwrap_or_else(|e| e.into_inner());
         *slot = Some((w, h, pixels.clone()));
     }
-    if let Ok(handle) = HANDLE.lock() {
-        if let Some(handle) = handle.as_ref() {
-            let pixels = pixels.clone();
-            handle.update(move |s, _tx| {
-                s.image = Some(pixels);
-            });
-        }
+    let handle = HANDLE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .cloned();
+    if let Some(handle) = handle {
+        handle.update(move |s, _tx| {
+            s.image = Some(pixels);
+        });
     }
 }
 
@@ -1444,10 +1453,14 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetPreview(
     env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
     line: jint,
     char: jint,
     png: jbyteArray,
 ) {
+    if epoch.max(0) as u64 != LIVE_HOST.load(Ordering::SeqCst) {
+        return;
+    }
     let Some(bytes) = (unsafe { jbytearray_to_vec(env, png) }) else {
         return;
     };
@@ -1466,12 +1479,15 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
         let mut slot = PREVIEW.lock().unwrap_or_else(|e| e.into_inner());
         *slot = value.clone();
     }
-    if let Ok(handle) = HANDLE.lock() {
-        if let Some(handle) = handle.as_ref() {
-            handle.update(move |s, _tx| {
-                s.preview = value;
-            });
-        }
+    let handle = HANDLE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .cloned();
+    if let Some(handle) = handle {
+        handle.update(move |s, _tx| {
+            s.preview = value;
+        });
     }
 }
 
@@ -1480,8 +1496,12 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetState(
     env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
     json: jstring,
 ) {
+    if epoch.max(0) as u64 != LIVE_HOST.load(Ordering::SeqCst) {
+        return;
+    }
     let Some(json) = (unsafe { jstring_to_string(env, json) }) else {
         return;
     };
@@ -1500,10 +1520,13 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
         let mut slot = PENDING.lock().unwrap_or_else(|e| e.into_inner());
         *slot = Some(ui.clone());
     }
-    if let Ok(handle) = HANDLE.lock() {
-        if let Some(handle) = handle.as_ref() {
-            handle.update(move |s, tx| s.apply(ui, tx));
-        }
+    let handle = HANDLE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .cloned();
+    if let Some(handle) = handle {
+        handle.update(move |s, tx| s.apply(ui, tx));
     }
 }
 
@@ -1512,7 +1535,11 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeTakeAction(
     env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
 ) -> jstring {
+    if epoch.max(0) as u64 != LIVE_HOST.load(Ordering::SeqCst) {
+        return ptr::null_mut();
+    }
     let action = ACTIONS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -1523,14 +1550,16 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
     }
 }
 
-/// `RuneAppBridge.nativeSetMode(mode)`: 0 = overlay, 1 = ordinary app UI.
-/// Must be called before the host's `nativeInit` runs (i.e. before the first
-/// `RuneView` for that surface is constructed).
+/// `RuneAppBridge.nativeSetHost(epoch, mode)`: 0 = overlay, 1 = ordinary app
+/// UI. Must be called immediately before the host's `nativeInit` (the
+/// `RuneView` constructor); `start()` captures both for that host.
 #[unsafe(no_mangle)]
-pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_nativeSetMode(
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_nativeSetHost(
     _env: *mut JNIEnv,
     _this: jobject,
+    epoch: jlong,
     mode: jint,
 ) {
+    PENDING_HOST.store(epoch.max(0) as u64, Ordering::SeqCst);
     APP_MODE.store(if mode == 1 { 1 } else { 0 }, Ordering::SeqCst);
 }

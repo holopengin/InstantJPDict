@@ -11,11 +11,14 @@ import android.view.View
 import com.google.gson.Gson
 import dev.rune.RuneView
 import java.nio.ByteBuffer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -29,11 +32,15 @@ internal class RuneShareModel(
     private val controller: OcrOverlayStateController,
     private val scope: CoroutineScope,
     private val view: RuneView,
+    val epoch: Long,
     private val onClose: () -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
+    /** Serialises OCR passes: the engine is one native instance. */
+    private val passMutex = Mutex()
     private var closed = false
+    private var polling = false
     private var generation = 0L
     private var lines: List<Pair<Int, LineResult>> = emptyList()
     private var lookup: OcrOverlayStateController.Result? = null
@@ -51,9 +58,9 @@ internal class RuneShareModel(
 
     private val poll = object : Runnable {
         override fun run() {
-            if (closed) return
+            if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
             while (true) {
-                val action = RuneOverlayBridge.takeAction() ?: break
+                val action = RuneOverlayBridge.takeAction(epoch) ?: break
                 try {
                     handleAction(JSONObject(action))
                 } catch (t: Throwable) {
@@ -68,8 +75,24 @@ internal class RuneShareModel(
     fun start() {
         view.visibility = View.INVISIBLE
         view.alpha = 0f
+        resume()
+    }
+
+    /** Stop polling and pause the surface when the Activity goes to the back. */
+    fun pause() {
+        if (closed) return
+        polling = false
+        handler.removeCallbacks(poll)
+        view.onPause()
+    }
+
+    fun resume() {
+        if (closed) return
         view.onResume()
-        handler.postDelayed(poll, POLL_MS)
+        if (!polling && RuneSurfaceEpoch.liveHost() == epoch) {
+            polling = true
+            handler.postDelayed(poll, POLL_MS)
+        }
     }
 
     fun setImage(bitmap: Bitmap) {
@@ -102,9 +125,9 @@ internal class RuneShareModel(
             }
             val buffer = rgba ?: return@launch
             withContext(Dispatchers.Main) {
-                if (!closed) {
+                if (!closed && RuneSurfaceEpoch.liveHost() == epoch) {
                     try {
-                        RuneOverlayBridge.setImageRgba(width, height, buffer)
+                        RuneOverlayBridge.setImageRgba(epoch, width, height, buffer)
                         view.postOnAnimation {
                             view.postOnAnimation {
                                 if (!closed) {
@@ -123,18 +146,25 @@ internal class RuneShareModel(
 
     fun runOcr(image: Bitmap, engine: OcrEngine): Job = scope.launch {
         generation++
+        val pass = generation
         lookupJob?.cancel()
         loading = false
         val started = android.os.SystemClock.elapsedRealtime()
         val pageLines = try {
-            withContext(Dispatchers.IO) { engine.recognizePage(image) }
+            withContext(Dispatchers.IO) {
+                passMutex.withLock { engine.recognizePage(image) }
+            }
+        } catch (t: CancellationException) {
+            throw t
         } catch (t: Throwable) {
             Log.e(TAG, "share OCR failed", t)
             status = "OCR failed"
             push()
             return@launch
         }
-        if (closed) return@launch
+        // A rotation/rebuild may have started a newer pass while this one was
+        // waiting on the engine; its coordinates no longer belong to the image.
+        if (closed || pass != generation) return@launch
         controller.activeLineBoxes = pageLines.map { it.first }
         controller.activeLineResults = pageLines.map { it.second }.toMutableList()
         controller.updateGlobalData()
@@ -165,13 +195,17 @@ internal class RuneShareModel(
     fun abandon() {
         if (closed) return
         closed = true
+        polling = false
         handler.removeCallbacks(poll)
+        lookupJob?.cancel()
     }
 
     fun close() {
         if (closed) return
         closed = true
+        polling = false
         handler.removeCallbacks(poll)
+        lookupJob?.cancel()
     }
 
     private fun handleAction(action: JSONObject) {
@@ -238,7 +272,7 @@ internal class RuneShareModel(
         lookupJob?.cancel()
         lookupJob = scope.launch {
             kotlinx.coroutines.delay(200)
-            val result = controller.lookup(line, char)
+            val result = withContext(Dispatchers.IO) { controller.lookup(line, char) }
             if (closed) return@launch
             loading = false
             if (result == null || result.matches.isEmpty()) {
@@ -323,9 +357,9 @@ internal class RuneShareModel(
     }
 
     private fun push() {
-        if (closed) return
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
         try {
-            RuneOverlayBridge.setState(gson.toJson(buildState()))
+            RuneOverlayBridge.setState(epoch, gson.toJson(buildState()))
         } catch (t: Throwable) {
             Log.e(TAG, "state upload failed", t)
         }

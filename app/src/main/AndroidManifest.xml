@@ -66,6 +66,7 @@
             android:exported="true"
             android:label="${appLabel}"
             android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.InstantJPDict">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -178,6 +179,8 @@
             android:name=".ManualLookupActivity"
             android:exported="true"
             android:label="@string/manual_lookup_label"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.InstantJPDict">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
