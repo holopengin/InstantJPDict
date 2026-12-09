@@ -248,6 +248,28 @@ impl State {
         )
     }
 
+    /// The glyph whose padded hit box contains the image point `(x, y)` and
+    /// whose box centre is nearest it. Empty characters and lines the glyph
+    /// layer does not draw never hit, matching the drawn set.
+    fn glyph_at(&self, x: f32, y: f32) -> Option<(usize, usize)> {
+        let pp = self.points_per_px();
+        let mut candidates = Vec::new();
+        for line in &self.ui.lines {
+            if line.text.is_empty() || line.boxes.is_empty() {
+                continue;
+            }
+            for (char_idx, b) in line.boxes.iter().enumerate() {
+                match line.chars.get(char_idx) {
+                    Some(ch) if !ch.is_empty() => {
+                        candidates.push((line.index, char_idx, glyph_rect(*b, pp)));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        nearest_glyph(candidates, x, y)
+    }
+
     fn selected(&self, line: usize, ch: usize) -> bool {
         let Some(sel) = &self.ui.selection else {
             return false;
@@ -358,6 +380,158 @@ fn pan_camera(s: &mut State, d: &mut Drag) {
     }
 }
 
+/// A glyph's padded hit box `(x, y, w, h)` in image points. The old overlay's
+/// per-character press target was deliberately larger than the glyph: a
+/// fingertip is wider than a text box, and a tap near a character should still
+/// select it. The drawn glyph stays on the original box; this padded box is
+/// what both the drawn element's size and hit testing use.
+fn glyph_rect(b: [f32; 4], points_per_px: f32) -> (f32, f32, f32, f32) {
+    let box_x = b[0] * points_per_px;
+    let box_y = b[1] * points_per_px;
+    let box_w = ((b[2] - b[0]) * points_per_px).max(1.0);
+    let box_h = ((b[3] - b[1]) * points_per_px).max(1.0);
+    let pad = (box_h * 0.15).clamp(2.0, 8.0);
+    (
+        box_x - pad,
+        box_y - pad,
+        box_w + pad * 2.0,
+        box_h + pad * 2.0,
+    )
+}
+
+/// The drawn glyph's font size for its unpadded box height.
+fn glyph_font_size(line: &Line, char_idx: usize, box_h: f32) -> f32 {
+    let mut size = box_h * 0.90 * line.glyph_scale.max(0.1);
+    if line.half_width.get(char_idx).copied().unwrap_or(false) {
+        size *= 0.9;
+    }
+    if let Some(scale) = line.char_scales.get(char_idx) {
+        size *= scale.clamp(0.1, 2.0);
+    }
+    size.max(6.0)
+}
+
+/// Choose the candidate whose padded rect contains `(x, y)` and whose rect
+/// centre is nearest the point (squared distance). Ties prefer the smaller
+/// rect, then the earliest candidate in iteration order. Pure so the rule
+/// can be tested without the UI.
+fn nearest_glyph(
+    candidates: impl IntoIterator<Item = (usize, usize, (f32, f32, f32, f32))>,
+    x: f32,
+    y: f32,
+) -> Option<(usize, usize)> {
+    let mut best: Option<(usize, usize, f32, f32)> = None;
+    for (line, char, (rx, ry, rw, rh)) in candidates {
+        if x < rx || x > rx + rw || y < ry || y > ry + rh {
+            continue;
+        }
+        let dx = x - (rx + rw * 0.5);
+        let dy = y - (ry + rh * 0.5);
+        let dist2 = dx * dx + dy * dy;
+        let area = rw * rh;
+        let better = match &best {
+            None => true,
+            Some((_, _, best_dist2, best_area)) => {
+                dist2 < *best_dist2 || (dist2 == *best_dist2 && area < *best_area)
+            }
+        };
+        if better {
+            best = Some((line, char, dist2, area));
+        }
+    }
+    best.map(|(line, char, _, _)| (line, char))
+}
+
+/// Select a glyph for lookup: the selection (extended over the looked-up word
+/// when this char is already the lookup anchor), the lookup panel, and the
+/// queued lookup action. Shared by the glyph layer's tap handling and its
+/// delegated accessibility activation.
+fn select_glyph(s: &mut State, line_index: usize, char_idx: usize) {
+    let length = s
+        .ui
+        .lookup
+        .as_ref()
+        .filter(|l| l.line == line_index && l.char == char_idx)
+        .map(|l| l.word.chars().count().max(1))
+        .unwrap_or(1);
+    s.ui.selection = Some(Selection {
+        line: line_index,
+        char: char_idx,
+        length,
+    });
+    s.ui.panel = Some("lookup".to_string());
+    queue(serde_json::json!({
+        "action": "lookup",
+        "line": line_index,
+        "char": char_idx,
+    }));
+}
+
+/// Parse a glyph element's key, `glyph-{line}-{char}` (see `glyph`).
+fn parse_glyph_key(key: &str) -> Option<(usize, usize)> {
+    let rest = key.strip_prefix("glyph-")?;
+    let (line, char) = rest.split_once('-')?;
+    Some((line.parse().ok()?, char.parse().ok()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn glyph_rect_pads_the_box() {
+        // 40x80 px box at 0.5 pt/px -> 20x40 pt, pad (40*0.15).clamp(2, 8) = 6.
+        assert_eq!(
+            glyph_rect([100.0, 100.0, 140.0, 180.0], 0.5),
+            (44.0, 44.0, 32.0, 52.0)
+        );
+    }
+
+    #[test]
+    fn nearest_prefers_nearest_centre_over_last_drawn() {
+        // Adjacent glyphs whose padded rects overlap in x[16, 20]; the later
+        // candidate is on top in paint order and would have won a per-glyph
+        // press. Centres: (10, 10) and (26, 10).
+        let candidates = [
+            (0, 0, (0.0, 0.0, 20.0, 20.0)),
+            (0, 1, (16.0, 0.0, 20.0, 20.0)),
+        ];
+        assert_eq!(nearest_glyph(candidates, 17.0, 10.0), Some((0, 0)));
+        assert_eq!(nearest_glyph(candidates, 19.0, 10.0), Some((0, 1)));
+    }
+
+    #[test]
+    fn nearest_misses_outside_every_rect() {
+        let candidates = [(0, 0, (0.0, 0.0, 20.0, 20.0))];
+        assert_eq!(nearest_glyph(candidates, 30.0, 10.0), None);
+        assert_eq!(nearest_glyph(candidates, 10.0, 30.0), None);
+        assert_eq!(nearest_glyph([], 10.0, 10.0), None);
+    }
+
+    #[test]
+    fn nearest_tie_prefers_smaller_rect_then_earlier() {
+        // Same centre and distance: the smaller rect wins even when later.
+        let candidates = [
+            (0, 0, (0.0, 0.0, 40.0, 40.0)),
+            (0, 1, (10.0, 10.0, 20.0, 20.0)),
+        ];
+        assert_eq!(nearest_glyph(candidates, 20.0, 20.0), Some((0, 1)));
+        // Same centre, distance and area: the earlier candidate wins.
+        let candidates = [
+            (0, 0, (0.0, 0.0, 40.0, 40.0)),
+            (0, 1, (0.0, 0.0, 40.0, 40.0)),
+        ];
+        assert_eq!(nearest_glyph(candidates, 20.0, 20.0), Some((0, 0)));
+    }
+
+    #[test]
+    fn parse_glyph_key_round_trips() {
+        assert_eq!(parse_glyph_key("glyph-3-17"), Some((3, 17)));
+        assert_eq!(parse_glyph_key("glyph-3"), None);
+        assert_eq!(parse_glyph_key("neighbor-3-17"), None);
+    }
+}
+
 fn glyph(
     s: &State,
     line: &Line,
@@ -369,27 +543,9 @@ fn glyph(
         return None;
     }
     let pp = s.points_per_px();
-    let box_x = b[0] * pp;
-    let box_y = b[1] * pp;
-    let box_w = ((b[2] - b[0]) * pp).max(1.0);
     let box_h = ((b[3] - b[1]) * pp).max(1.0);
-    // The old overlay's per-character press target was deliberately larger than
-    // the glyph: a fingertip is wider than a text box, and a tap near a character
-    // should still select it. Keep the drawn glyph on the original box but grow
-    // the element (and so its hit rect) around it.
-    let pad = (box_h * 0.15).clamp(2.0, 8.0);
-    let x = box_x - pad;
-    let y = box_y - pad;
-    let w = box_w + pad * 2.0;
-    let h = box_h + pad * 2.0;
-    let mut size = box_h * 0.90 * line.glyph_scale.max(0.1);
-    if line.half_width.get(char_idx).copied().unwrap_or(false) {
-        size *= 0.9;
-    }
-    if let Some(scale) = line.char_scales.get(char_idx) {
-        size *= scale.clamp(0.1, 2.0);
-    }
-    size = size.max(6.0);
+    let (x, y, w, h) = glyph_rect(b, pp);
+    let size = glyph_font_size(line, char_idx, box_h);
     let selected = s.selected(line.index, char_idx);
     let style = TextStyle::new(size, if selected { 700.0 } else { 400.0 });
     let color = if selected {
@@ -400,42 +556,20 @@ fn glyph(
         ocr_color()
     };
     let line_index = line.index;
+    // No pointer handlers on the glyph itself: the glyph layer owns taps and
+    // pans (see `glyph_layer`), so overlapping padded boxes resolve to the
+    // nearest centre instead of the last-drawn glyph. The key and composite
+    // `cell` role keep the glyph individually reachable by accessibility:
+    // the layer's delegated `on_a11y_action` receives its Click with this key.
     let mut e = text(ch.clone())
+        .key(format!("glyph-{line_index}-{char_idx}"))
+        .role("cell")
         .font(style)
         .absolute(x, y)
         .size(w, h)
         .align(Align::Center)
         .align_y(Align::Center)
-        .color(color)
-        .on_drag(|s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
-            // A drag that starts on a glyph pans the page instead of pressing it;
-            // a release that did not move still runs on_press below. The down
-            // point also decides which side the dictionary panel opens on.
-            if d.phase == Phase::Down {
-                s.tap_y.set(Some(d.y));
-            }
-            pan_camera(s, d);
-        })
-        .on_press(move |s: &mut State| {
-            let length = s
-                .ui
-                .lookup
-                .as_ref()
-                .filter(|l| l.line == line_index && l.char == char_idx)
-                .map(|l| l.word.chars().count().max(1))
-                .unwrap_or(1);
-            s.ui.selection = Some(Selection {
-                line: line_index,
-                char: char_idx,
-                length,
-            });
-            s.ui.panel = Some("lookup".to_string());
-            queue(serde_json::json!({
-                "action": "lookup",
-                "line": line_index,
-                "char": char_idx,
-            }));
-        });
+        .color(color);
     if line.tilt != 0.0 {
         e = e.rotate(line.tilt.to_radians());
     }
@@ -522,6 +656,37 @@ fn glyph_layer(s: &State) -> El {
             }
         }
     }
+    // One handler for the whole glyph layer. The drag point arrives in this
+    // element's layout points (image points, the camera scale already divided
+    // out), so hit testing works in the same space as the padded glyph rects.
+    // A release that did not drag selects the glyph whose padded box centre is
+    // nearest the tap; a miss queues the same tapAway as the layer below.
+    glyphs = glyphs
+        .on_drag(|s: &mut State, d: &mut Drag, _tx: &mut rune::Tx| {
+            if d.phase == Phase::Down {
+                s.tap_y.set(Some(d.y));
+            }
+            let was_dragged = s.dragged;
+            pan_camera(s, d);
+            if d.phase == Phase::Up && !was_dragged && !d.cancelled() {
+                match s.glyph_at(d.x, d.y) {
+                    Some((line, char)) => select_glyph(s, line, char),
+                    None => queue(serde_json::json!({ "action": "tapAway" })),
+                }
+            }
+        })
+        .on_a11y_action(
+            |s: &mut State, key: &str, action: rune::accesskit::Action, _tx: &mut rune::Tx| {
+                if action != rune::accesskit::Action::Click {
+                    return false;
+                }
+                let Some((line, char)) = parse_glyph_key(key) else {
+                    return false;
+                };
+                select_glyph(s, line, char);
+                true
+            },
+        );
     viewport = viewport.child(glyphs);
     viewport
 }
