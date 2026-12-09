@@ -83,6 +83,24 @@ emulator checks wait before judging a panel.
 [glyph overlay](glyphs.png) · [lookup cards](lookup.png) ·
 [alternatives](alternatives.png)
 
+## Host pin and surface ownership
+
+The cdylib builds against Rune `dev` at `186a1b87` (263 commits past the
+previous pin). The four `dev.rune` Kotlin files are vendored from that exact
+checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
+match the Rust rev or `RegisterNatives` fails as a whole. Re-copy
+`crates/rune/android/src/main/java/dev/rune/*.kt` from the pinned checkout when
+the pin moves.
+
+Rune's Android host dispatches surface events to whichever host is current, not
+to the `RuneView` that owns the `Surface`. The app-side mitigation is
+`RuneSurfaceEpoch`'s preempt listener: the moment `begin()` hands the slot to a
+new host, the preempted screen cancels its frame and removes its
+`SurfaceHolder` callback, so the framework's later `surfaceDestroyed` cannot
+detach the new host's surface. This bit the share host when the app screen's
+surface was destroyed under it; the upstream fix is to reject a callback whose
+view is not the host's bridge.
+
 ## Translucency
 
 Rune `aa6d3c49` implements `WindowOptions::transparent` for Android

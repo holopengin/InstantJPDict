@@ -51,9 +51,18 @@ internal class RuneAppHost(
      * callback fired before the SurfaceView was attached.
      */
     fun start() {
+        if (RuneSurfaceEpoch.liveHost() == epoch) view.onStart()
         view.alpha = 1f
         view.visibility = View.VISIBLE
         startPolling()
+    }
+
+    fun onStart() {
+        if (closed) return
+        // The Android lifecycle reaches Rune as Start -> Resume -> Pause ->
+        // Stop; Resumed implies Started, but a stopped host must also go
+        // invisible.
+        if (RuneSurfaceEpoch.liveHost() == epoch) view.onStart()
     }
 
     fun onResume() {
@@ -68,6 +77,11 @@ internal class RuneAppHost(
         // pause itself is only safe while this host is live.
         if (RuneSurfaceEpoch.liveHost() == epoch) view.onPause()
         stopPolling()
+    }
+
+    fun onStop() {
+        if (closed) return
+        if (RuneSurfaceEpoch.liveHost() == epoch) view.onStop()
     }
 
     private fun startPolling() {

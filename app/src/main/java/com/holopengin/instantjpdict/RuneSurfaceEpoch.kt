@@ -25,12 +25,26 @@ internal object RuneSurfaceEpoch {
     private val live = AtomicLong(0)
     private val kind = AtomicReference("")
     private val released = CopyOnWriteArrayList<() -> Unit>()
+    private val preempted = CopyOnWriteArrayList<(Long) -> Unit>()
 
     /** Advance and return the epoch for a `RuneView` that is about to be built. */
     fun begin(owner: String = "app"): Long {
         val value = epoch.incrementAndGet()
-        live.set(value)
+        val previous = live.getAndSet(value)
         kind.set(owner)
+        if (previous != 0L && previous != value) {
+            // Rune dispatches surface events to whatever host is current, not
+            // to the view that owns the Surface. A screen that just lost the
+            // slot must detach its SurfaceHolder callback now, before its
+            // window's surface is destroyed under the new host.
+            preempted.forEach { listener ->
+                try {
+                    listener(previous)
+                } catch (t: Throwable) {
+                    android.util.Log.w("RuneSurfaceEpoch", "preempt listener failed", t)
+                }
+            }
+        }
         return value
     }
 
@@ -53,6 +67,19 @@ internal object RuneSurfaceEpoch {
 
     fun removeReleaseListener(listener: () -> Unit) {
         released.remove(listener)
+    }
+
+    /**
+     * A screen registers to hear, once, that another host took the slot from
+     * [epoch]. Its view is already dead; it must stop its surface callbacks so
+     * the framework's later `surfaceDestroyed` cannot reach the new host.
+     */
+    fun addPreemptListener(listener: (Long) -> Unit) {
+        preempted.addIfAbsent(listener)
+    }
+
+    fun removePreemptListener(listener: (Long) -> Unit) {
+        preempted.remove(listener)
     }
 
     /**

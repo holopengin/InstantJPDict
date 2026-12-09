@@ -47,6 +47,54 @@ class RuneSurfaceEpochTest {
     }
 
     @Test
+    fun aNewHostPreemptsThePreviousEpoch() {
+        val previous = RuneSurfaceEpoch.begin("app")
+        val seen = mutableListOf<Long>()
+        val listener: (Long) -> Unit = { seen.add(it) }
+        RuneSurfaceEpoch.addPreemptListener(listener)
+        try {
+            val next = RuneSurfaceEpoch.begin("share")
+            assertEquals(listOf(previous), seen)
+            assertEquals(next, RuneSurfaceEpoch.liveHost())
+            assertEquals("share", RuneSurfaceEpoch.liveKind())
+        } finally {
+            RuneSurfaceEpoch.removePreemptListener(listener)
+            RuneSurfaceEpoch.viewReleased(RuneSurfaceEpoch.liveHost())
+        }
+    }
+
+    @Test
+    fun aFreeSlotDoesNotPreempt() {
+        val first = RuneSurfaceEpoch.begin()
+        RuneSurfaceEpoch.viewReleased(first)
+        var preempted = 0
+        val listener: (Long) -> Unit = { preempted += 1 }
+        RuneSurfaceEpoch.addPreemptListener(listener)
+        try {
+            RuneSurfaceEpoch.begin("share")
+            assertEquals(0, preempted)
+        } finally {
+            RuneSurfaceEpoch.removePreemptListener(listener)
+            RuneSurfaceEpoch.viewReleased(RuneSurfaceEpoch.liveHost())
+        }
+    }
+
+    @Test
+    fun aRemovedPreemptListenerIsNotCalled() {
+        RuneSurfaceEpoch.begin()
+        var preempted = 0
+        val listener: (Long) -> Unit = { preempted += 1 }
+        RuneSurfaceEpoch.addPreemptListener(listener)
+        RuneSurfaceEpoch.removePreemptListener(listener)
+        try {
+            RuneSurfaceEpoch.begin("share")
+            assertEquals(0, preempted)
+        } finally {
+            RuneSurfaceEpoch.viewReleased(RuneSurfaceEpoch.liveHost())
+        }
+    }
+
+    @Test
     fun aReleaseNotifiesWhenTheSlotBecomesFree() {
         var released = 0
         val listener = { released += 1 }

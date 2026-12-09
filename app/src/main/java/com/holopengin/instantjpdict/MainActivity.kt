@@ -48,6 +48,19 @@ class MainActivity : AppCompatActivity() {
     private var rebuilding = false
     private var deferred = false
     private val rebuildHandler = Handler(Looper.getMainLooper())
+    /**
+     * Another Rune host took the process slot: this view's native host is gone,
+     * so detach its SurfaceHolder callback before the window destroys the
+     * surface. Rune dispatches `surfaceDestroyed` to the current host, which
+     * would otherwise detach the new host's surface (B3).
+     */
+    private val runePreemptListener: (Long) -> Unit = { preemptedEpoch ->
+        if (preemptedEpoch == viewEpoch && ::runeView.isInitialized) {
+            runeView.cancelFrame()
+            runeView.holder.removeCallback(runeView)
+        }
+    }
+
     private val runeSurfaceListener: () -> Unit = {
         rebuildHandler.post {
             if (::host.isInitialized) maybeRebuildRune() else maybeInstallDeferredRune()
@@ -89,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         // calls in its constructor. Set the mode BEFORE creating the view.
         viewEpoch = RuneSurfaceEpoch.begin()
         RuneAppBridge.setHost(viewEpoch, RuneAppBridge.MODE_APP)
+        RuneSurfaceEpoch.addPreemptListener(runePreemptListener)
         runeView = RuneView(this, RuneAppBridge.LIBRARY)
         host = RuneAppHost(runeView, viewEpoch) { action -> model.handle(action) }
         model = RuneAppModel(this, host)
@@ -156,6 +170,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (::host.isInitialized) host.onStart()
+    }
+
     override fun onStop() {
         if (::host.isInitialized && RuneSurfaceEpoch.liveHost() != viewEpoch &&
             ::runeView.isInitialized
@@ -164,6 +183,8 @@ class MainActivity : AppCompatActivity() {
             // frame and stop its surface callbacks before the window goes.
             runeView.cancelFrame()
             runeView.holder.removeCallback(runeView)
+        } else if (::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch) {
+            host.onStop()
         }
         super.onStop()
     }
@@ -176,6 +197,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         RuneSurfaceEpoch.removeReleaseListener(runeSurfaceListener)
+        RuneSurfaceEpoch.removePreemptListener(runePreemptListener)
         val wasLive = ::host.isInitialized && RuneSurfaceEpoch.liveHost() == viewEpoch
         if (::host.isInitialized) {
             if (wasLive) {
