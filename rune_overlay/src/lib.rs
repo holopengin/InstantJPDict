@@ -210,6 +210,11 @@ impl State {
     }
 
     fn apply(&mut self, ui: UiState, tx: &mut rune::Tx) {
+        // State arrives through JNI, outside any window input, so without this
+        // Rune applies it as an instant commit and the panels' presence
+        // transitions never play: the sheet would pop in and out instead of
+        // sliding/fading. Every push is meant to animate.
+        tx.animated();
         let reset_camera = ui.generation != self.ui.generation;
         if let Some(toast) = ui.toast.clone() {
             self.toast_until = Some(Instant::now() + Duration::from_secs(2));
@@ -656,6 +661,12 @@ fn lookup_panel(
         .as_ref()
         .map(|l| l.word.clone())
         .unwrap_or_default();
+    // The caption sits in the header, so it never mounts/unmounts a row in the
+    // scrolling content below. With no word the title already says the same
+    // thing, so the caption only accompanies an actual searched term. Its
+    // SECTION size is well under the 32 pt header buttons, so the header
+    // height does not change when it appears or disappears.
+    let show_loading_caption = s.ui.loading && !word.is_empty();
     let title = if word.is_empty() {
         if s.ui.loading {
             "Looking up…".to_string()
@@ -664,6 +675,16 @@ fn lookup_panel(
         }
     } else {
         word
+    };
+    // Key the sheet by the character it was opened for: switching to a
+    // neighbour remounts it and replays the enter transition instead of
+    // swapping the contents instantly under the same key.
+    let panel_key = if let Some(sel) = &s.ui.selection {
+        format!("dictionary-panel-{}-{}", sel.line, sel.char)
+    } else if let Some(lookup) = &s.ui.lookup {
+        format!("dictionary-panel-{}-{}", lookup.line, lookup.char)
+    } else {
+        "dictionary-panel".to_string()
     };
     let copy_text = s.copy_text();
     let mut header = row().w_full().items_center().gap(8.0);
@@ -695,6 +716,13 @@ fn lookup_panel(
             .grow(1.0)
             .wrap(),
     );
+    if show_loading_caption {
+        header = header.child(
+            text("Looking up…")
+                .font(type_::SECTION)
+                .color(t.text_secondary),
+        );
+    }
     header = header.child(
         el()
             .role("button")
@@ -726,15 +754,6 @@ fn lookup_panel(
     );
 
     let mut content = col().w_full().gap(8.0);
-    if s.ui.loading {
-        content = content.child(
-            text("Looking up…")
-                .font(type_::SECTION)
-                .color(t.text_secondary)
-                .w_full()
-                .wrap(),
-        );
-    }
     if let Some(lookup) = &s.ui.lookup {
         if lookup.entries.is_empty() {
             if !s.ui.loading {
@@ -762,7 +781,7 @@ fn lookup_panel(
     }
 
     let panel = col()
-        .key("dictionary-panel")
+        .key(panel_key)
         .pin(None, top_pin, None, bottom_pin)
         .w_full()
         .h(panel_h)
@@ -808,16 +827,47 @@ fn alternatives_panel(
         .filter(|(p_line, p_char, _)| *p_line == line && *p_char == char)
         .map(|(_, _, pixels)| pixels);
 
+    // The preview box is always present at the same size, so the header never
+    // reflows when the crop arrives (or never does): the crop fills it when
+    // one is available for this character, otherwise the recognised glyph
+    // itself stands in, so the space is never empty.
+    let fallback_glyph = s
+        .ui
+        .lines
+        .iter()
+        .find(|l| l.index == line)
+        .and_then(|l| l.chars.get(char))
+        .filter(|ch| !ch.trim().is_empty())
+        .cloned()
+        .or_else(|| {
+            alt.candidates
+                .iter()
+                .find(|c| c.selected)
+                .map(|c| c.ch.clone())
+                .or_else(|| alt.candidates.first().map(|c| c.ch.clone()))
+        })
+        .unwrap_or_else(|| "?".to_string());
+    let preview_box = if let Some(pixels) = preview {
+        el()
+            .size(96.0, 96.0)
+            .radius(12.0)
+            .fill(t.bg)
+            .pixels_fit(pixels, SurfaceFit::Fit)
+    } else {
+        el()
+            .size(96.0, 96.0)
+            .radius(12.0)
+            .fill(t.bg)
+            .center()
+            .child(
+                text(fallback_glyph)
+                    .font(TextStyle::new(44.0, 500.0))
+                    .color(t.text),
+            )
+    };
+
     let mut header = row().w_full().items_center().gap(10.0);
-    if let Some(pixels) = preview {
-        header = header.child(
-            el()
-                .size(64.0, 64.0)
-                .radius(8.0)
-                .fill(t.bg)
-                .pixels_fit(pixels, SurfaceFit::Fit),
-        );
-    }
+    header = header.child(preview_box);
     header = header.child(
         text("Alternatives")
             .font(TextStyle::new(18.0, 600.0))
@@ -928,8 +978,11 @@ fn alternatives_panel(
         body = body.child(grid_row);
     }
 
+    // Distinct from the lookup sheet's key and keyed by the character, for
+    // the same reason: switching characters (or panels) remounts the sheet
+    // and replays the transition instead of swapping contents in place.
     let mut panel = col()
-        .key("dictionary-panel")
+        .key(format!("alternatives-panel-{line}-{char}"))
         .pin(None, top_pin, None, bottom_pin)
         .w_full()
         .h(panel_h)

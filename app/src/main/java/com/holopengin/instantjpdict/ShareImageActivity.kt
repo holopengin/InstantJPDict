@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.Lifecycle
 import dev.rune.RuneView
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,6 +70,7 @@ class ShareImageActivity : AppCompatActivity() {
     private var imagePass: Job? = null
     private var loadJob: Job? = null
     private var composeJob: Job? = null
+    private var alternativesPreviewJob: Job? = null
     private val engineMutex = Mutex()
     private val passJobs = java.util.Collections.synchronizedSet(mutableSetOf<Job>())
     @Volatile private var closingEngine = false
@@ -254,6 +256,7 @@ class ShareImageActivity : AppCompatActivity() {
             passMutex = engineMutex,
             epoch = runeEpoch,
             onClose = { finish() },
+            onAlternativesOpened = { line, char -> sendAlternativesPreview(line, char) },
         )
         model = session
         session.start()
@@ -261,6 +264,53 @@ class ShareImageActivity : AppCompatActivity() {
         imagePass = session.runOcr(bitmap, engine)
         currentPass = imagePass
         trackPass(imagePass)
+    }
+
+    /**
+     * Crop the character the alternatives panel just opened for, from the
+     * current composed image, and hand the PNG to the model. The crop and the
+     * encode run off the main thread; the bitmap is captured here, on the
+     * thread that owns it, and re-checked before it is read — a rotate swaps
+     * [image] and retires the old one once readers finish (see [replaceImage],
+     * which also waits on this job). The model drops a crop that arrives for
+     * a character the panel has since left.
+     */
+    private fun sendAlternativesPreview(line: Int, char: Int) {
+        val bmp = image ?: return
+        if (bmp.isRecycled) return
+        val source = controller.activeLineResults.getOrNull(line) ?: return
+        alternativesPreviewJob?.cancel()
+        alternativesPreviewJob = overlayScope.launch {
+            val png = withContext(Dispatchers.IO) {
+                if (bmp.isRecycled || image !== bmp) {
+                    ByteArray(0)
+                } else {
+                    val crop = CharPreviewCrop.crop(
+                        bmp,
+                        source,
+                        char,
+                        CharPreviewCrop.ALTERNATIVES_PAD_RATIO,
+                    )
+                    try {
+                        if (crop == null) {
+                            ByteArray(0)
+                        } else {
+                            ByteArrayOutputStream().use { out ->
+                                if (crop.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                                    out.toByteArray()
+                                } else {
+                                    ByteArray(0)
+                                }
+                            }
+                        }
+                    } finally {
+                        crop?.recycle()
+                    }
+                }
+            }
+            if (isFinishing || isDestroyed) return@launch
+            model?.setPreview(line, char, png)
+        }
     }
 
     private fun rotate(clockwise: Boolean) {
@@ -307,7 +357,8 @@ class ShareImageActivity : AppCompatActivity() {
         if (previous == null || previous === composed || previous === baseImage) return
         // Retire the old composite only after every job that could still read
         // it has finished; the new pass waits on the engine mutex behind the old.
-        val jobs = listOfNotNull(previousUpload, previousPass).filter { !it.isCompleted }
+        val jobs = listOfNotNull(previousUpload, previousPass, alternativesPreviewJob)
+            .filter { !it.isCompleted }
         if (jobs.isEmpty()) {
             previous.recycle()
             return
@@ -357,8 +408,9 @@ class ShareImageActivity : AppCompatActivity() {
     }
 
     private fun recycleBitmapsIfIdle() {
-        val pending = listOfNotNull(imageUpload, imagePass, loadJob, composeJob, rotateJob)
-            .filter { !it.isCompleted }
+        val pending = listOfNotNull(
+            imageUpload, imagePass, loadJob, composeJob, rotateJob, alternativesPreviewJob,
+        ).filter { !it.isCompleted }
         if (pending.isNotEmpty()) {
             // A copy/compose already running cannot be cancelled; retry when
             // the last reader finishes instead of leaving the bitmap to the GC.

@@ -35,6 +35,12 @@ internal class RuneShareModel(
     private val passMutex: Mutex,
     val epoch: Long,
     private val onClose: () -> Unit,
+    /**
+     * Told which character the alternatives panel just opened for, so the
+     * activity — which owns the composed image — can crop and upload its
+     * preview. This model has no bitmap of its own to crop.
+     */
+    private val onAlternativesOpened: (line: Int, char: Int) -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val gson = Gson()
@@ -304,6 +310,28 @@ internal class RuneShareModel(
         panel = "alternatives"
         status = ""
         push()
+        onAlternativesOpened(line, char)
+    }
+
+    /**
+     * Upload the alternatives preview crop for ([line], [char]) — an encoded
+     * PNG, or empty to clear. A crop that lands after the panel has moved on
+     * to another character (or closed) is dropped here rather than shown
+     * against the wrong character; Rune also keys the crop by (line, char).
+     */
+    fun setPreview(line: Int, char: Int, png: ByteArray) {
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
+        if (panel != "alternatives" || altLine != line || altChar != char) return
+        try {
+            RuneOverlayBridge.setPreview(epoch, line, char, png)
+            // The crop is encoded off the main thread; Choreographer is
+            // thread-local, so schedule the frame from the view's thread.
+            view.post {
+                if (!closed && RuneSurfaceEpoch.liveHost() == epoch) view.scheduleFrame()
+            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "preview upload failed", t)
+        }
     }
 
     private fun replace(line: Int, char: Int, replacement: String) {
