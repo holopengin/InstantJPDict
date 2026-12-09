@@ -958,6 +958,7 @@ fn lookup_panel(
             Transition::offset(0.0, if at_top { -28.0 } else { 28.0 })
                 .combined(Transition::opacity()),
         )
+        .instant_changes()
         .on_press(|_: &mut State| {})
         .child(header)
         .child(
@@ -992,10 +993,12 @@ fn alternatives_panel(
         .filter(|(p_line, p_char, _)| *p_line == line && *p_char == char)
         .map(|(_, _, pixels)| pixels);
 
-    // The preview box is always present at the same size, so the header never
-    // reflows when the crop arrives (or never does): the crop fills it when
-    // one is available for this character, otherwise the recognised glyph
-    // itself stands in, so the space is never empty.
+    // The preview sits in the column beside the candidate grid (the space the
+    // right-aligned rows leave empty), outside the grid's scroll so it stays
+    // visible while the candidates scroll: 96 pt wide and as tall as the
+    // candidate area. The crop fills it when one is available for this
+    // character, otherwise the recognised glyph itself stands in, so the
+    // space is never empty.
     let fallback_glyph = s
         .ui
         .lines
@@ -1014,25 +1017,26 @@ fn alternatives_panel(
         .unwrap_or_else(|| "?".to_string());
     let preview_box = if let Some(pixels) = preview {
         el()
-            .size(96.0, 96.0)
+            .w(96.0)
+            .h_full()
             .radius(12.0)
             .fill(t.bg)
             .pixels_fit(pixels, SurfaceFit::Fit)
     } else {
         el()
-            .size(96.0, 96.0)
+            .w(96.0)
+            .h_full()
             .radius(12.0)
             .fill(t.bg)
             .center()
             .child(
                 text(fallback_glyph)
-                    .font(TextStyle::new(44.0, 500.0))
+                    .font(TextStyle::new(56.0, 500.0))
                     .color(t.text),
             )
     };
 
     let mut header = row().w_full().items_center().gap(10.0);
-    header = header.child(preview_box);
     header = header.child(
         text("Alternatives")
             .font(TextStyle::new(18.0, 600.0))
@@ -1104,6 +1108,18 @@ fn alternatives_panel(
     // The old panel packed the candidates from the left edge of the sheet; the
     // buttons belong on the right, so every row starts with a spacer that eats
     // the leftover width and the partial last row keeps the same right edge.
+    // The preview column now takes 96 pt (+ the 10 pt gap) of the panel width,
+    // so a row holds only as many 46 pt cells as the rest fits — 6 across was
+    // the full-width count, and on a narrow panel it clipped the last cell.
+    let per_row = {
+        let iw = s.image_points().0;
+        if iw > 0.0 {
+            let avail = iw - 24.0 - 96.0 - 10.0;
+            (((avail + 6.0) / 52.0).floor() as usize).clamp(1, 6)
+        } else {
+            6
+        }
+    };
     let mut grid_row = row().w_full().gap(6.0).child(el().grow(1.0));
     let mut in_row = 0;
     for candidate in &alt.candidates {
@@ -1133,7 +1149,7 @@ fn alternatives_panel(
             .child(text(label).font(TextStyle::new(20.0, 500.0)).color(t.text));
         grid_row = grid_row.child(cell);
         in_row += 1;
-        if in_row == 6 {
+        if in_row == per_row {
             body = body.child(grid_row);
             grid_row = row().w_full().gap(6.0).child(el().grow(1.0));
             in_row = 0;
@@ -1159,18 +1175,27 @@ fn alternatives_panel(
             Transition::offset(0.0, if at_top { -28.0 } else { 28.0 })
                 .combined(Transition::opacity()),
         )
+        .instant_changes()
         .on_press(|_: &mut State| {})
         .child(header);
     if let Some(manual_row) = manual_row {
         panel = panel.child(manual_row);
     }
     panel.child(
-        col()
+        row()
             .w_full()
             .grow(1.0)
             .min_h(0.0)
-            .scroll(ScrollSpec::default())
-            .child(body),
+            .gap(10.0)
+            .child(preview_box)
+            .child(
+                col()
+                    .w_full()
+                    .grow(1.0)
+                    .min_h(0.0)
+                    .scroll(ScrollSpec::default())
+                    .child(body),
+            ),
     )
 }
 
@@ -1284,8 +1309,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let top = s.ui.status_bar_height.max(8.0);
     // A bottom panel follows the on-screen keyboard, not just the nav bar. On
     // Android the IME inset is reported separately from the safe area; without
-    // this the manual field (and the character preview beside it) is covered by
-    // the keyboard.
+    // this the manual field is covered by the keyboard.
     let bottom = safe[2].max(cx.keyboard_inset());
 
     // Keep the panel off the tapped character. The side is chosen once, from
