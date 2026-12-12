@@ -10,7 +10,7 @@ name = "rune_overlay"
 [dependencies]
 # Rune is pre-release and its `dev` branch is never rewritten. Pinned to the
 # revision the PC app builds against so both frontends use the same host code.
-rune = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "4b7404f4fea04dabf2cb7733f1f5563e37ca3b11" }
 jni-sys = "0.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde = { version = "1", features = ["derive"] }
@@ -20,11 +20,8 @@ serde_json = "1"
 # dependency's patches, so every app embedding Rune must patch them at the
 # same revision.
 [patch.crates-io]
-winit = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-naga = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
-accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "186a1b870fd9e85789c8a08399cbbd6e58249a4c" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "4b7404f4fea04dabf2cb7733f1f5563e37ca3b11" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "4b7404f4fea04dabf2cb7733f1f5563e37ca3b11" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "4b7404f4fea04dabf2cb7733f1f5563e37ca3b11" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "4b7404f4fea04dabf2cb7733f1f5563e37ca3b11" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "4b7404f4fea04dabf2cb7733f1f5563e37ca3b11" }

@@ -1555,10 +1555,8 @@ pub fn start() {
             view,
         )
     };
-    let app = App::new(spec).window_options(rune::WindowOptions {
-        transparent: true,
-        ..Default::default()
-    });
+    let app = App::new(spec)
+        .window_options(rune::WindowOptions::default().transparent(true));
     if let Ok(mut slot) = HANDLE.lock() {
         *slot = Some(app.handle());
     }
