@@ -85,14 +85,19 @@ emulator checks wait before judging a panel.
 
 ## Host pin and surface ownership
 
-The cdylib builds against Rune `dev` at `4b7404f4` (1293 commits past
-`186a1b87`). Every `dev.rune` Kotlin file is vendored from that exact checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
+The cdylib builds against Rune `dev` at `10309b04` (155 commits past
+`4b7404f4`). Every `dev.rune` Kotlin file is vendored from that exact checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
 match the Rust rev or `RegisterNatives` fails as a whole. Re-copy
 `crates/rune/android/src/main/java/dev/rune/*.kt` from the pinned checkout when
 the pin moves; `RuneView` now pulls in `RuneCredentials`, `RuneMediaPlayer` and
 `RuneSpellChecker`, which need their own files. Rune dropped its vendored
 accesskit forks at this pin, so the app patches only winit, sctk-adwaita,
 parley_engine, wgpu-hal and naga.
+
+The overlay's JNI state pushes ask for a frame (`tx.wake_after(Duration::ZERO)`) because an
+animated commit that no window input caused otherwise waits for the next input before its
+frames run, and the glyph boxes mount whole (`instant_entrances`) rather than fading in on
+every push.
 
 Rune's Android host dispatches surface events to whichever host is current, not
 to the `RuneView` that owns the `Surface`. The app-side mitigation is
