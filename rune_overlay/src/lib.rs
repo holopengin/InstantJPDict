@@ -215,10 +215,8 @@ impl State {
         // transitions never play: the sheet would pop in and out instead of
         // sliding/fading. Every push is meant to animate.
         tx.animated();
-        // The animated commit only starts a spring; this pin does not schedule
-        // the frames that advance it for a JNI update (a touch normally does),
-        // so newly mounted glyphs and the sheet would sit at opacity 0 until
-        // the next input. Ask for the first frame ourselves.
+        // An animated JNI commit only starts a spring; ask for the first frame
+        // so it does not wait for the next touch before the update shows.
         tx.wake_after(Duration::ZERO);
         let reset_camera = ui.generation != self.ui.generation;
         if let Some(toast) = ui.toast.clone() {
@@ -650,10 +648,7 @@ fn glyph_layer(s: &State) -> El {
             }),
     );
 
-    // Glyphs are solid whenever the recognition state lands: their default
-    // entrance fade would otherwise make the boxes (and their hit rects) fade
-    // in on every push, and the overlay is a tool, not a page.
-    let mut glyphs = transform(el().absolute(0.0, 0.0).size(iw, ih)).instant_entrances();
+    let mut glyphs = transform(el().absolute(0.0, 0.0).size(iw, ih));
     for line in s.ui.lines.iter() {
         if line.text.is_empty() || line.boxes.is_empty() {
             continue;

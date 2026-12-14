@@ -10,7 +10,7 @@ name = "rune_overlay"
 [dependencies]
 # Rune is pre-release and its `dev` branch is never rewritten. Pinned to the
 # revision the PC app builds against so both frontends use the same host code.
-rune = { git = "https://github.com/anomalyco/rune", rev = "10309b04e326adbe4fec15f0d85dd752d7b58913" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
 jni-sys = "0.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde = { version = "1", features = ["derive"] }
@@ -20,8 +20,9 @@ serde_json = "1"
 # dependency's patches, so every app embedding Rune must patch them at the
 # same revision.
 [patch.crates-io]
-winit = { git = "https://github.com/anomalyco/rune", rev = "10309b04e326adbe4fec15f0d85dd752d7b58913" }
-sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "10309b04e326adbe4fec15f0d85dd752d7b58913" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "10309b04e326adbe4fec15f0d85dd752d7b58913" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "10309b04e326adbe4fec15f0d85dd752d7b58913" }
-naga = { git = "https://github.com/anomalyco/rune", rev = "10309b04e326adbe4fec15f0d85dd752d7b58913" }
+wgpu = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
