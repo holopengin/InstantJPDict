@@ -47,6 +47,11 @@ echo "NDK: $ANDROID_NDK_HOME"
 TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
 export PATH="$TOOLCHAIN/bin:$PATH"
 
+# Only an explicitly supplied NCNN_PC_DIR is external; build_abi overwrites
+# NCNN_PC_DIR per ABI, so x86_64 must not inherit the arm64 prefix exported by
+# an earlier arm64 build in the same run.
+EXTERNAL_NCNN_PC_DIR="${NCNN_PC_DIR:-}"
+
 prepare_ncnn_arm64() {
     # jpdict-core's build.rs expects an install prefix (`lib/libncnn.a` +
     # `include/ncnn`). The Android app vendors exactly that prebuilt fork for
@@ -60,8 +65,8 @@ prepare_ncnn_arm64() {
 }
 
 prepare_ncnn_x86_64() {
-    if [ -n "${NCNN_PC_DIR:-}" ]; then
-        echo "$NCNN_PC_DIR"
+    if [ -n "${EXTERNAL_NCNN_PC_DIR:-}" ]; then
+        echo "$EXTERNAL_NCNN_PC_DIR"
         return
     fi
     local prefix="$CARGO_DIR/target/ncnn-android-x86_64"

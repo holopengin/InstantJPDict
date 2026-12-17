@@ -1193,7 +1193,7 @@ dependencies = [
 [[package]]
 name = "jpdict-core"
 version = "0.1.0"
-source = "git+https://github.com/holopengin/InstantJPDictPC.git?rev=dc07979e7ec86943d48528614c19bd92144b796f#dc07979e7ec86943d48528614c19bd92144b796f"
+source = "git+https://github.com/holopengin/InstantJPDictPC.git?rev=45db717f251fbfcab4f62cda658c02c2d7fdb99c#45db717f251fbfcab4f62cda658c02c2d7fdb99c"
 dependencies = [
  "anyhow",
  "cc",
@@ -1207,7 +1207,7 @@ dependencies = [
 [[package]]
 name = "jpdict-ui"
 version = "0.1.0"
-source = "git+https://github.com/holopengin/InstantJPDictPC.git?rev=dc07979e7ec86943d48528614c19bd92144b796f#dc07979e7ec86943d48528614c19bd92144b796f"
+source = "git+https://github.com/holopengin/InstantJPDictPC.git?rev=45db717f251fbfcab4f62cda658c02c2d7fdb99c#45db717f251fbfcab4f62cda658c02c2d7fdb99c"
 dependencies = [
  "jpdict-core",
  "rune",
