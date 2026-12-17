@@ -872,7 +872,7 @@ dependencies = [
 [[package]]
 name = "jpdict-core"
 version = "0.1.0"
-source = "git+https://github.com/holopengin/InstantJPDictPC.git?rev=45db717f251fbfcab4f62cda658c02c2d7fdb99c#45db717f251fbfcab4f62cda658c02c2d7fdb99c"
+source = "git+https://github.com/holopengin/InstantJPDictPC.git?rev=f1743414cedaa36f09735bf1500a3a09dea8014e#f1743414cedaa36f09735bf1500a3a09dea8014e"
 dependencies = [
  "anyhow",
  "cc",
