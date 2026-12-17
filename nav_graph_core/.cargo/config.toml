@@ -7,3 +7,8 @@ linker = "aarch64-linux-android21-clang"
 # asserts the result, so a future toolchain change that ignores this flag fails
 # the build instead of shipping a 4 KB library again.
 rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
+[target.x86_64-linux-android]
+linker = "x86_64-linux-android21-clang"
+# Emulator ABI: same 16 KB page-size alignment guard as arm64.
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]

@@ -1,14 +1,11 @@
 package com.holopengin.instantjpdict
 
 import android.content.Context
-import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
-import com.holopengin.instantjpdict.data.AppDatabase
-import com.holopengin.instantjpdict.data.DictionaryDownloader
-import com.holopengin.instantjpdict.data.DictionaryImporter
+import com.holopengin.instantjpdict.data.CatalogDownloads
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.data.DictionaryMeta
-import com.holopengin.instantjpdict.data.GlossIndexer
 import com.holopengin.instantjpdict.util.CatalogEntry
 import com.holopengin.instantjpdict.util.DictionaryCatalog
 import com.holopengin.instantjpdict.util.ImportProgress
@@ -30,8 +27,8 @@ import java.net.UnknownHostException
 
 /**
  * The dictionary catalog, rendered as a Rune modal instead of a Material
- * dialog. Everything that touches the network, Room or the importer is the
- * same Kotlin code the dialog used; only the list surface moved.
+ * dialog. Network fetch stays Kotlin (`HttpURLConnection`); database access,
+ * verification and import go through the shared core facade.
  */
 internal class RuneCatalogScreen(
     private val context: Context,
@@ -116,10 +113,8 @@ internal class RuneCatalogScreen(
     }
 
     private suspend fun refreshInstalled() {
-        val installedRows = withContext(Dispatchers.IO) {
-            AppDatabase.getDatabase(context).dictionaryDao().getAllDictionaries()
-                .map { InstalledDictionary(it.name, it.catalogId) }
-        }
+        val installedRows = CoreDatabase.get(context).dictionaries()
+            .map { InstalledDictionary(it.name, it.catalogId) }
         installed = DictionaryCatalog.installedIds(entries, installedRows)
     }
 
@@ -223,11 +218,9 @@ internal class RuneCatalogScreen(
         progress[entry.id] = -1f
         build()
         jobs[entry.id] = scope.launch {
-            val downloader = DictionaryDownloader(context)
-            val importer = DictionaryImporter(context)
             val file: File?
             try {
-                file = downloader.download(entry) { written ->
+                file = CatalogDownloads.download(context, entry) { written ->
                     postDownloadProgress(entry, written)
                 }
                 try {
@@ -235,8 +228,8 @@ internal class RuneCatalogScreen(
                     phases[entry.id] = ImportProgress.verify(entry.bytes, entry.fileName())
                     build()
                     val imported = withContext(NonCancellable) {
-                        importer.importZip(
-                            Uri.fromFile(file), entry.name, catalogId = entry.id
+                        CoreDatabase.get(context).importZipFile(
+                            file, builtIn = false, catalogId = entry.id
                         ) { n ->
                             postImportProgress(entry, n)
                         }
@@ -317,8 +310,8 @@ internal class RuneCatalogScreen(
         jobs[entry.id] = scope.launch {
             try {
                 val removed = withContext(Dispatchers.IO) {
-                    val dao = AppDatabase.getDatabase(context).dictionaryDao()
-                    val metas = dao.getAllDictionaries()
+                    val db = CoreDatabase.get(context)
+                    val metas = db.dictionaries()
                     val meta = metas.firstOrNull { it.catalogId == entry.id }
                         ?: metas.firstOrNull {
                             it.catalogId == null &&
@@ -327,11 +320,7 @@ internal class RuneCatalogScreen(
                     if (meta == null) {
                         false
                     } else {
-                        dao.deleteEntriesForDictionary(meta.id)
-                        dao.deleteGlossesForDictionary(meta.id)
-                        dao.deleteTagsForDictionary(meta.id)
-                        dao.deleteDictionary(meta.id)
-                        GlossIndexer.rebuild(AppDatabase.getDatabase(context))
+                        db.deleteDictionary(meta.id)
                         true
                     }
                 }
@@ -427,10 +416,8 @@ internal class RuneManagerScreen(
     }
 
     private suspend fun reload() {
-        dictionaries = withContext(Dispatchers.IO) {
-            AppDatabase.getDatabase(context).dictionaryDao().getAllDictionaries()
-                .filterNot { it.builtIn }.toMutableList()
-        }
+        dictionaries = CoreDatabase.get(context).dictionaries()
+            .filterNot { it.builtIn }.toMutableList()
     }
 
     private fun move(dictId: Int, up: Boolean) {
@@ -440,9 +427,9 @@ internal class RuneManagerScreen(
         val item = dictionaries.removeAt(from)
         dictionaries.add(to, item)
         scope.launch {
-            withContext(Dispatchers.IO) {
-                val dao = AppDatabase.getDatabase(context).dictionaryDao()
-                dictionaries.forEachIndexed { index, dict -> dao.updatePriority(dict.id, index) }
+            val db = CoreDatabase.get(context)
+            dictionaries.forEachIndexed { index, dict ->
+                db.updateDictionaryPriority(dict.id, index)
             }
             build()
         }
@@ -451,14 +438,7 @@ internal class RuneManagerScreen(
 
     private fun delete(dict: DictionaryMeta) {
         scope.launch {
-            withContext(Dispatchers.IO) {
-                val dao = AppDatabase.getDatabase(context).dictionaryDao()
-                dao.deleteEntriesForDictionary(dict.id)
-                dao.deleteGlossesForDictionary(dict.id)
-                dao.deleteTagsForDictionary(dict.id)
-                dao.deleteDictionary(dict.id)
-                GlossIndexer.rebuild(AppDatabase.getDatabase(context))
-            }
+            CoreDatabase.get(context).deleteDictionary(dict.id)
             reload()
             build()
         }

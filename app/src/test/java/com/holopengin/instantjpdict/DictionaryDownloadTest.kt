@@ -60,7 +60,7 @@ class DictionaryDownloadTest {
             )
             fail("a hash mismatch must throw")
         } catch (e: IOException) {
-            assertTrue("the failure must name the hash: ${e.message}", e.message!!.contains("hash"))
+            assertTrue("the failure must name the hash: ${e.message}", e.message!!.contains("SHA-256"))
         }
         assertFalse("a failed download must leave no file behind", dest.exists())
     }

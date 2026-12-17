@@ -9,7 +9,7 @@ import android.util.Log
 import android.util.LruCache
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.holopengin.instantjpdict.data.GlossIndexer
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.util.BookmarkCandidate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -138,13 +138,14 @@ internal class RuneManualModel(
                 withContext(Dispatchers.IO) {
                     when (activeMode) {
                         ManualLookupMode.EN_TO_JP -> {
-                            val key = DefinitionSearch.normalizeQuery(text)
-                            val cached = key?.let { definitionCache.get(it) }
+                            CoreDatabase.get(activity).requestGlossIndex()
+                            val key = text.trim().lowercase(java.util.Locale.ROOT)
+                            val cached = key.takeIf { it.isNotEmpty() }?.let { definitionCache.get(it) }
                             if (cached != null) {
                                 cached
                             } else {
                                 val fresh = controller.lookupDefinitionText(text)
-                                if (key != null) definitionCache.put(key, fresh)
+                                if (key.isNotEmpty()) definitionCache.put(key, fresh)
                                 fresh
                             }
                         }
@@ -168,7 +169,7 @@ internal class RuneManualModel(
                     "${result.size} entries, ${text.length} chars",
             )
             if (activeMode == ManualLookupMode.EN_TO_JP &&
-                GlossIndexer.isIndexing() &&
+                CoreDatabase.get(activity).isGlossIndexing() &&
                 !indexNoticeShown
             ) {
                 indexNoticeShown = true

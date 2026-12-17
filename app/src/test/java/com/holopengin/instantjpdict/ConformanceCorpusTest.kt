@@ -4,9 +4,9 @@ import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.holopengin.instantjpdict.data.DictionaryEntry
 import com.holopengin.instantjpdict.util.CharLm
 import com.holopengin.instantjpdict.util.Deinflector
+import kotlinx.coroutines.runBlocking
 import com.holopengin.instantjpdict.util.GapCandidates
 import com.holopengin.instantjpdict.util.GapDetector
 import com.holopengin.instantjpdict.util.JapaneseUtil
@@ -542,18 +542,13 @@ class ConformanceCorpusTest {
     }
 
     @Test
-    fun dictionaryCases() {
-        val controller = OcrOverlayStateController()
+    fun dictionaryCases() = runBlocking {
         val root = JsonParser.parseString(TestAssets.resourceText("jitendex/entries.json")).asJsonObject
         for (c in kindCases("dictionary")) {
             val body = c.root.getAsJsonObject("case")
             val term = body.stringField("term")
             val reading = body.stringField("reading")
             // Payload by reference or inline, exactly like the PC harness.
-            // `definitions_ref` cases resolve through the Android-side copy of
-            // the shared fixture (verified byte-identical with the PC
-            // tests/data/jitendex/entries.json at copy time). Synthetic edge
-            // cases (e.g. the NBSP tag case) carry `definitions` inline.
             val inlineDefs = body.get("definitions")
             val refDefs = body.get("definitions_ref")
             check(!(inlineDefs != null && refDefs != null)) {
@@ -567,17 +562,25 @@ class ConformanceCorpusTest {
                 row.asJsonObject.get("definitions")
             }
             val rules = body.get("rules")?.takeUnless { it.isJsonNull }?.asString ?: ""
-            val entry = DictionaryEntry(
-                kanji = term,
-                reading = reading,
-                definitions = Gson().toJson(definitions),
-                rules = rules,
-                popularity = 0,
-                dictionaryId = 1,
+            val ruleParts = rules.split(" | ")
+            val core = CoreTestSupport.inMemory()
+            CoreTestSupport.importDictionary(
+                core, "Jitendex",
+                terms = listOf(
+                    CoreTestSupport.TermRow(
+                        kanji = term,
+                        reading = reading,
+                        definitions = Gson().toJson(definitions),
+                        tags1 = ruleParts.getOrElse(0) { "" },
+                        rules = ruleParts.getOrElse(1) { "" },
+                        tags2 = ruleParts.getOrElse(2) { "" },
+                    )
+                ),
             )
-            val out = controller.formatDictionaryResults(
-                listOf(TermMatch(term, listOf(entry))), Gson(), mapOf(1 to "Jitendex"),
-            )
+            val out = OcrOverlayStateController().apply {
+                this.core = core
+                deinflector = Deinflector("{}".reader())
+            }.lookupText(term)
             assertEquals("${c.id}: expected one formatted entry", 1, out.size)
             val exp = body.getAsJsonObject("expect")
             val groups = out[0].readingGroups
@@ -604,6 +607,12 @@ class ConformanceCorpusTest {
                 exp.get(key)?.takeIf { !it.isJsonNull }?.asString?.let { want ->
                     assertTrue("${c.id}: $key $want missing from formatted senses:\n$blob", blob.contains(want))
                 }
+            }
+            exp.getAsJsonArray("forbid_text")?.forEach { forbidden ->
+                assertTrue(
+                    "${c.id}: forbidden text '${forbidden.asString}' leaked into formatted senses",
+                    !blob.contains(forbidden.asString),
+                )
             }
         }
     }

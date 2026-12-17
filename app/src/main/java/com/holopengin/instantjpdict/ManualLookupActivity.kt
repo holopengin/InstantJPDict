@@ -11,7 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
-import com.holopengin.instantjpdict.data.GlossIndexer
+import com.holopengin.instantjpdict.data.CoreDatabase
 import dev.rune.RuneView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +81,7 @@ class ManualLookupActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         OverlayEnvironment.prepare(this, controller, lookupScope)
-        GlossIndexer.requestIndex(this)
+        CoreDatabase.get(this).requestGlossIndex()
 
         if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
             Log.d(TAG, "process-text lookup, readOnly=${isProcessTextReadOnly()}")

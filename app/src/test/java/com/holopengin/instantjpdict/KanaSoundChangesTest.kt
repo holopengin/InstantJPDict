@@ -3,6 +3,7 @@ package com.holopengin.instantjpdict
 import com.holopengin.instantjpdict.util.Deinflector
 import com.holopengin.instantjpdict.util.KanaOrthography
 import com.holopengin.instantjpdict.util.KanaSoundChanges
+import uniffi.nav_graph_core.lookupPrepareCandidates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -239,14 +240,13 @@ class KanaSoundChangesTest {
         // The call-site contract (acceptance criterion 1): the raw query and the #75
         // form stay in the search set and the sound-changed form is one more variant.
         // Nothing here touches displayed text — this only lists queried strings.
-        val controller = OcrOverlayStateController()
         val deinflector = Deinflector("{}".reader())
-        val (terms, _) = controller.prepareSearchCandidates("きやう", deinflector)
+        val terms = lookupPrepareCandidates("きやう", deinflector.inner).terms.toSet()
         assertTrue("raw prefix is not searched: $terms", terms.contains("きやう"))
         assertTrue("#75 form is not searched: $terms", terms.contains("きゃう"))
         assertTrue("sound-changed form is not searched: $terms", terms.contains("きょう"))
 
-        val (legacy, _) = controller.prepareSearchCandidates("けふは", deinflector)
+        val legacy = lookupPrepareCandidates("けふは", deinflector.inner).terms.toSet()
         assertTrue("raw prefix is not searched: $legacy", legacy.contains("けふは"))
         assertTrue("sound-changed form is not searched: $legacy", legacy.contains("きょうは"))
     }

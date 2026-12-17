@@ -1,10 +1,11 @@
 package com.holopengin.instantjpdict
 
-import com.google.gson.Gson
-import com.holopengin.instantjpdict.data.DictionaryEntry
 import com.holopengin.instantjpdict.util.DeinflectionChain
 import com.holopengin.instantjpdict.util.Deinflector
-import org.junit.Assert.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** #62: deinflection chains ride the lookup pass into the popup. */
@@ -19,16 +20,6 @@ class DeinflectionChainTest {
         """.trimIndent().reader()
     )
 
-    private fun entry(kanji: String, reading: String, rules: String = "v1") =
-        DictionaryEntry(
-            kanji = kanji,
-            reading = reading,
-            definitions = """["to eat"]""",
-            rules = rules,
-            popularity = 0,
-            dictionaryId = 0
-        )
-
     // ── Deinflector: reasons are readable labels, not kana fragments ──
 
     @Test
@@ -39,7 +30,6 @@ class DeinflectionChainTest {
 
     @Test
     fun reasons_accumulateOutermostFirst_multiStep() {
-        // たべさせた →(past)→ たべさせる →(causative)→ たべる
         val hit = testDeinflector().deinflect("たべさせた").first { it.term == "たべる" }
         assertEquals(listOf("past", "causative"), hit.reasons)
     }
@@ -65,56 +55,19 @@ class DeinflectionChainTest {
         )
     }
 
-    // ── prepareSearchCandidates: chain rides alongside the term ──
-
     @Test
-    fun candidates_directVariantsHaveNoChain_deinflectedDo() {
-        val controller = OcrOverlayStateController()
-        val (_, byLength) = controller.prepareSearchCandidates("たべた", testDeinflector())
-        val len3 = byLength.first { it.first == 3 }.second
-
-        val direct = len3.first { it.term == "たべた" && it.requiredTypes == null }
-        assertNull(direct.chain)
-
-        val deinflected = len3.first { it.term == "たべる" }
-        assertEquals(DeinflectionChain("たべた", listOf("past")), deinflected.chain)
-    }
-
-    // ── processResults: chain attaches to the matched term ──
-
-    @Test
-    fun processResults_attachesChainToDeinflectedTerm_only() {
-        val controller = OcrOverlayStateController()
-        val deinf = testDeinflector()
-        val (terms, _) = controller.prepareSearchCandidates("たべた", deinf)
-        val db = listOf(entry("たべた", "たべた"), entry("たべる", "たべる"))
-
-        val (matches, maxLen) = controller.processResults(db, controller.prepareSearchCandidates("たべた", deinf).second, terms, "たべた")
-
-        val byTerm = matches.associateBy { it.term }
-        assertNull(byTerm.getValue("たべた").chain)
-        assertEquals(DeinflectionChain("たべた", listOf("past")), byTerm.getValue("たべる").chain)
-        assertEquals(3, maxLen)
-    }
-
-    // ── formatDictionaryResults: chain reaches FormattedEntry ──
-
-    @Test
-    fun formatDictionaryResults_propagatesChain_directStaysNull() {
-        val controller = OcrOverlayStateController()
-        val gson = Gson()
-        val formatted = controller.formatDictionaryResults(
-            listOf(
-                TermMatch("たべた", listOf(entry("たべた", "たべた"))),
-                TermMatch("たべる", listOf(entry("たべる", "たべる")), DeinflectionChain("たべた", listOf("past")))
+    fun lookup_attachesChainToDeinflectedTermOnly() = runBlocking {
+        val core = CoreTestSupport.inMemory()
+        CoreTestSupport.importDictionary(
+            core, "JMdict",
+            terms = listOf(
+                CoreTestSupport.TermRow("たべた", "たべた", """["x"]""", rules = "v1"),
+                CoreTestSupport.TermRow("たべる", "たべる", """["to eat"]""", rules = "v1"),
             ),
-            gson
         )
-
-        val byTerm = formatted.associateBy { it.term }
+        val out = core.lookupText(testDeinflector(), "たべた")!!.entries
+        val byTerm = out.associateBy { it.term }
         assertNull(byTerm.getValue("たべた").deinflection)
         assertEquals(DeinflectionChain("たべた", listOf("past")), byTerm.getValue("たべる").deinflection)
-        // Reading groups unaffected by the chain.
-        assertEquals(listOf("たべる"), byTerm.getValue("たべる").readingGroups.map { it.reading })
     }
 }

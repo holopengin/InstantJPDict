@@ -1,21 +1,18 @@
 package com.holopengin.instantjpdict
 
-import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.lang.reflect.Proxy
+import java.io.File
 
 /**
  * #84: the overlay face switch — the stored choice, the pref round trip, and the
  * two bundled fonts the choices point at.
  *
- * The preference lives in [OcrEngine.PREFS_NAME] on a device; here an in-memory
- * Proxy-backed [SharedPreferences] stands in, so [OverlayFont.read]/[OverlayFont.write]
- * are exercised without Robolectric. The font half reads the committed assets and
- * parses their sfnt/GSUB headers, so a swap that dropped `vert`/`vrt2` (the #47
- * vertical-substitution feature the overlay sets) fails the build rather than
- * shipping tofu punctuation.
+ * The choice lives in the shared [SettingsStore] (`settings.json` through the
+ * Rust core). The font half reads the committed assets and parses their
+ * sfnt/GSUB headers, so a swap that dropped `vert`/`vrt2` fails the build rather
+ * than shipping tofu punctuation.
  */
 class OverlayFontTest {
 
@@ -32,10 +29,8 @@ class OverlayFontTest {
 
     @Test
     fun an_unknown_stored_value_reads_as_the_default_never_as_a_crash() {
-        val prefs = FakePrefs()
-        prefs.values[OverlayFont.PREF_FACE] = "mincho" // a value from nowhere
-        assertEquals(OverlayFont.FACE_SANS, OverlayFont.read(prefs.prefs))
-        // ... and it resolves to the default asset, not to nothing.
+        // A value from nowhere normalizes to sans and resolves to the default asset.
+        assertEquals(OverlayFont.FACE_SANS, OverlayFont.normalize("mincho"))
         assertEquals(OverlayFont.SANS_ASSET, OverlayFont.assetOf("mincho"))
     }
 
@@ -46,13 +41,19 @@ class OverlayFontTest {
     }
 
     @Test
-    fun the_face_pref_round_trips() {
-        val prefs = FakePrefs().prefs
-        assertEquals("a fresh install reads the default", OverlayFont.FACE_SANS, OverlayFont.read(prefs))
-        OverlayFont.write(prefs, OverlayFont.FACE_SERIF)
-        assertEquals(OverlayFont.FACE_SERIF, OverlayFont.read(prefs))
-        OverlayFont.write(prefs, OverlayFont.FACE_SANS)
-        assertEquals(OverlayFont.FACE_SANS, OverlayFont.read(prefs))
+    fun the_face_pref_round_trips_through_the_shared_settings_file() {
+        val dir = File(System.getProperty("java.io.tmpdir"), "ijd-font-settings-${System.nanoTime()}")
+        try {
+            val store = SettingsStore(dir.absolutePath)
+            assertEquals("a fresh install reads the default", OverlayFont.FACE_SANS, store.overlayFont())
+            store.setOverlayFont(OverlayFont.FACE_SERIF)
+            assertEquals(OverlayFont.FACE_SERIF, SettingsStore(dir.absolutePath).overlayFont())
+            store.setOverlayFont(OverlayFont.FACE_SANS)
+            assertEquals(OverlayFont.FACE_SANS, SettingsStore(dir.absolutePath).overlayFont())
+            assertTrue("settings.json is written by the shared core", File(dir, "settings.json").isFile)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     // ————— the bundled fonts —————
@@ -147,51 +148,4 @@ class OverlayFontTest {
         return false
     }
 
-    /**
-     * In-memory SharedPreferences for the round trip: the methods the helper may
-     * use are backed, anything else fails loudly rather than silently returning a
-     * wrong value.
-     */
-    private class FakePrefs {
-        val values = mutableMapOf<String, Any?>()
-
-        private val editor: SharedPreferences.Editor = Proxy.newProxyInstance(
-            SharedPreferences.Editor::class.java.classLoader,
-            arrayOf(SharedPreferences.Editor::class.java),
-        ) { _, method, args ->
-            when (method.name) {
-                "putString" -> {
-                    values[args!![0] as String] = args[1]
-                    editor
-                }
-                "putStringSet" -> {
-                    values[args!![0] as String] = args[1]
-                    editor
-                }
-                "putBoolean" -> {
-                    values[args!![0] as String] = args[1]
-                    editor
-                }
-                "apply" -> Unit
-                "commit" -> java.lang.Boolean.TRUE
-                "toString" -> "FakePrefs.Editor"
-                else -> throw UnsupportedOperationException("FakePrefs.Editor.${method.name}")
-            }
-        } as SharedPreferences.Editor
-
-        val prefs: SharedPreferences = Proxy.newProxyInstance(
-            SharedPreferences::class.java.classLoader,
-            arrayOf(SharedPreferences::class.java),
-        ) { _, method, args ->
-            when (method.name) {
-                "getString" -> values[args!![0] as String] as? String ?: args[1]
-                "getBoolean" -> values[args!![0] as String] as? Boolean ?: args[1]
-                "contains" -> values.containsKey(args!![0] as String)
-                "edit" -> editor
-                "getAll" -> values.toMap()
-                "toString" -> "FakePrefs(values=$values)"
-                else -> throw UnsupportedOperationException("FakePrefs.${method.name}")
-            }
-        } as SharedPreferences
-    }
 }

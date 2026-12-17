@@ -13,14 +13,14 @@ import com.google.android.material.slider.Slider
  * Gamepad and hardware-key mapping, drawn in the app's "Harbour" Material 3
  * language ([HarbourUi]) like the other second-level dialogs.
  *
- * Preferences live in the `gamepad_prefs` SharedPreferences the overlay reads;
+ * Values live in the shared [SettingsStore] `gamepad` section the overlay reads;
  * every control writes through immediately, so there is no apply step.
  */
 object GamepadSettingsDialog {
 
     fun show(context: Context) {
         val ui = HarbourUi.of(context)
-        val prefs = context.getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE)
+        val settings = SettingsStore.get(context)
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -84,10 +84,10 @@ object GamepadSettingsDialog {
         val layoutPair = switchRow(
             R.drawable.ic_gamepad,
             "Button layout",
-            layoutLabel(prefs.getBoolean("layout_swap", false)),
-            prefs.getBoolean("layout_swap", false),
+            layoutLabel(settings.layoutSwap()),
+            settings.layoutSwap(),
         ) { checked ->
-            prefs.edit().putBoolean("layout_swap", checked).apply()
+            settings.setLayoutSwap(checked)
             layoutSupporting?.text = layoutLabel(checked)
         }
         layoutSupporting = layoutPair.second
@@ -98,14 +98,14 @@ object GamepadSettingsDialog {
             R.drawable.ic_gamepad,
             "Global shortcut (L1 + R1)",
             "Opens the overlay from any app",
-            prefs.getBoolean("global_shortcut_enabled", false),
+            settings.globalShortcutEnabled(),
         ) { checked ->
-            prefs.edit().putBoolean("global_shortcut_enabled", checked).apply()
+            settings.setGlobalShortcutEnabled(checked)
         }
         body.addView(shortcutPair.first)
 
         // Key repeat delay: 100..1000 ms.
-        val delayValue = prefs.getInt("repeat_delay", 500)
+        val delayValue = settings.repeatDelayMs()
         val delayLabel = ui.label("Key repeat delay: ${delayValue}ms", ui.primary)
         body.addView(delayLabel.apply { setPadding(0, ui.dp(12), 0, 0) })
         body.addView(Slider(context).apply {
@@ -117,7 +117,7 @@ object GamepadSettingsDialog {
             addOnChangeListener { _, value, fromUser ->
                 if (!fromUser) return@addOnChangeListener
                 val v = value.toInt()
-                prefs.edit().putInt("repeat_delay", v).apply()
+                settings.setRepeatDelayMs(v)
                 delayLabel.text = "Key repeat delay: ${v}ms"
             }
             layoutParams = LinearLayout.LayoutParams(
@@ -127,7 +127,7 @@ object GamepadSettingsDialog {
         })
 
         // Key repeat rate: 1..60 repeats per second.
-        val rateValue = prefs.getInt("repeat_rate", 20)
+        val rateValue = settings.repeatRateHz()
         val rateLabel = ui.label("Key repeat rate: $rateValue repeats/s", ui.primary)
         body.addView(rateLabel.apply { setPadding(0, ui.dp(16), 0, 0) })
         body.addView(Slider(context).apply {
@@ -139,7 +139,7 @@ object GamepadSettingsDialog {
             addOnChangeListener { _, value, fromUser ->
                 if (!fromUser) return@addOnChangeListener
                 val v = value.toInt()
-                prefs.edit().putInt("repeat_rate", v).apply()
+                settings.setRepeatRateHz(v)
                 rateLabel.text = "Key repeat rate: $v repeats/s"
             }
             layoutParams = LinearLayout.LayoutParams(

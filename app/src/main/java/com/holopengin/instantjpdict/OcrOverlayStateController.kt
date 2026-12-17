@@ -1,23 +1,13 @@
 package com.holopengin.instantjpdict
 
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.util.Deinflector
 import com.holopengin.instantjpdict.util.DeinflectionChain
-import com.holopengin.instantjpdict.util.DictionaryRedirects
 import com.holopengin.instantjpdict.util.OovCandidates
 import com.holopengin.instantjpdict.util.CharLm
 import com.holopengin.instantjpdict.util.GapCandidates
 import com.holopengin.instantjpdict.util.OovSuggestions
-import com.holopengin.instantjpdict.util.PitchAccent
 import com.holopengin.instantjpdict.util.BookmarkCandidate
-import com.holopengin.instantjpdict.util.Definitions
-import com.holopengin.instantjpdict.data.DictionaryEntry
-import com.holopengin.instantjpdict.data.toEntity
-import com.holopengin.instantjpdict.data.toRow
-import com.google.gson.Gson
-import com.google.gson.JsonArray
-import com.google.gson.JsonElement
-import com.google.gson.JsonParser
-import com.google.gson.JsonPrimitive
 import uniffi.nav_graph_core.*
 
 data class LineResult(
@@ -194,24 +184,10 @@ data class FormattedEntry(
      * caption omitted). Entries never mix dictionaries. */
     val dictionaryName: String? = null,
     /** #67: what the popup's bookmark toggle saves, or null when this block has
-     * no concrete headword to save. Computed here so the view needs no DB read. */
-    val bookmark: BookmarkCandidate? = null
-)
-
-/** One lookup candidate: a dictionary-form term plus how it was reached.
- *  [requiredTypes] is null for direct surface variants; [chain] is null
- *  for direct matches and set for deinflected ones. */
-data class SearchCandidate(
-    val term: String,
-    val requiredTypes: List<String>?,
-    val chain: DeinflectionChain?
-)
-
-/** Dictionary entries for one matched term plus its deinflection chain. */
-data class TermMatch(
-    val term: String,
-    val entries: List<DictionaryEntry>,
-    val chain: DeinflectionChain? = null
+     * no concrete headword to save. Stamped by the shared Rust formatter. */
+    val bookmark: BookmarkCandidate? = null,
+    /** Whether [bookmark]'s natural key is currently saved in the shared DB. */
+    val bookmarkSaved: Boolean = false,
 )
 
 data class NeighborChar(
@@ -264,8 +240,7 @@ class OcrOverlayStateController {
      *  just offers the placeholder alone. */
     private var charLm: CharLm? = null
     var deinflector: Deinflector? = null
-    var dictionaryProvider: DictionaryProvider? = null
-    var gson: Gson? = null
+    var core: CoreDatabase? = null
 
     /**
      * The tap path's formatted results, keyed by the exact 20-character window it
@@ -639,38 +614,48 @@ class OcrOverlayStateController {
     }
 
     suspend fun lookup(lineIdx: Int, charIdx: Int): Result? {
-        // #89: the cheap readiness guard stays FIRST, exactly where it was before
-        // the chain was extracted, so an unprepared host returns null without
-        // touching the tap state below. ([lookupFollowingText] re-checks for the
-        // manual path, which has no tap state to protect.)
-        if (deinflector == null || dictionaryProvider == null || gson == null) return null
-
+        val deinf = deinflector ?: return null
+        val db = core ?: return null
         val line = activeLineResults.getOrNull(lineIdx) ?: return null
-        // A placeholder has no definition. The tap path routes it to the alternatives panel
-        // instead (see [isBlankAt] / [selectBlankPosition]), where the manual IME fills it.
+        // A placeholder has no definition. The tap path routes it to the
+        // alternatives panel instead (see [isBlankAt] / [selectBlankPosition]).
         if (line.text.getOrNull(charIdx) == OcrEngine.GAP_CHAR) return null
 
         val globalIdx = getGlobalIdx(lineIdx, charIdx)
         currentTappedIdx = globalIdx
         currentTappedLineIdx = lineIdx
         currentTappedCharIdxInLine = charIdx
-
         val tappedBox = line.charBoxes.getOrNull(charIdx) ?: JpDictRect(0, 0, 0, 0)
 
         val endIdx = kotlin.math.min(globalIdx + LOOKUP_WINDOW, activeAllChars.size)
+        if (globalIdx < 0 || endIdx <= globalIdx) return null
         val followingText = activeAllChars.subList(globalIdx, endIdx).joinToString("")
 
-        val formatted = lookupFollowingText(followingText) ?: return null
-        return Result(formatted.matches, formatted.maxLen, tappedBox, followingText)
+        lookupCache[followingText]?.let { cached ->
+            currentWordLength = cached.maxLen
+            return Result(cached.matches, cached.maxLen, tappedBox, followingText)
+        }
+
+        val outcome = db.lookupTermWithKanji(
+            activeAllChars = activeAllChars.toList(),
+            globalIdx = globalIdx,
+            followingText = followingText,
+            deinflector = deinf,
+        )
+        val matches = outcome?.entries.orEmpty()
+        val maxLen = outcome?.maxLen ?: 0
+        val result = ChainResult(matches, maxLen)
+        lookupCache[followingText] = result
+        currentWordLength = maxLen
+        return Result(matches, maxLen, tappedBox, followingText)
     }
 
     /**
-     * A tap-path result already in [lookupCache], without suspending or touching the
-     * database. The caller uses this to publish a revisit on the spot instead of
-     * paying the settle delay that exists for uncached scans.
+     * A tap-path result already in [lookupCache], without suspending or touching
+     * the database. The caller uses this to publish a revisit on the spot.
      */
     fun cachedLookup(lineIdx: Int, charIdx: Int): Result? {
-        if (deinflector == null || dictionaryProvider == null || gson == null) return null
+        if (deinflector == null || core == null) return null
         val line = activeLineResults.getOrNull(lineIdx) ?: return null
         if (line.text.getOrNull(charIdx) == OcrEngine.GAP_CHAR) return null
 
@@ -688,226 +673,38 @@ class OcrOverlayStateController {
         return Result(cached.matches, cached.maxLen, tappedBox, followingText)
     }
 
-    /**
-     * #89: the text entry point into the lookup chain — the manual screen's search
-     * box and the tap path's [lookup] differ only in where `followingText` comes
-     * from. The tap slices up to 20 characters of the page from the tapped index
-     * ([lookup]); here the caller's whole string is the window. Everything after
-     * that — [prepareSearchCandidates], `findByTexts`, the #65 redirect BFS,
-     * [processResults], [formatDictionaryResults] and the per-kanji second pass —
-     * is one implementation, so a chain change lands on both paths at once.
-     *
-     * The identical body is deliberately PHONE-FREE (no OCR geometry, no tap
-     * state), which is what makes it host-unit-testable; [lookup] wraps it with
-     * the tap bookkeeping and the tapped box.
-     *
-     * An empty or blank [text], or a host that has not been prepared
-     * ([OverlayEnvironment.prepare]), yields an empty list — "nothing to show"
-     * either way, which is what the manual screen renders as an empty box.
-     */
-    suspend fun lookupText(text: String): List<FormattedEntry> =
-        lookupFollowingText(inputScope(text))?.matches ?: emptyList()
+    /** #89: manual JP→EN lookup through the shared core chain. */
+    suspend fun lookupText(text: String): List<FormattedEntry> {
+        val deinf = deinflector ?: return emptyList()
+        val db = core ?: return emptyList()
+        return db.lookupText(deinf, text)?.entries.orEmpty()
+    }
 
-    /**
-     * #108 follow-up: the manual screen's Japanese path. Japanese input is
-     * searched exactly as before. ASCII input is treated as romaji, converted
-     * to kana, and searched through the same chain. If that finds nothing and
-     * the query is hiragana, the katakana spellings are tried in order, which
-     * is what makes `tesuto` reach テスト and `biiru` reach ビール.
-     *
-     * The tap path does not call this: OCR text is already Japanese and must
-     * keep its byte-for-byte behaviour.
-     */
+    /** #108: manual Japanese-mode lookup (romaji/kana fallback in the core). */
     suspend fun lookupJapaneseText(text: String): List<FormattedEntry> {
-        val primary = ManualLookupQuery.primary(text) ?: return emptyList()
-        val primaryScope = inputScope(primary)
-        val primaryResult = lookupFollowingText(primaryScope)
-        val primaryMatches = primaryResult?.matches.orEmpty()
-
-        // A prefix match is not an answer for a whole input. てすと matches 手
-        // at its first character; that must not stop the katakana fallback from
-        // finding テスト. `maxLen` is the length the chain actually matched.
-        if (primaryResult != null && primaryResult.maxLen >= primaryScope.length) {
-            return primaryMatches
-        }
-
-        var bestMatches = primaryMatches
-        var bestLength = primaryResult?.maxLen ?: 0
-        for (variant in ManualLookupQuery.katakanaFallbacks(primary)) {
-            val scope = inputScope(variant)
-            val result = lookupFollowingText(scope) ?: continue
-            if (result.maxLen > bestLength) {
-                bestLength = result.maxLen
-                bestMatches = result.matches
-            }
-            if (bestLength >= scope.length) return result.matches
-        }
-        return bestMatches
+        val deinf = deinflector ?: return emptyList()
+        val db = core ?: return emptyList()
+        return db.lookupJapaneseText(deinf, text)?.entries.orEmpty()
     }
 
-    /**
-     * #108: English-to-Japanese lookup. The provider scans the stored gloss
-     * column for the literal query, [DefinitionSearch] keeps and ranks the real
-     * gloss matches, and the same renderer produces the standard cards from the
-     * matched entries. There is no deinflection here: an English query is not a
-     * Japanese surface form.
-     *
-     * Entries are grouped by (dictionary, headword) before formatting so a
-     * multi-reading word still renders as one card with its readings, while
-     * different dictionaries keep their own blocks, exactly as the term path
-     * does.
-     */
+    /** #108: manual EN→JP lookup through the shared gloss search. */
     suspend fun lookupDefinitionText(text: String): List<FormattedEntry> {
-        val query = DefinitionSearch.normalizeQuery(text) ?: return emptyList()
-        val provider = dictionaryProvider ?: return emptyList()
-        val g = gson ?: return emptyList()
-
-        var ranked = DefinitionSearch.rank(
-            provider.findByDefinition(query, DefinitionSearch.CANDIDATE_LIMIT),
-            query,
-        )
-        // The fast scan can be filled by JSON keys and tag values. Pay for the
-        // key-stripping scan only when the fast pass produced almost nothing.
-        if (ranked.size < DefinitionSearch.FALLBACK_MIN_RESULTS) {
-            val fallback = DefinitionSearch.rank(
-                provider.findByDefinitionExcludingKeys(query, DefinitionSearch.CANDIDATE_LIMIT),
-                query,
-            )
-            if (fallback.size > ranked.size) ranked = fallback
-        }
-        if (ranked.isEmpty()) return emptyList()
-
-        val dictNames = try { provider.dictionaryNames() } catch (_: Exception) { emptyMap() }
-        val grouped = LinkedHashMap<Pair<Int, String>, MutableList<DictionaryEntry>>()
-        for (entry in ranked) {
-            val headword = entry.kanji.ifEmpty { entry.reading }
-            grouped.getOrPut(entry.dictionaryId to headword) { mutableListOf() }.add(entry)
-        }
-        val matches = grouped.map { (key, entries) -> TermMatch(key.second, entries) }
-        return formatDictionaryResults(matches, g, dictNames)
+        val db = core ?: return emptyList()
+        return db.lookupDefinitionText(text)
     }
 
-    /**
-     * The shared chain, from a `followingText` window to formatted entries.
-     *
-     * Null when the controller is not prepared or the window is empty. The
-     * [Result] is not built here — the caller supplies the tapped box (the tap
-     * path) or discards it (the manual path).
-     */
-    private suspend fun lookupFollowingText(followingText: String): ChainResult? {
-        if (followingText.isEmpty()) return null
-        val deinf = deinflector ?: return null
-        val provider = dictionaryProvider ?: return null
-        val g = gson ?: return null
-
-        lookupCache[followingText]?.let { cached ->
-            currentWordLength = cached.maxLen
-            return cached
-        }
-
-        val (allTermsToSearch, candidatesByLength) = prepareSearchCandidates(followingText, deinf)
-        val dbResults = provider.findByTexts(allTermsToSearch.toList())
-        // dictionaryId → display name for per-entry source captions. Missing
-        // map = captions omitted, entries still split per dictionary.
-        val dictNames = try { provider.dictionaryNames() } catch (_: Exception) { emptyMap() }
-        val (uniqueMatches, maxLen) = processResults(dbResults, candidatesByLength, allTermsToSearch, followingText)
-
-        // ── Redirect pass (#65): JMdict pointer entries (variant spellings)
-        // carry only ?query= links and render as dead "⟶, X" text. Resolve
-        // them breadth-first (visited set + hop cap, so A→B→A cycles always
-        // terminate), then splice each target directly below its source entry
-        // (depth-first) so a redirect reads as pointer → target instead of
-        // stranding the target at the end of the popup.
-        val redirectVia = mutableMapOf<String, String>()
-        val resolvedByTerm = mutableMapOf<String, TermMatch>()
-        val childrenOf = mutableMapOf<String, MutableList<String>>()
-        if (uniqueMatches.isNotEmpty()) {
-            val visited = uniqueMatches.map { it.term }.toMutableSet()
-            val queue = ArrayDeque<TermMatch>()
-            uniqueMatches.forEach { queue.add(it) }
-            var hops = 0
-            while (queue.isNotEmpty() && hops < 3) {
-                repeat(queue.size) {
-                    val match = queue.removeFirst()
-                    for (entry in match.entries) {
-                        for (target in DictionaryRedirects.extractTargets(entry.definitions)) {
-                            if (!visited.add(target)) continue
-                            val targetResults = provider.findByTexts(listOf(target))
-                            if (targetResults.isEmpty()) continue
-                            redirectVia[target] = match.term
-                            val resolved = TermMatch(target, targetResults.distinctBy { it.id })
-                            resolvedByTerm[target] = resolved
-                            childrenOf.getOrPut(match.term) { mutableListOf() }.add(target)
-                            queue.add(resolved)
-                        }
-                    }
-                }
-                hops++
-            }
-        }
-        val resolvedMatches = mutableListOf<TermMatch>()
-        fun emit(match: TermMatch) {
-            resolvedMatches.add(match)
-            childrenOf[match.term]?.forEach { child ->
-                resolvedByTerm[child]?.let { emit(it) }
-            }
-        }
-        uniqueMatches.forEach { emit(it) }
-
-        val formatted = formatDictionaryResults(resolvedMatches, g, dictNames).toMutableList()
-        for (i in formatted.indices) {
-            redirectVia[formatted[i].term]?.let { via ->
-                // The redirect hop joins the deinflection chain ("via → term
-                // · redirect") instead of a separate caption. Redirect targets
-                // never carry a chain of their own (real entries with glosses
-                // never redirect), but guard anyway.
-                if (formatted[i].deinflection == null) {
-                    formatted[i] = formatted[i].copy(
-                        deinflection = DeinflectionChain(surface = via, steps = listOf("redirect"))
-                    )
-                }
-            }
-        }
-        currentWordLength = maxLen
-
-        // ── Second pass: look up each individual kanji in the matched term ──
-        val matchedTerm = followingText.take(maxLen)
-        val appendKanji = mutableListOf<FormattedEntry>()
-        for (ch in matchedTerm) {
-            // Only CJK Unified Ideographs (kanji)
-            if (ch !in '\u4E00'..'\u9FFF' && ch !in '\u3400'..'\u4DBF') {
-                continue
-            }
-            val kanjiStr = ch.toString()
-            // Deduplicate: skip if this kanji already has an entry from the
-            // first-pass term lookup or we already appended it above
-            if (formatted.any { it.term == kanjiStr } || appendKanji.any { it.term == kanjiStr }) {
-                continue
-            }
-            val kanjiResults = provider.findByTexts(listOf(kanjiStr))
-            val kanjiOnly = kanjiResults.filter { it.onyomi != null || it.kunyomi != null }
-            if (kanjiOnly.isNotEmpty()) {
-                val formattedKanji = formatDictionaryResults(listOf(TermMatch(kanjiStr, kanjiOnly)), g, dictNames)
-                appendKanji.addAll(formattedKanji)
-            }
-        }
-        if (appendKanji.isNotEmpty()) {
-            formatted.addAll(appendKanji)
-        }
-        
-        val result = ChainResult(formatted, maxLen)
-        lookupCache[followingText] = result
-        return result
+    suspend fun searchDefinitions(query: String, limit: Int = 0): List<FormattedEntry> {
+        val db = core ?: return emptyList()
+        return db.searchDefinitions(query, limit)
     }
 
-    data class Result(val matches: List<FormattedEntry>, val maxLen: Int, val tappedBox: JpDictRect, val cacheKey: String)
+    data class Result(
+        val matches: List<FormattedEntry>,
+        val maxLen: Int,
+        val tappedBox: JpDictRect,
+        val cacheKey: String,
+    )
 
-    /**
-     * #89: what the shared chain returns before a host attaches geometry — the
-     * formatted entries and the matched length. The tap path folds it into
-     * [Result] with the tapped box and its window; the manual path uses
-     * [matches] alone.
-     */
     private data class ChainResult(
         val matches: List<FormattedEntry>,
         val maxLen: Int,
@@ -1153,71 +950,6 @@ class OcrOverlayStateController {
         }
     }
 
-    fun prepareSearchCandidates(
-        followingText: String,
-        deinflector: Deinflector
-    ): Pair<Set<String>, List<Pair<Int, List<SearchCandidate>>>> {
-        // Candidate preparation runs in jpdict_core; the facade passes its
-        // UniFFI-backed handle so Rust deinflects in-process (no callback
-        // round-trip per prefix).
-        // #106: `followingText` is a SLICE of a line's characters, so it can begin
-        // or end in the middle of a surrogate pair — tap the lower half of an emoji
-        // and the slice starts with a lone surrogate. That is handled at the shim
-        // boundary itself (a LOCAL PATCH in FfiConverterString.toUtf8, re-applied by
-        // tools/patch_uniffi_string_sanitise.py), so no caller has to remember it.
-        val prepared = lookupPrepareCandidates(followingText, deinflector.inner)
-        val candidatesByLength = prepared.byLength.map { group ->
-            group.length.toInt() to group.candidates.map { candidate ->
-                SearchCandidate(
-                    term = candidate.term,
-                    requiredTypes = candidate.requiredTypes,
-                    chain = candidate.chain?.let {
-                        DeinflectionChain(it.surface, it.steps)
-                    },
-                )
-            }
-        }
-        return prepared.terms.toSet() to candidatesByLength
-    }
-
-    fun processResults(
-        dbResults: List<DictionaryEntry>,
-        candidatesByLength: List<Pair<Int, List<SearchCandidate>>>,
-        allTermsToSearch: Set<String>,
-        followingText: String
-    ): Pair<List<TermMatch>, Int> {
-        val prepared = PreparedLookupCandidates(
-            terms = allTermsToSearch.toList(),
-            byLength = candidatesByLength.map { (length, candidates) ->
-                LookupCandidateGroup(
-                    length = length.toLong(),
-                    candidates = candidates.map { candidate ->
-                        LookupSearchCandidate(
-                            term = candidate.term,
-                            requiredTypes = candidate.requiredTypes,
-                            chain = candidate.chain?.let {
-                                LookupDeinflectionChain(it.surface, it.steps)
-                            },
-                        )
-                    },
-                )
-            },
-        )
-        val processed = lookupProcessResults(
-            rows = dbResults.map { it.toRow() },
-            prepared = prepared,
-            followingText = followingText,
-        )
-        val matches = processed.matches.map { match ->
-            TermMatch(
-                term = match.term,
-                entries = match.entries.map { it.toEntity() },
-                chain = match.chain?.let { DeinflectionChain(it.surface, it.steps) },
-            )
-        }
-        return matches to processed.maxLen.toInt()
-    }
-
     fun resolveGamepadAction(keyCode: Int, layoutSwap: Boolean): GamepadAction {
         val mappedEnter = if (layoutSwap) JpDictKeyEvent.KEYCODE_BUTTON_B else JpDictKeyEvent.KEYCODE_BUTTON_A
         val mappedBack = if (layoutSwap) JpDictKeyEvent.KEYCODE_BUTTON_A else JpDictKeyEvent.KEYCODE_BUTTON_B
@@ -1252,273 +984,4 @@ class OcrOverlayStateController {
         }
     }
 
-    fun formatDictionaryResults(
-        matches: List<TermMatch>,
-        gson: Gson,
-        dictNames: Map<Int, String> = emptyMap()
-    ): List<FormattedEntry> {
-        // One entry per (term, dictionary): JMdict and KANJIDIC rows must
-        // never merge into a single block. findByTexts returns priority
-        // order, so groupBy preserves dictionary ranking.
-        return matches.flatMap { (term, entries, chain) ->
-            // #43: pitch rows (from any imported pitch dictionary — ours is a
-            // built-in) are data, not entries, so they are split out and keyed
-            // by reading rather than rendered. Reading-keyed means a kana
-            // form's pitch still lands on the matching group.
-            val (pitchEntries, termEntries) = entries.partition {
-                PitchAccent.positionsOf(it.definitions) != null
-            }
-            val pitchByReading = pitchEntries
-                .groupBy { PitchAccent.readingOf(it.definitions) ?: it.reading }
-                .mapValues { (_, rows) ->
-                    rows.flatMap { PitchAccent.positionsOf(it.definitions).orEmpty() }
-                        .distinct()
-                        .sorted()
-                }
-            if (termEntries.isEmpty()) return@flatMap emptyList()
-
-            // One entry per (term, dictionary): JMdict and KANJIDIC rows must
-            // never merge into a single block. findByTexts returns priority
-            // order, so groupBy preserves dictionary ranking.
-            termEntries.groupBy { it.dictionaryId }.map { (dictId, dictEntries) ->
-            // Glossaries already rendered for an earlier reading of this word.
-            val seenGlossaries = mutableSetOf<String>()
-            val readingGroups = dictEntries.groupBy { it.reading }.map { (reading, readingEntries) ->
-                val isKanjiEntry = readingEntries.firstOrNull()?.let { it.onyomi != null || it.kunyomi != null } ?: false
-                val kanjiVariants = readingEntries.map { it.kanji }.distinct()
-                
-                val headwords = kanjiVariants.map { kanji ->
-                    val entry = readingEntries.find { it.kanji == kanji } ?: readingEntries.first()
-                    FormattedHeadword(kanji, entry.onyomi, entry.kunyomi)
-                }
-
-                val senseGroups = mutableListOf<FormattedSenseGroup>()
-                var globalSenseNum = 1
-                val groupSeenTags = mutableSetOf<String>()
-                var currentGroupTags: List<String>? = null
-                var currentGroupSenses = mutableListOf<FormattedSense>()
-
-                fun flushGroup() {
-                    val tagsToRender = currentGroupTags ?: return
-                    if (currentGroupSenses.isEmpty()) return
-                    val isForms = tagsToRender.any { it.equals("Forms", ignoreCase = true) || it.equals("Other forms", ignoreCase = true) }
-                    senseGroups.add(FormattedSenseGroup(tagsToRender.filter { groupSeenTags.add(it) }, currentGroupSenses, isForms))
-                    currentGroupSenses = mutableListOf()
-                }
-
-                for (e in readingEntries) {
-                    val definitionsJson = try { gson.fromJson(e.definitions, Any::class.java) } catch (ex: Exception) { e.definitions }
-                    val definitionsList = definitionsJson as? List<*> ?: listOf(definitionsJson)
-
-                    val metaTags = mutableListOf<String>()
-                    val senseTagsMap = mutableMapOf<Int, MutableList<String>>()
-                    e.jlpt?.takeIf { it.isNotEmpty() }?.let { metaTags.add("jlpt: N$it") }
-                    "grade:(\\s+)".toRegex().find(e.rules)?.groupValues?.get(1)?.let { metaTags.add("grade: $it") }
-
-                    val segments = e.rules.split(" | ")
-                    fun parseToMaps(s: String?) {
-                        var currentSense: Int? = null
-                        s?.split(" ")?.filter { it.isNotEmpty() }?.forEach { tag ->
-                            val n = tag.toIntOrNull()
-                            if (n != null) currentSense = n
-                            else if (!tag.startsWith("grade:")) {
-                                currentSense?.let { senseTagsMap.getOrPut(it) { mutableListOf() }.add(tag) } ?: metaTags.add(tag)
-                            }
-                        }
-                    }
-                    parseToMaps(segments.getOrNull(0))
-                    parseToMaps(segments.getOrNull(2))
-
-                    val tags = (metaTags + (senseTagsMap[1] ?: emptyList())).distinct()
-                    val parsed = parseGlossary(definitionsList)
-
-                    if (parsed.structured) {
-                        // #88: Jitendex packs every sense into one row's glossary.
-                        // Each structured sense group is its own visual group with
-                        // its shared metadata as a header; the senses are numbered
-                        // individually (a group can hold more than one), and the
-                        // forms/attribution trailing blocks render after the last
-                        // one, unnumbered.
-                        flushGroup()
-                        currentGroupTags = null
-                        val last = parsed.groups.lastIndex
-                        parsed.groups.forEachIndexed { i, group ->
-                            senseGroups.add(FormattedSenseGroup(
-                                tags = emptyList(),
-                                senses = group.senses.map { FormattedSense(globalSenseNum++, it) },
-                                isForms = false,
-                                header = group.header,
-                                trailing = if (i == last) parsed.trailing + group.trailing else group.trailing,
-                            ))
-                        }
-                    } else if (currentGroupTags == null || tags == currentGroupTags) {
-                        currentGroupTags = tags
-                        currentGroupSenses.add(FormattedSense(globalSenseNum++, parsed.plain))
-                    } else {
-                        flushGroup()
-                        currentGroupTags = tags
-                        currentGroupSenses.add(FormattedSense(globalSenseNum++, parsed.plain))
-                    }
-                }
-                flushGroup()
-
-                FormattedReadingGroup(
-                    reading,
-                    headwords,
-                    senseGroups,
-                    isKanjiEntry,
-                    pitchPositions = pitchByReading[reading].orEmpty(),
-                    // A reading whose row repeats a glossary already rendered
-                    // keeps its headword but not a second copy of the senses.
-                    renderSenses = readingEntries.firstOrNull()?.definitions
-                        ?.let { seenGlossaries.add(it) } ?: true,
-                )
-            }
-            FormattedEntry(
-                term,
-                readingGroups,
-                deinflection = chain,
-                dictionaryName = dictNames[dictId],
-                bookmark = bookmarkCandidate(dictId, readingGroups, dictEntries, dictNames)
-            )
-            }
-        }
-    }
-
-    /**
-     * #67: the headword the popup's bookmark toggle saves — the first headword
-     * pair the block renders, plus a snapshot of this block's senses. Null when
-     * the dictionary has no display name (the popup cannot label it, and that
-     * name is the bookmark's identity).
-     */
-    private fun bookmarkCandidate(
-        dictId: Int,
-        readingGroups: List<FormattedReadingGroup>,
-        dictEntries: List<DictionaryEntry>,
-        dictNames: Map<Int, String>
-    ): BookmarkCandidate? {
-        val name = dictNames[dictId] ?: return null
-        val headword = readingGroups.firstNotNullOfOrNull { group ->
-            group.headwords.firstOrNull()?.let { hw -> hw.kanji to group.reading }
-        } ?: return null
-        return BookmarkCandidate(
-            kanji = headword.first,
-            reading = headword.second,
-            dictionaryName = name,
-            definitionsText = Definitions.plainAll(dictEntries.map { it.definitions })
-        )
-    }
-
-    /**
-     * JSON codec for the definition-format shim calls below. Separate from the
-     * nullable service-supplied [gson]: unit tests construct this controller
-     * with no arguments and call [parseDefinition] directly.
-     */
-    private val parseCodec = Gson()
-
-    /**
-     * #88: turn Yomitan structured content into [DefinitionNode]s — via the
-     * single-sourced walker in `jpdict_core::definition_format` (package 04).
-     * The Gson-parsed [data] is serialised back to JSON for the shim, which
-     * returns the walked nodes as JSON; [nodeFromJson] maps that JSON into
-     * the existing model. The mapping is presentation-only — no walker lives
-     * on this side.
-     *
-     * [separator] is spliced between adjacent inline siblings: `", "` joins a
-     * gloss list, `"\n"` separates a JMdict example's Japanese/English lines,
-     * and `""` concatenates the fragments of one sentence. The walker fails
-     * open, as before.
-     */
-    internal fun parseDefinition(data: Any?, separator: String = ", "): List<DefinitionNode> {
-        val out = definitionFormatParse(parseCodec.toJson(data), separator)
-        return (JsonParser.parseString(out) as? JsonArray)
-            ?.map { nodeFromJson(it) }.orEmpty()
-    }
-
-    /**
-     * Map one `DefinitionNodeJson` object (see
-     * `jpdict_core::definition_format::DefinitionNodeJson`; `kind` selects the
-     * variant) into the existing [DefinitionNode] model. Reads the Gson tree
-     * directly — no reflective DTO, so nothing needs an R8 keep rule.
-     */
-    private fun nodeFromJson(el: JsonElement): DefinitionNode {
-        val o = el.asJsonObject
-        fun s(name: String): String? =
-            (o.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.asString
-        fun nodes(name: String): List<DefinitionNode> =
-            (o.get(name) as? JsonArray)?.map { nodeFromJson(it) }.orEmpty()
-        fun nested(name: String): List<List<DefinitionNode>> =
-            (o.get(name) as? JsonArray)
-                ?.map { inner -> (inner as JsonArray).map { nodeFromJson(it) } }
-                .orEmpty()
-        return when ((o.get("kind") as? JsonPrimitive)?.asString) {
-            "ruby" -> DefinitionNode.Ruby(s("term").orEmpty(), s("reading").orEmpty(), isMini = true)
-            "tag" -> DefinitionNode.Tag(s("text").orEmpty())
-            "citation" -> DefinitionNode.Citation(s("text").orEmpty())
-            "example" -> DefinitionNode.Example(
-                s("japanese"),
-                s("english"),
-                (o.get("content") as? JsonArray)?.map { nodeFromJson(it) },
-                nested("parts"),
-            )
-            "list" -> DefinitionNode.ListBlock(nested("items"), s("list_type"))
-            "table" -> DefinitionNode.Table(
-                (o.get("rows") as? JsonArray)
-                    ?.map { row -> (row as JsonArray).map { cell -> (cell as JsonArray).map { nodeFromJson(it) } } }
-                    .orEmpty(),
-            )
-            "group" -> DefinitionNode.Group(
-                nodes("nodes"),
-                (o.get("is_inline") as? JsonPrimitive)?.asBoolean == true,
-            )
-            else -> DefinitionNode.Text(s("text").orEmpty())
-        }
-    }
-
-    /** #88: one Jitendex `sense-group` split for numbering. */
-    private class ParsedSenseGroup(
-        val header: List<DefinitionNode>,
-        val senses: List<List<DefinitionNode>>,
-        val trailing: List<DefinitionNode>,
-    )
-
-    /**
-     * #88: a row's glossary, split for numbering — via
-     * `jpdict_core::definition_format` (package 04), mapped back into the
-     * model above.
-     *
-     * JMdict/KANJIDIC rows carry one sense per row, so [ParsedGlossary.structured]
-     * is false and [ParsedGlossary.plain] is the whole row's node list.
-     * Jitendex rows carry every sense in one glossary, so [ParsedGlossary.structured]
-     * is true and [ParsedGlossary.groups] holds each `sense-group`;
-     * [ParsedGlossary.trailing] holds the non-sense blocks (the forms table,
-     * attribution) that must render unnumbered.
-     */
-    private class ParsedGlossary(
-        val structured: Boolean,
-        val groups: List<ParsedSenseGroup>,
-        val plain: List<DefinitionNode>,
-        val trailing: List<DefinitionNode>,
-    )
-
-    private fun parseGlossary(data: Any?): ParsedGlossary {
-        val root =
-            JsonParser.parseString(definitionFormatParseGlossary(parseCodec.toJson(data))).asJsonObject
-        fun nodeList(el: JsonElement?): List<DefinitionNode> =
-            (el as? JsonArray)?.map { nodeFromJson(it) }.orEmpty()
-        val groups = (root.get("groups") as? JsonArray)?.map { g ->
-            val go = g.asJsonObject
-            ParsedSenseGroup(
-                nodeList(go.get("header")),
-                ((go.get("senses") as? JsonArray)?.map { s -> nodeList(s) }).orEmpty(),
-                nodeList(go.get("trailing")),
-            )
-        }.orEmpty()
-        return ParsedGlossary(
-            structured = (root.get("structured") as? JsonPrimitive)?.asBoolean == true,
-            groups = groups,
-            plain = nodeList(root.get("plain")),
-            trailing = nodeList(root.get("trailing")),
-        )
-    }
 }

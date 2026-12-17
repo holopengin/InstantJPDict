@@ -34,8 +34,8 @@ import kotlin.math.roundToInt
  * a button that opens this activity: the same controls, one level away, so the
  * home screen stays a home screen and the panel gets room to be readable.
  *
- * The behaviour is unchanged from the inline panel: the same `SharedPreferences`
- * keys, the same [DebugTuning.rows]/[DebugTuning.features] iteration (so
+ * The behaviour is unchanged from the inline panel: the same shared-settings
+ * fields, the same [DebugTuning.rows]/[DebugTuning.features] iteration (so
  * "Reset all tuning to defaults" still cannot miss a control), the same
  * "Copy inference log" clipboard payload. Only the surface moved.
  */
@@ -45,7 +45,7 @@ class DebugSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val ui = HarbourUi.of(this)
-        val prefs = getSharedPreferences(OcrEngine.PREFS_NAME, MODE_PRIVATE)
+        val settings = SettingsStore.get(this)
 
         val root = CoordinatorLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -155,18 +155,18 @@ class DebugSettingsActivity : AppCompatActivity() {
             null,
             "Filter furigana in screenshots",
             "Overlay captures and shared images",
-            OcrEngine.isDetFurigana(this, OcrEngine.PREF_DET_FURIGANA_SCREEN)
+            OcrEngine.isDetFurigana(this)
         ) { checked ->
-            OcrEngine.setDetFurigana(this, checked, OcrEngine.PREF_DET_FURIGANA_SCREEN)
+            OcrEngine.setDetFurigana(this, checked)
             Log.d(TAG, "det_furigana_screen_enabled=$checked")
         })
         behaviourBody.addView(ui.switchRow(
             null,
             "Filter furigana in camera mode",
             "Photos taken with the viewfinder",
-            OcrEngine.isDetFurigana(this, OcrEngine.PREF_DET_FURIGANA_CAMERA)
+            OcrEngine.isDetFurigana(this, camera = true)
         ) { checked ->
-            OcrEngine.setDetFurigana(this, checked, OcrEngine.PREF_DET_FURIGANA_CAMERA)
+            OcrEngine.setDetFurigana(this, checked, camera = true)
             Log.d(TAG, "det_furigana_camera_enabled=$checked")
         })
         // research/char-placement: CAP places each char box from the CTC
@@ -177,9 +177,9 @@ class DebugSettingsActivity : AppCompatActivity() {
             null,
             "CTC-anchored char placement (experimental)",
             "Char boxes from activation runs + ink; off = the shipped chain",
-            prefs.getBoolean(OcrEngine.PREF_BOX_PLACEMENT_CAP, OcrEngine.DEF_BOX_PLACEMENT_CAP)
+            settings.boxPlacementCap()
         ) { checked ->
-            prefs.edit().putBoolean(OcrEngine.PREF_BOX_PLACEMENT_CAP, checked).apply()
+            settings.setBoxPlacementCap(checked)
             Log.d(TAG, "box_placement_cap=$checked")
         })
         // #106: the per-app override's control. Three single-choice rows in the
@@ -263,11 +263,7 @@ class DebugSettingsActivity : AppCompatActivity() {
             fun snap(v: Float): Float =
                 if (step <= 0f) v else (min + ((v - min) / step).roundToInt() * step).coerceIn(min, max)
 
-            val curRaw: Float = if (isInt) {
-                prefs.getInt(prefKey, default.roundToInt()).toFloat()
-            } else {
-                prefs.getFloat(prefKey, default)
-            }
+            val curRaw: Float = settings.tuningValue(prefKey)
             val cur = curRaw.coerceIn(min, max)
 
             val container = LinearLayout(this).apply {
@@ -326,8 +322,7 @@ class DebugSettingsActivity : AppCompatActivity() {
                 override fun onStartTrackingTouch(s: Slider) {}
                 override fun onStopTrackingTouch(s: Slider) {
                     val v = if (discrete) valueForIndex(s.value) else snap(s.value)
-                    if (isInt) prefs.edit().putInt(prefKey, v.roundToInt()).apply()
-                    else prefs.edit().putFloat(prefKey, v).apply()
+                    settings.setTuningValue(prefKey, if (isInt) v.roundToInt().toFloat() else v)
                     // Only the continuous slider can land between its steps.
                     if (!discrete && s.value != v) s.value = v
                     tvLive.text = "current ${formatValue(v)} · default ${formatValue(default)}"
@@ -336,8 +331,7 @@ class DebugSettingsActivity : AppCompatActivity() {
             })
 
             btnReset.setOnClickListener {
-                if (isInt) prefs.edit().putInt(prefKey, default.roundToInt()).apply()
-                else prefs.edit().putFloat(prefKey, default).apply()
+                settings.setTuningValue(prefKey, default)
                 slider.value = if (discrete) indexForValue(default) else default.coerceIn(min, max)
                 tvLive.text = "current ${formatValue(default)} · default ${formatValue(default)}"
                 Log.d(TAG, "tuning $prefKey reset to $default")
@@ -360,13 +354,7 @@ class DebugSettingsActivity : AppCompatActivity() {
             // G1/#86: one source for the controls and the reset. Every row/feature
             // here comes from [DebugTuning], so there is no second list to keep in
             // step (which is exactly how a new control used to survive a reset).
-            val editor = prefs.edit()
-            DebugTuning.rows.forEach { row ->
-                if (row.isInt) editor.putInt(row.key, row.default.roundToInt())
-                else editor.putFloat(row.key, row.default)
-            }
-            DebugTuning.features.forEach { editor.putBoolean(it.key, it.default) }
-            editor.apply()
+            settings.resetDebugTuning()
             Toast.makeText(this, "All tuning reset to defaults", Toast.LENGTH_LONG).show()
             Log.d(TAG, "all tuning reset to defaults")
             // Recreate to refresh the sliders and the feature switches.

@@ -1,7 +1,6 @@
 package com.holopengin.instantjpdict
 
 import android.content.Context
-import androidx.core.content.edit
 
 /**
  * #106: the per-app override for "let the accessibility tree answer where it
@@ -19,17 +18,9 @@ import androidx.core.content.edit
  *
  * ## Storage
  *
- * The service's own `accessibility_prefs` file, the one #105's update guard
- * already writes — not `OcrEngine.PREFS_NAME`, which is the OCR tunables'
- * [DebugTuning] surface. Deliberately so: the override is about the *service's*
- * behaviour and belongs with the service's state, and a debug-settings control
- * that writes there would be resetting a different file from the one it displays.
- *
- * The value is a [String] rather than an enum ordinal so a stored value from a
- * future build reads as `auto` here rather than silently selecting whatever
- * ordinal 1 means by then. An unrecognised value is [OCR], which is the path this
- * app ships as the default: the tree-sourced modes are **experimental** and have to
- * be chosen deliberately.
+ * Stored in the shared [SettingsStore] (`screen_text_mode`) next to the OCR
+ * tunables, so desktop and mobile share one settings file. The value is a
+ * [String] rather than an enum ordinal; an unrecognised value reads as [OCR].
  *
  * ## Who reads it
  *
@@ -40,12 +31,6 @@ import androidx.core.content.edit
  * choose between.
  */
 object ScreenTextPrefs {
-
-    /** #106: the shared-preferences file. #105's `ACCESSIBILITY_PREFS`. */
-    const val PREFS_NAME = "accessibility_prefs"
-
-    /** #106: the key inside [PREFS_NAME]. */
-    const val KEY_MODE = "screen_text_mode"
 
     /**
      * #106: **experimental** — the tree answers where it can, the rest is recognised.
@@ -87,11 +72,10 @@ object ScreenTextPrefs {
     /** The modes, in the order a settings control should offer them: default first. */
     val MODES: List<String> = listOf(OCR, AUTO, NODES)
 
-    /** The stored mode, or [AUTO] when unset or unrecognised. Never throws. */
+    /** The stored mode, or [OCR] when unset or unrecognised. Never throws. */
     fun mode(context: Context): String {
         val stored = try {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(KEY_MODE, OCR)
+            SettingsStore.get(context).screenTextMode()
         } catch (_: Exception) {
             null
         }
@@ -104,8 +88,7 @@ object ScreenTextPrefs {
      */
     fun setMode(context: Context, mode: String) {
         val value = if (mode in MODES) mode else AUTO
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit { putString(KEY_MODE, value) }
+        SettingsStore.get(context).setScreenTextMode(value)
     }
 
     /** Whether this mode reads the tree at all ([OCR] does not). */

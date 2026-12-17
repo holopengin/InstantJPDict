@@ -62,7 +62,6 @@ class LicenseIndexTest {
         // The app's own declared dependencies, by module id.
         listOf(
             "androidx.core:core-ktx", "androidx.lifecycle:lifecycle-runtime-ktx",
-            "androidx.room:room-runtime", "androidx.room:room-ktx",
             "com.google.code.gson:gson", "androidx.appcompat:appcompat",
             "com.google.android.material:material", "androidx.recyclerview:recyclerview",
             "net.java.dev.jna:jna", "org.jetbrains.kotlin:kotlin-stdlib",

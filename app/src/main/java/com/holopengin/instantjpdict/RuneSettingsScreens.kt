@@ -7,11 +7,9 @@ import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
-import com.holopengin.instantjpdict.data.AppDatabase
 import com.holopengin.instantjpdict.data.Bookmark
-import com.holopengin.instantjpdict.util.BlankGaps
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.util.BookmarkCsv
-import com.holopengin.instantjpdict.util.BookmarkSort
 import com.holopengin.instantjpdict.util.InferLog
 import com.holopengin.instantjpdict.util.LicenseEntry
 import com.holopengin.instantjpdict.util.LicenseIndex
@@ -36,15 +34,15 @@ private fun fmtValue(value: Float, isInt: Boolean, step: Float): String =
     }
 
 /**
- * Gamepad/hardware-key settings, rendered as a Rune modal. The preference keys
- * are the same `gamepad_prefs` the accessibility service reads; every change
- * writes through immediately.
+ * Gamepad/hardware-key settings, rendered as a Rune modal. Values live in the
+ * shared [SettingsStore] `gamepad` section the accessibility service reads;
+ * every change writes through immediately.
  */
 internal class RuneGamepadScreen(
     private val context: Context,
     private val onModal: (RuneAppNode?) -> Unit,
 ) {
-    private val prefs = context.getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE)
+    private val settings get() = SettingsStore.get(context)
     private var active = false
 
     fun open() {
@@ -63,21 +61,21 @@ internal class RuneGamepadScreen(
         when {
             id == "gamepad:close" -> close()
             id == "gamepad:layout" -> {
-                prefs.edit().putBoolean(KEY_LAYOUT, !prefs.getBoolean(KEY_LAYOUT, false)).apply()
+                settings.setLayoutSwap(!settings.layoutSwap())
                 build()
             }
             id == "gamepad:shortcut" -> {
-                prefs.edit().putBoolean(KEY_SHORTCUT, !prefs.getBoolean(KEY_SHORTCUT, false)).apply()
+                settings.setGlobalShortcutEnabled(!settings.globalShortcutEnabled())
                 build()
             }
             id == "gamepad:delay" -> {
-                val value = action.optDouble("value", prefs.getInt(KEY_DELAY, 500).toDouble())
-                prefs.edit().putInt(KEY_DELAY, value.roundToInt().coerceIn(100, 1000)).apply()
+                val value = action.optDouble("value", settings.repeatDelayMs().toDouble())
+                settings.setRepeatDelayMs(value.roundToInt().coerceIn(100, 1000))
                 build()
             }
             id == "gamepad:rate" -> {
-                val value = action.optDouble("value", prefs.getInt(KEY_RATE, 20).toDouble())
-                prefs.edit().putInt(KEY_RATE, value.roundToInt().coerceIn(1, 60)).apply()
+                val value = action.optDouble("value", settings.repeatRateHz().toDouble())
+                settings.setRepeatRateHz(value.roundToInt().coerceIn(1, 60))
                 build()
             }
             else -> return false
@@ -87,10 +85,10 @@ internal class RuneGamepadScreen(
 
     private fun build() {
         if (!active) return
-        val swap = prefs.getBoolean(KEY_LAYOUT, false)
-        val shortcut = prefs.getBoolean(KEY_SHORTCUT, false)
-        val delay = prefs.getInt(KEY_DELAY, 500).coerceIn(100, 1000)
-        val rate = prefs.getInt(KEY_RATE, 20).coerceIn(1, 60)
+        val swap = settings.layoutSwap()
+        val shortcut = settings.globalShortcutEnabled()
+        val delay = settings.repeatDelayMs().coerceIn(100, 1000)
+        val rate = settings.repeatRateHz().coerceIn(1, 60)
         onModal(
             RuneAppNode(
                 id = "gamepad:close", type = "card", title = "Gamepad Controls",
@@ -116,13 +114,6 @@ internal class RuneGamepadScreen(
 
     private fun layoutLabel(swap: Boolean) =
         "Layout: ${if (swap) "B/A (Nintendo)" else "A/B (Xbox)"}"
-
-    private companion object {
-        const val KEY_LAYOUT = "layout_swap"
-        const val KEY_SHORTCUT = "global_shortcut_enabled"
-        const val KEY_DELAY = "repeat_delay"
-        const val KEY_RATE = "repeat_rate"
-    }
 }
 
 /**
@@ -231,14 +222,14 @@ internal class RuneLicenseScreen(
 
 /**
  * Debug/tuning, as a Rune modal: feature switches, the capture text-source
- * choice, every DebugTuning slider, and the copy/reset actions. The preference
+ * choice, every DebugTuning slider, and the copy/reset actions. The settings
  * keys and defaults are DebugTuning's own, so reset-all cannot miss a row.
  */
 internal class RuneDebugScreen(
     private val context: Context,
     private val onModal: (RuneAppNode?) -> Unit,
 ) {
-    private val prefs = context.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
+    private val settings get() = SettingsStore.get(context)
     private var active = false
 
     fun open() {
@@ -304,32 +295,32 @@ internal class RuneDebugScreen(
         children += featureSwitch(
             "double_tap", "Double-tap to zoom",
             "Downside: adds a delay to opening/closing the dictionary popup",
-            DoubleTapZoom.isEnabled(context),
+            settings.doubleTapZoom(),
         )
         children += featureSwitch(
             "blank_gaps", "Clickable blanks where a character looks missing",
             "Vertical text only; mostly affects punctuation",
-            BlankGaps.isEnabled(context),
+            settings.blankGaps(),
         )
         children += featureSwitch(
             "det_rotated", "Detect rotated lines (experimental)",
             "Enables handling of tilted text lines. Most useful for the camera",
-            OcrEngine.isDetRotated(context),
+            settings.detRotated(),
         )
         children += featureSwitch(
             "furigana_screen", "Filter furigana in screenshots",
             "Overlay captures and shared images",
-            OcrEngine.isDetFurigana(context, OcrEngine.PREF_DET_FURIGANA_SCREEN),
+            settings.furiganaFilter(),
         )
         children += featureSwitch(
             "furigana_camera", "Filter furigana in camera mode",
             "Photos taken with the viewfinder",
-            OcrEngine.isDetFurigana(context, OcrEngine.PREF_DET_FURIGANA_CAMERA),
+            settings.furiganaFilterCamera(),
         )
         children += featureSwitch(
             "cap", "CTC-anchored char placement (experimental)",
             "Char boxes from activation runs + ink; off = the shipped chain",
-            prefs.getBoolean(OcrEngine.PREF_BOX_PLACEMENT_CAP, OcrEngine.DEF_BOX_PLACEMENT_CAP),
+            settings.boxPlacementCap(),
         )
 
         children += RuneAppNode.text("Capture text source", "label")
@@ -376,63 +367,31 @@ internal class RuneDebugScreen(
         RuneAppNode.switch("debug:feat:$id", title, checked).copy(subtitle = supporting)
 
     private fun toggleFeature(id: String) {
-        val checked: Boolean
-        when (id) {
-            "double_tap" -> {
-                checked = !DoubleTapZoom.isEnabled(context)
-                DoubleTapZoom.setEnabled(context, checked)
-            }
-            "blank_gaps" -> {
-                checked = !BlankGaps.isEnabled(context)
-                BlankGaps.setEnabled(context, checked)
-            }
-            "det_rotated" -> {
-                checked = !OcrEngine.isDetRotated(context)
-                OcrEngine.setDetRotated(context, checked)
-            }
-            "furigana_screen" -> {
-                checked = !OcrEngine.isDetFurigana(context, OcrEngine.PREF_DET_FURIGANA_SCREEN)
-                OcrEngine.setDetFurigana(context, checked, OcrEngine.PREF_DET_FURIGANA_SCREEN)
-            }
-            "furigana_camera" -> {
-                checked = !OcrEngine.isDetFurigana(context, OcrEngine.PREF_DET_FURIGANA_CAMERA)
-                OcrEngine.setDetFurigana(context, checked, OcrEngine.PREF_DET_FURIGANA_CAMERA)
-            }
-            "cap" -> {
-                checked = !prefs.getBoolean(
-                    OcrEngine.PREF_BOX_PLACEMENT_CAP, OcrEngine.DEF_BOX_PLACEMENT_CAP,
-                )
-                prefs.edit().putBoolean(OcrEngine.PREF_BOX_PLACEMENT_CAP, checked).apply()
-            }
+        val key = when (id) {
+            "double_tap" -> SettingsStore.KEY_DOUBLE_TAP_ZOOM
+            "blank_gaps" -> SettingsStore.KEY_BLANK_GAPS
+            "det_rotated" -> SettingsStore.KEY_DET_ROTATED
+            "furigana_screen" -> SettingsStore.KEY_FURIGANA_FILTER
+            "furigana_camera" -> SettingsStore.KEY_FURIGANA_FILTER_CAMERA
+            "cap" -> SettingsStore.KEY_BOX_PLACEMENT_CAP
             else -> return
         }
+        val checked = !settings.featureValue(key)
+        settings.setFeatureValue(key, checked)
         Log.d(TAG, "$id=$checked")
     }
 
-    private fun currentTuning(row: TuningRow): Float {
-        val raw = if (row.isInt) {
-            prefs.getInt(row.key, row.default.roundToInt()).toFloat()
-        } else {
-            prefs.getFloat(row.key, row.default)
-        }
-        return raw.coerceIn(row.min, row.max)
-    }
+    private fun currentTuning(row: TuningRow): Float =
+        settings.tuningValue(row.key).coerceIn(row.min, row.max)
 
     private fun setTuning(row: TuningRow, value: Float) {
         val v = value.coerceIn(row.min, row.max)
-        if (row.isInt) prefs.edit().putInt(row.key, v.roundToInt()).apply()
-        else prefs.edit().putFloat(row.key, v).apply()
+        settings.setTuningValue(row.key, if (row.isInt) v.roundToInt().toFloat() else v)
         Log.d(TAG, "tuning ${row.key}=$v")
     }
 
     private fun resetAll() {
-        val editor = prefs.edit()
-        DebugTuning.rows.forEach { row ->
-            if (row.isInt) editor.putInt(row.key, row.default.roundToInt())
-            else editor.putFloat(row.key, row.default)
-        }
-        DebugTuning.features.forEach { feature -> editor.putBoolean(feature.key, feature.default) }
-        editor.apply()
+        settings.resetDebugTuning()
         Toast.makeText(context, "All tuning reset to defaults", Toast.LENGTH_LONG).show()
     }
 
@@ -490,9 +449,7 @@ internal class RuneBookmarkScreen(
         loading = true
         build()
         scope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                AppDatabase.getDatabase(context).bookmarkDao().getAll()
-            }
+            val loaded = CoreDatabase.get(context).bookmarks(newestFirst)
             if (!active) return@launch
             rows = loaded
             BookmarkStore.replace(loaded)
@@ -514,12 +471,12 @@ internal class RuneBookmarkScreen(
             id == "bookmarks:close" -> close()
             id == "bookmarks:sort" -> {
                 newestFirst = !newestFirst
-                build()
+                reload()
             }
             id == "bookmarks:export" -> exportCsv()
             id.startsWith("bookmarks:remove:") -> {
                 val index = id.substringAfterLast(':').toIntOrNull() ?: return true
-                val bookmark = BookmarkSort.apply(rows, newestFirst).getOrNull(index) ?: return true
+                val bookmark = rows.getOrNull(index) ?: return true
                 remove(bookmark)
             }
             else -> return false
@@ -529,7 +486,7 @@ internal class RuneBookmarkScreen(
 
     private fun build() {
         if (!active) return
-        val sorted = BookmarkSort.apply(rows, newestFirst)
+        val sorted = rows
         val children = mutableListOf<RuneAppNode>()
         children += RuneAppNode.text(countLabel(), "caption")
         children += RuneAppNode.button(
@@ -566,21 +523,17 @@ internal class RuneBookmarkScreen(
 
     private fun remove(bookmark: Bookmark) {
         scope.launch {
-            withContext(Dispatchers.IO) {
-                AppDatabase.getDatabase(context).bookmarkDao().deleteByKey(
-                    bookmark.kanji, bookmark.reading, bookmark.dictionaryName,
-                )
-            }
+            BookmarkStore.remove(context, bookmark.key)
             Toast.makeText(context, "Removed ${bookmark.kanji}", Toast.LENGTH_SHORT).show()
             reload()
         }
     }
 
     private fun exportCsv() {
-        val csv = BookmarkCsv.render(BookmarkSort.apply(rows, newestFirst))
         scope.launch {
             try {
                 val file = withContext(Dispatchers.IO) {
+                    val csv = CoreDatabase.get(context).bookmarksCsv(newestFirst)
                     val dir = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
                     File(dir, BookmarkCsv.fileName(System.currentTimeMillis()))
                         .apply { writeText(csv, Charsets.UTF_8) }

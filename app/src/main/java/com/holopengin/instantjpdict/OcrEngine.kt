@@ -39,10 +39,10 @@ class OcrEngine(
     /**
      * #100: which furigana switch this engine obeys. Every instance serves one
      * entry point — the accessibility service's engine only runs overlay
-     * captures (screen), and [ShareImageActivity] builds its own, passing the
-     * camera key only for the viewfinder handoff.
+     * captures (screen), and [ShareImageActivity] builds its own, passing
+     * `furiganaCamera = true` only for the viewfinder handoff.
      */
-    private val furiganaPref: String = PREF_DET_FURIGANA_SCREEN,
+    private val furiganaCamera: Boolean = false,
 ) {
     @Volatile private var pageRecognizer: PageRecognizer? = null
     @Volatile private var pageRecognizerFailed = false
@@ -63,59 +63,35 @@ class OcrEngine(
     companion object {
         private const val TAG = "PPOCREngine"
 
-        const val PREFS_NAME = "instant_jp_dict_prefs"
-        const val PREF_DET_THRESH = "ppocr_det_thresh"
-        const val PREF_DET_UNCLIP = "ppocr_det_unclip_ratio"
-        const val PREF_X_OVERLAP = "x_overlap_thresh"
-        const val PREF_REC_SQUISH = "rec_squish_factor"
-        const val PREF_DET_ROTATED = "ppocr_det_rotated"
-        const val DEF_DET_ROTATED = true
-        const val PREF_DET_FURIGANA_SCREEN = "ppocr_det_furigana"
-        const val PREF_DET_FURIGANA_CAMERA = "ppocr_det_furigana_camera"
-        const val DEF_DET_FURIGANA = false
-        const val PREF_BOX_PLACEMENT_CAP = "box_placement_cap"
-        const val DEF_BOX_PLACEMENT_CAP = true
-
-        const val DEF_DET_LONG_SIDE = 960
         var DET_MODEL_SIZE = 896
         var BOX_LAYOUT_MODE = 1
         const val BOX_SNAP = 1
         var BOX_UNIFORM_SIZE = true
         var RUBY_TRIM_VERTICAL = true
 
-        const val DEF_DET_THRESH = 0.25f
-        const val DEF_DET_UNCLIP = 0.70f
-        const val DEF_X_OVERLAP = 0.40f
-        const val DEF_REC_SQUISH = 0.5f
-
         var REC_BATCH_SIZE = 4
         var REC_FANOUT = 4
 
         const val GAP_CHAR = '\u25CC'
 
-        fun getDetThresh(ctx: Context): Float =
-            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getFloat(PREF_DET_THRESH, DEF_DET_THRESH)
+        fun getDetThresh(ctx: Context): Float = SettingsStore.get(ctx).detThresh()
 
-        fun getDetLongSide(ctx: Context): Int = DEF_DET_LONG_SIDE
+        fun getDetLongSide(ctx: Context): Int = SettingsStore.get(ctx).detLongSide()
 
-        fun isDetRotated(ctx: Context): Boolean =
-            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(PREF_DET_ROTATED, DEF_DET_ROTATED)
+        fun isDetRotated(ctx: Context): Boolean = SettingsStore.get(ctx).detRotated()
 
-        fun setDetRotated(ctx: Context, enabled: Boolean) {
-            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putBoolean(PREF_DET_ROTATED, enabled).apply()
-        }
+        fun setDetRotated(ctx: Context, enabled: Boolean) =
+            SettingsStore.get(ctx).setDetRotated(enabled)
 
-        fun isDetFurigana(ctx: Context, key: String = PREF_DET_FURIGANA_SCREEN): Boolean =
-            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(key, DEF_DET_FURIGANA)
+        fun isDetFurigana(ctx: Context, camera: Boolean = false): Boolean =
+            SettingsStore.get(ctx).let {
+                if (camera) it.furiganaFilterCamera() else it.furiganaFilter()
+            }
 
-        fun setDetFurigana(ctx: Context, enabled: Boolean, key: String = PREF_DET_FURIGANA_SCREEN) {
-            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putBoolean(key, enabled).apply()
-        }
+        fun setDetFurigana(ctx: Context, enabled: Boolean, camera: Boolean = false) =
+            SettingsStore.get(ctx).let {
+                if (camera) it.setFuriganaFilterCamera(enabled) else it.setFuriganaFilter(enabled)
+            }
 
         private val VERTICAL_MIN_ASPECT = RotatedGeometry.VERTICAL_MIN_ASPECT
 
@@ -164,16 +140,10 @@ class OcrEngine(
         }
     }
 
-    private val prefs get() = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    private val capPlacement: Boolean
-        get() = prefs.getBoolean(PREF_BOX_PLACEMENT_CAP, DEF_BOX_PLACEMENT_CAP)
-
-    private val detUnclip: Float
-        get() = prefs.getFloat(PREF_DET_UNCLIP, DEF_DET_UNCLIP)
+    private val settings get() = SettingsStore.get(context)
 
     val recSquish: Float
-        get() = prefs.getFloat(PREF_REC_SQUISH, DEF_REC_SQUISH).coerceIn(0.2f, 1.0f)
+        get() = settings.recSquish().coerceIn(0.2f, 1.0f)
 
     fun isReady(): Boolean = pageRecognizer != null || !pageRecognizerFailed
 
@@ -259,22 +229,26 @@ class OcrEngine(
         return mapped
     }
 
-    private fun pageOptions(): PageOcrOptionsRecord = PageOcrOptionsRecord(
-        detModelSize = DET_MODEL_SIZE.toUInt(),
-        detLongSide = getDetLongSide(context).toUInt(),
-        detThresh = getDetThresh(context),
-        detUnclip = detUnclip,
-        detFurigana = isDetFurigana(context, furiganaPref),
-        detRotated = isDetRotated(context),
-        cap = capPlacement,
-        snap = BOX_LAYOUT_MODE == BOX_SNAP,
-        uniform = BOX_UNIFORM_SIZE,
-        rubyTrimVertical = RUBY_TRIM_VERTICAL && !isDetRotated(context),
-        recSquish = recSquish,
-        recWorkers = REC_FANOUT.toUInt(),
-        kanaSizeCorrection = true,
-        saveSamples = false,
-    )
+    private fun pageOptions(): PageOcrOptionsRecord {
+        val s = settings
+        val rotated = s.detRotated()
+        return PageOcrOptionsRecord(
+            detModelSize = DET_MODEL_SIZE.toUInt(),
+            detLongSide = s.detLongSide().toUInt(),
+            detThresh = s.detThresh(),
+            detUnclip = s.detUnclip(),
+            detFurigana = if (furiganaCamera) s.furiganaFilterCamera() else s.furiganaFilter(),
+            detRotated = rotated,
+            cap = s.boxPlacementCap(),
+            snap = BOX_LAYOUT_MODE == BOX_SNAP,
+            uniform = BOX_UNIFORM_SIZE,
+            rubyTrimVertical = RUBY_TRIM_VERTICAL && !rotated,
+            recSquish = s.recSquish().coerceIn(0.2f, 1.0f),
+            recWorkers = REC_FANOUT.toUInt(),
+            kanaSizeCorrection = true,
+            saveSamples = false,
+        )
+    }
 
     private fun PageQuad.toJpDictQuad(): JpDictQuad = JpDictQuad(
         QuadPoint(c0.x, c0.y),
@@ -345,7 +319,8 @@ class OcrEngine(
         val n = charCols.size
         if (n == 0 || seqLenTotal <= 0) return emptyList()
 
-        if (capPlacement) {
+        val s = settings
+        if (s.boxPlacementCap()) {
             val placed = CharPlacement.placeCells(
                 text = text,
                 charCols = charCols,

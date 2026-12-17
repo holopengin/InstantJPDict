@@ -17,7 +17,7 @@ import java.util.Locale
  *
  * A "dictionary" here is one downloadable artifact: a Yomitan-format zip
  * fetched from a pinned upstream URL ([url]), integrity-checked against [bytes]
- * and [sha256], then handed to `DictionaryImporter`. Dictionaries already
+ * and [sha256], then imported through the shared core. Dictionaries already
  * bundled in the APK (the Kanjium pitch accents, #43) are not listed — they
  * are installed at first launch and need no catalog row.
  */

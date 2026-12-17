@@ -6,7 +6,7 @@ import android.content.Context
  * Pure double-tap zoom toggle math for the screenshot overlay (#59).
  *
  * The math takes no Android types and stays JVM-unit-testable; only
- * [isEnabled]/[setEnabled] touch SharedPreferences.
+ * [isEnabled]/[setEnabled] touch the shared [SettingsStore].
  *
  * #72: the feature is opt-in and OFF by default. While it is on, a single tap
  * on empty space cannot close until the double-tap window has expired, because
@@ -46,19 +46,12 @@ object DoubleTapZoom {
     data class ZoomState(val scale: Float, val transX: Float, val transY: Float)
 
     /** #72: double-tap zoom is opt-in; see the class doc for why it is off. */
-    const val PREF_ENABLED = "double_tap_zoom_enabled"
     const val DEF_ENABLED = false
 
-    fun isEnabled(ctx: Context): Boolean =
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(PREF_ENABLED, DEF_ENABLED)
+    fun isEnabled(ctx: Context): Boolean = SettingsStore.get(ctx).doubleTapZoom()
 
-    fun setEnabled(ctx: Context, enabled: Boolean) {
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(PREF_ENABLED, enabled)
-            .apply()
-    }
+    fun setEnabled(ctx: Context, enabled: Boolean) =
+        SettingsStore.get(ctx).setDoubleTapZoom(enabled)
 
     /**
      * Toggle zoom around ([focusX], [focusY]) — same focus math as the

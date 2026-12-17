@@ -24,12 +24,12 @@ class DebugTuningTest {
     fun the_reset_owns_every_tunable_the_debug_screen_shows() {
         assertEquals(
             listOf(
-                OcrEngine.PREF_DET_THRESH,
-                OcrEngine.PREF_DET_UNCLIP,
-                OcrEngine.PREF_X_OVERLAP,
-                OcrEngine.PREF_REC_SQUISH,
-                OverlayBackdrop.PREF_SCREENSHOT_ALPHA,
-                ProtoCrosshairView.PREF_GAP,
+                SettingsStore.KEY_DET_THRESH,
+                SettingsStore.KEY_DET_UNCLIP,
+                SettingsStore.KEY_X_OVERLAP,
+                SettingsStore.KEY_REC_SQUISH,
+                SettingsStore.KEY_OVERLAY_SCREENSHOT_ALPHA,
+                SettingsStore.KEY_CROSSHAIR_GAP,
             ),
             DebugTuning.rows.map { it.key },
         )
@@ -41,12 +41,12 @@ class DebugTuningTest {
         // so the tuning reset deliberately does not own it (see DebugTuning).
         assertEquals(
             listOf(
-                DoubleTapZoom.PREF_ENABLED,
-                BlankGaps.PREF_ENABLED,
-                OcrEngine.PREF_DET_ROTATED,
-                OcrEngine.PREF_DET_FURIGANA_SCREEN,
-                OcrEngine.PREF_DET_FURIGANA_CAMERA,
-                OcrEngine.PREF_BOX_PLACEMENT_CAP,
+                SettingsStore.KEY_DOUBLE_TAP_ZOOM,
+                SettingsStore.KEY_BLANK_GAPS,
+                SettingsStore.KEY_DET_ROTATED,
+                SettingsStore.KEY_FURIGANA_FILTER,
+                SettingsStore.KEY_FURIGANA_FILTER_CAMERA,
+                SettingsStore.KEY_BOX_PLACEMENT_CAP,
             ),
             DebugTuning.features.map { it.key },
         )

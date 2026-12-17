@@ -2,7 +2,7 @@ package com.holopengin.instantjpdict
 
 import android.content.Context
 import android.util.Log
-import com.google.gson.Gson
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.util.CharLm
 import com.holopengin.instantjpdict.util.ComponentTable
 import com.holopengin.instantjpdict.util.Deinflector
@@ -26,7 +26,6 @@ import kotlinx.coroutines.withContext
  * lives in the controller, which is JVM-unit-testable.
  */
 object OverlayEnvironment {
-    private val gson = Gson()
 
     /**
      * Configure [controller] and start the optional #44 table loads on
@@ -35,8 +34,7 @@ object OverlayEnvironment {
      */
     fun prepare(context: Context, controller: OcrOverlayStateController, scope: CoroutineScope) {
         controller.deinflector = Deinflector(java.io.InputStreamReader(context.assets.open("deinflect.json")))
-        controller.dictionaryProvider = AndroidDictionaryProvider(context)
-        controller.gson = gson
+        controller.core = CoreDatabase.get(context)
 
         // #67: mirror the saved headwords so the popup can show bookmarked state
         // without a database read on the main thread. Off the main thread with

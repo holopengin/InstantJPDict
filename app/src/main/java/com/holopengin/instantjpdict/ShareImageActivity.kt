@@ -165,8 +165,7 @@ class ShareImageActivity : AppCompatActivity() {
                 ) != InheritedOrientation.NO_HOLD
                 engine = OcrEngine(
                     this@ShareImageActivity,
-                    if (fromCamera) OcrEngine.PREF_DET_FURIGANA_CAMERA
-                    else OcrEngine.PREF_DET_FURIGANA_SCREEN,
+                    furiganaCamera = fromCamera,
                 )
             }
             engineConstruction?.join()

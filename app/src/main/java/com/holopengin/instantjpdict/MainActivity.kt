@@ -15,13 +15,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.holopengin.instantjpdict.data.AppDatabase
-import com.holopengin.instantjpdict.data.DictionaryImporter
-import com.holopengin.instantjpdict.util.PitchAccent
+import com.holopengin.instantjpdict.data.CoreDatabase
 import dev.rune.RuneView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The app's front door, now rendered by Rune.
@@ -33,9 +30,9 @@ import kotlinx.coroutines.withContext
  * card, the top-level buttons and the settings card — comes from the Rune app
  * mode, driven by [RuneAppModel] through [RuneAppHost].
  *
- * The behaviour is the Harbour flow unchanged: the same SharedPreferences keys,
- * the same dialog/launch entry points, the same one-shot shortcut routing and
- * the same status banner. Only the surface changed.
+ * The behaviour is the Harbour flow unchanged: the shared settings surface, the
+ * same dialog/launch entry points, the same one-shot shortcut routing and the
+ * same status banner. Only the surface changed.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -301,28 +298,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** #43: first-launch install of the pitch dictionary vendored in the APK. */
+    /** #43: first-launch install of the bundled dictionaries vendored in the APK. */
     private fun ensureBundledPitchDictionary() {
         lifecycleScope.launch {
-            val installed = withContext(Dispatchers.IO) {
-                AppDatabase.getDatabase(applicationContext)
-                    .dictionaryDao()
-                    .findBuiltInDictionary() != null
-            }
-            if (!installed) installBundledPitchDictionary()
-        }
-    }
-
-    private fun installBundledPitchDictionary() {
-        lifecycleScope.launch {
-            try {
-                val result = DictionaryImporter(applicationContext)
-                    .importBundledAsset(PitchAccent.BUNDLED_ASSET) {}
-                result.onFailure { e ->
-                    Log.e("MainActivity", "bundled pitch dictionary install failed", e)
-                }
-            } catch (e: Exception) {
-                Log.e("MainActivity", "bundled pitch dictionary install failed", e)
+            val result = CoreDatabase.get(applicationContext)
+                .ensureBundledDictionaries(applicationContext)
+            result.onFailure { e ->
+                Log.e("MainActivity", "bundled dictionary install failed", e)
             }
         }
     }
@@ -337,22 +319,17 @@ class MainActivity : AppCompatActivity() {
         model.setStatus("Importing...")
         lifecycleScope.launch {
             try {
-                val importer = DictionaryImporter(applicationContext)
-                val result = importer.importZip(uri, name) { progress ->
+                val result = CoreDatabase.get(applicationContext).importZip(applicationContext, uri) { progress ->
                     lifecycleScope.launch(Dispatchers.Main) {
                         model.setStatus("Importing: $progress entries...")
                     }
                 }
-                withContext(Dispatchers.Main) {
-                    model.setStatus(result.fold(
-                        onSuccess = { count -> "Imported $count entries" },
-                        onFailure = { e -> "Error: ${e.message}" }
-                    ))
-                }
+                model.setStatus(result.fold(
+                    onSuccess = { count -> "Imported $count entries" },
+                    onFailure = { e -> "Error: ${e.message}" }
+                ))
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    model.setStatus("Error initializing importer: ${e.message}")
-                }
+                model.setStatus("Error initializing importer: ${e.message}")
             }
         }
     }

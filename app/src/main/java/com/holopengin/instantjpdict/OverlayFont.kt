@@ -1,10 +1,11 @@
 package com.holopengin.instantjpdict
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.util.Log
 import android.widget.TextView
+import uniffi.nav_graph_core.overlayFontAssetName
+import uniffi.nav_graph_core.overlayFontFaceNormalize
 
 /**
  * #84: the face the OCR overlay paints in — sans/gothic (Noto Sans JP) or
@@ -22,15 +23,12 @@ import android.widget.TextView
  * highlight. (A `Typeface.BOLD` request against a single-font family selects
  * the same Regular outlines, not a heavier face.)
  *
- * The choice is stored as a string in [OcrEngine.PREFS_NAME] under [PREF_FACE]
- * — the one store every other overlay setting uses — and read at the point of
- * use (overlay construction), so the next lookup picks a change up.
- * [DEFAULT_FACE] is the sans face, the appearance the overlay had before the
- * switch existed.
+ * The choice lives in the shared [SettingsStore] (`overlay_font`) and is read
+ * at the point of use (overlay construction), so the next lookup picks a change
+ * up. [DEFAULT_FACE] is the sans face, the appearance the overlay had before
+ * the switch existed.
  */
 object OverlayFont {
-    /** SharedPreferences key (#84), in [OcrEngine.PREFS_NAME] like every other toggle. */
-    const val PREF_FACE = "overlay_font_face"
     const val FACE_SANS = "sans"
     const val FACE_SERIF = "serif"
 
@@ -54,27 +52,18 @@ object OverlayFont {
      * a hairline); GSUB `vert`+`vrt2` and the vertical metrics are preserved and
      * verified — see the licence notices under assets/licenses/notices/.
      */
-    const val SANS_ASSET = "fonts/NotoSansJP-Regular.ttf"
-    const val SERIF_ASSET = "fonts/NotoSerifJP-Regular.ttf"
+    val SANS_ASSET: String = "fonts/${overlayFontAssetName(FACE_SANS)}"
+    val SERIF_ASSET: String = "fonts/${overlayFontAssetName(FACE_SERIF)}"
 
     /** A stored value this build does not know reads as the default, never as a crash. */
-    fun normalize(stored: String?): String = if (stored == FACE_SERIF) FACE_SERIF else FACE_SANS
+    fun normalize(stored: String?): String = overlayFontFaceNormalize(stored.orEmpty())
 
     /** The asset a face value names, defaulting exactly like [normalize]. */
     fun assetOf(face: String?): String = if (normalize(face) == FACE_SERIF) SERIF_ASSET else SANS_ASSET
 
-    fun read(prefs: SharedPreferences): String = normalize(prefs.getString(PREF_FACE, DEFAULT_FACE))
+    fun face(ctx: Context): String = normalize(SettingsStore.get(ctx).overlayFont())
 
-    fun write(prefs: SharedPreferences, face: String) {
-        prefs.edit().putString(PREF_FACE, normalize(face)).apply()
-    }
-
-    fun face(ctx: Context): String = read(prefsOf(ctx))
-
-    fun setFace(ctx: Context, face: String) = write(prefsOf(ctx), face)
-
-    private fun prefsOf(ctx: Context): SharedPreferences =
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
+    fun setFace(ctx: Context, face: String) = SettingsStore.get(ctx).setOverlayFont(face)
 
     private val lock = Any()
     private var cachedFace: String? = null

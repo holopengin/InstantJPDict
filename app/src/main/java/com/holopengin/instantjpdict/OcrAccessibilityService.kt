@@ -1283,8 +1283,7 @@ class OcrAccessibilityService : AccessibilityService() {
         // While the Rune overlay is up its full-screen RuneView owns keys.
         // Handle the global shortcut only when no overlay is showing.
         if (!overlayActive) {
-            val prefs = getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE)
-            val globalShortcutEnabled = prefs.getBoolean("global_shortcut_enabled", false)
+            val globalShortcutEnabled = SettingsStore.get(this).globalShortcutEnabled()
             
             if (!globalShortcutEnabled) {
                 pressedKeys.clear()

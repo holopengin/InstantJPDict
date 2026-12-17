@@ -37,13 +37,14 @@ class RubyBaseStyleTest {
     }
 
     @Test
-    fun parsedDefinitionRuby_alwaysTakesBodyPath() {
-        // parseDefinition is the only producer of DefinitionNode.Ruby, and it
-        // builds every one with isMini = true — so renderDefinition always
-        // resolves body ruby through BODY, never TERM.
-        val nodes = OcrOverlayStateController().parseDefinition(
-            mapOf("tag" to "ruby", "content" to listOf("漢字", mapOf("content" to "かんじ")))
+    fun decodedDefinitionRuby_alwaysTakesBodyPath() {
+        // The shared formatter JSON produces definition ruby; the Kotlin decoder
+        // maps every ruby to isMini = true so renderDefinition always resolves
+        // body ruby through BODY, never TERM.
+        val entries = FormattedEntryJson.decodeEntries(
+            """[{"term":"漢字","reading_groups":[{"reading":"かんじ","headwords":[{"kanji":"漢字","onyomi":null,"kunyomi":null}],"sense_groups":[{"tags":[],"senses":[{"index":1,"nodes":[{"Ruby":{"term":"漢字","reading":"かんじ"}}]}],"is_forms":false,"header":[],"trailing":[]}],"is_kanji_entry":false,"pitch_positions":[],"render_senses":true}],"deinflection":null,"dictionary_name":"JMdict","bookmark":null,"bookmark_saved":false}]"""
         )
+        val nodes = entries.single().readingGroups.single().senseGroups.single().senses.single().nodes
         assertEquals(1, nodes.size)
         val ruby = nodes.single() as DefinitionNode.Ruby
         assertEquals("漢字", ruby.term)

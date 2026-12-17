@@ -7,7 +7,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** #67: bookmark identity, viewer ordering and CSV escaping are pure logic. */
+/** #67: bookmark identity, CSV escaping and plain-text flattening. */
 class BookmarkExportTest {
 
     private fun bookmark(
@@ -51,38 +51,6 @@ class BookmarkExportTest {
         val after = BookmarkCandidate("君", "きみ", "JMdict", "new, corrected")
         assertEquals(before.key, after.key)
         assertEquals(BookmarkKey("君", "きみ", "JMdict"), after.key)
-    }
-
-    // —— ordering ———————————————————————————————————————————————
-
-    @Test
-    fun default_order_is_oldest_first() {
-        val rows = listOf(
-            bookmark("b", "b", "d", createdAt = 20, id = 2),
-            bookmark("a", "a", "d", createdAt = 10, id = 1),
-            bookmark("c", "c", "d", createdAt = 30, id = 3)
-        )
-        assertEquals(listOf("a", "b", "c"), BookmarkSort.apply(rows, newestFirst = false).map { it.kanji })
-    }
-
-    @Test
-    fun recency_option_is_newest_first() {
-        val rows = listOf(
-            bookmark("b", "b", "d", createdAt = 20, id = 2),
-            bookmark("a", "a", "d", createdAt = 10, id = 1),
-            bookmark("c", "c", "d", createdAt = 30, id = 3)
-        )
-        assertEquals(listOf("c", "b", "a"), BookmarkSort.apply(rows, newestFirst = true).map { it.kanji })
-    }
-
-    @Test
-    fun timestamp_ties_break_on_id_deterministically() {
-        val rows = listOf(
-            bookmark("first", "x", "d", createdAt = 5, id = 1),
-            bookmark("second", "x", "d", createdAt = 5, id = 2)
-        )
-        assertEquals(listOf("first", "second"), BookmarkSort.apply(rows, newestFirst = false).map { it.kanji })
-        assertEquals(listOf("second", "first"), BookmarkSort.apply(rows, newestFirst = true).map { it.kanji })
     }
 
     // —— CSV escaping ———————————————————————————————————————————

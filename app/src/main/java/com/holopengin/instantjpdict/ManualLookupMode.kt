@@ -1,7 +1,6 @@
 package com.holopengin.instantjpdict
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * #108: what the manual lookup box searches against.
@@ -32,27 +31,16 @@ enum class ManualLookupMode(
     );
 
     companion object {
-        /** Same preference file as the other input preferences (#84, #106). */
-        const val PREFS_NAME = OcrEngine.PREFS_NAME
-        const val PREF_KEY = "manual_lookup_mode"
-
         val DEFAULT = JP_TO_EN
 
         /** Unknown or missing values fall back to the default, never throw. */
         fun fromStored(value: String?): ManualLookupMode =
             entries.firstOrNull { it.storedValue == value } ?: DEFAULT
 
-        fun read(prefs: SharedPreferences): ManualLookupMode =
-            fromStored(prefs.getString(PREF_KEY, DEFAULT.storedValue))
-
-        fun write(prefs: SharedPreferences, mode: ManualLookupMode) {
-            prefs.edit().putString(PREF_KEY, mode.storedValue).apply()
-        }
-
         fun read(context: Context): ManualLookupMode =
-            read(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+            fromStored(SettingsStore.get(context).manualLookupMode())
 
         fun write(context: Context, mode: ManualLookupMode) =
-            write(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE), mode)
+            SettingsStore.get(context).setManualLookupMode(mode.storedValue)
     }
 }

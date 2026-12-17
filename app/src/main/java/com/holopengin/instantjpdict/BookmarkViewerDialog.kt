@@ -14,10 +14,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.holopengin.instantjpdict.data.AppDatabase
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.data.Bookmark
 import com.holopengin.instantjpdict.util.BookmarkCsv
-import com.holopengin.instantjpdict.util.BookmarkSort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,7 +40,7 @@ object BookmarkViewerDialog {
 
     fun show(context: Context) {
         val ui = HarbourUi.of(context)
-        val db = AppDatabase.getDatabase(context)
+        val core = CoreDatabase.get(context)
         val owner = context as? LifecycleOwner ?: return
 
         val countLabel = ui.label("")
@@ -67,26 +66,23 @@ object BookmarkViewerDialog {
         var newestFirst = false
         var rows: List<Bookmark> = emptyList()
 
-        fun renderRows(onRemoved: () -> Unit) {
+        lateinit var reload: () -> Unit
+        fun renderRows() {
             listContainer.removeAllViews()
-            BookmarkSort.apply(rows, newestFirst).forEach { bookmark ->
+            rows.forEach { bookmark ->
                 listContainer.addView(row(context, ui, bookmark) {
                     owner.lifecycleScope.launch {
-                        withContext(Dispatchers.IO) {
-                            db.bookmarkDao().deleteByKey(
-                                bookmark.kanji, bookmark.reading, bookmark.dictionaryName
-                            )
-                        }
+                        BookmarkStore.remove(context, bookmark.key)
                         Toast.makeText(context, "Removed ${bookmark.kanji}", Toast.LENGTH_SHORT).show()
-                        onRemoved()
+                        reload()
                     }
                 })
             }
         }
 
-        fun reload() {
+        reload = {
             owner.lifecycleScope.launch {
-                val loaded = withContext(Dispatchers.IO) { db.bookmarkDao().getAll() }
+                val loaded = core.bookmarks(newestFirst)
                 rows = loaded
                 BookmarkStore.replace(loaded)
                 countLabel.text = when (loaded.size) {
@@ -94,7 +90,7 @@ object BookmarkViewerDialog {
                     1 -> "1 bookmarked word"
                     else -> "${loaded.size} bookmarked words"
                 }
-                renderRows { reload() }
+                renderRows()
             }
         }
 
@@ -102,12 +98,12 @@ object BookmarkViewerDialog {
         sortButton = ui.outlinedButton(sortLabel(newestFirst)) {
             newestFirst = !newestFirst
             sortButton.text = sortLabel(newestFirst)
-            renderRows { reload() }
+            reload()
         }
         val exportButton = ui.tonalButton("Export CSV") {
             // Sorted the same way the list is shown: what is exported is what the
             // user is looking at.
-            exportCsv(context, BookmarkSort.apply(rows, newestFirst))
+            exportCsv(context, rows)
         }
         // The control row shares width evenly; keep the accent on Export.
         sortButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

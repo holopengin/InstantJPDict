@@ -60,8 +60,7 @@ class ProtoCrosshairView(context: Context) : View(context) {
     }
 
     private fun gapPxFor(w: Int, h: Int): Float {
-        val fraction = context.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .getFloat(PREF_GAP, DEF_GAP)
+        val fraction = SettingsStore.get(context).crosshairGap()
         return (minOf(w, h) * fraction).toInt().toFloat()
     }
 
@@ -76,7 +75,7 @@ class ProtoCrosshairView(context: Context) : View(context) {
         // lines enclose is square. Scaling each axis by its own dimension makes the gap
         // a different fraction of each side — a tall rectangle on a portrait screen,
         // which is not what the reticle means. The value comes from the tuning slider
-        // (PREF_GAP), re-read on resume, so it can be judged in the hand.
+        // (crosshair_gap), re-read on resume, so it can be judged in the hand.
         val gap = gapPx
         canvas.drawLine(0f, cy - gap, width.toFloat(), cy - gap, linePaint)
         canvas.drawLine(0f, cy + gap, width.toFloat(), cy + gap, linePaint)
@@ -93,7 +92,7 @@ class ProtoCrosshairView(context: Context) : View(context) {
          * SHORT side — the same distance on both axes, so the box the four lines
          * enclose is square. Now a tuning slider (MainActivity's tunable row), so the
          * band can be judged in the hand; this is only the default, and a stored
-         * slider value (PREF_GAP) wins over it. It also sets the slider's start point
+         * slider value (crosshair_gap) wins over it. It also sets the slider's start point
          * and the reset-to-defaults value, because both read this constant through
          * [DEF_GAP] rather than repeating the number.
          *
@@ -102,8 +101,7 @@ class ProtoCrosshairView(context: Context) : View(context) {
          */
         const val CROSSHAIR_GAP_FRACTION = 0.02f
 
-        /** Tuning key + default for the gap slider. */
-        const val PREF_GAP = "crosshair_gap"
+        /** Default for the gap slider (stored in the shared settings store). */
         const val DEF_GAP = CROSSHAIR_GAP_FRACTION
     }
 }

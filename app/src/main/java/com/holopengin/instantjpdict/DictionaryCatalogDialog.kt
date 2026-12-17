@@ -20,10 +20,8 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
-import com.holopengin.instantjpdict.data.AppDatabase
-import com.holopengin.instantjpdict.data.DictionaryDownloader
-import com.holopengin.instantjpdict.data.DictionaryImporter
-import com.holopengin.instantjpdict.data.GlossIndexer
+import com.holopengin.instantjpdict.data.CatalogDownloads
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.util.CatalogEntry
 import com.holopengin.instantjpdict.util.DictionaryCatalog
 import com.holopengin.instantjpdict.util.ImportProgress
@@ -61,11 +59,10 @@ import java.net.UnknownHostException
  * retires the old `CatalogPalette`, which existed only because the dialog was
  * not themed.
  *
- * Two things this deliberately reuses rather than reimplements:
- *  - `DictionaryImporter.importZip` for the actual insert, so the catalog and
- *    the file picker write rows through one path; and
- *  - `DictionaryMeta` for installed state, so the row says "Installed" from the
- *    same truth the manager uses.
+ * Two things this deliberately reuses rather than reimplements: the shared core
+ * `CoreDatabase.importZipFile` for the actual insert, and `CoreDatabase.dictionaries`
+ * for installed state, so the row says "Installed" from the same truth the
+ * manager uses.
  *
  * Rows name each dictionary's licence, but the full texts live in the main
  * screen's Licenses & attribution surface — the catalog carries no copy of its
@@ -100,9 +97,7 @@ object DictionaryCatalogDialog {
             main.post(block)
         }
 
-        val downloader = DictionaryDownloader(context)
-        val importer = DictionaryImporter(context)
-        val dao = AppDatabase.getDatabase(context).dictionaryDao()
+        val core = CoreDatabase.get(context)
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -189,9 +184,7 @@ object DictionaryCatalogDialog {
             // #71 follow-up: carry `catalogId` so the two JMdict variants, whose
             // upstream titles are identical, resolve to exactly one installed
             // row rather than both.
-            val installed = withContext(Dispatchers.IO) {
-                dao.getAllDictionaries().map { InstalledDictionary(it.name, it.catalogId) }
-            }
+            val installed = core.dictionaries().map { InstalledDictionary(it.name, it.catalogId) }
             installedIds = DictionaryCatalog.installedIds(entries, installed)
             ui { refreshRows() }
         }
@@ -201,7 +194,7 @@ object DictionaryCatalogDialog {
             row.showBusy("Preparing…", cancellable = true)
             jobs[entry.id] = scope.launch {
                 try {
-                    val result = downloader.download(entry) { written ->
+                    val result = CatalogDownloads.download(context, entry) { written ->
                         ui { row.showDownloadProgress(written, entry.bytes, entry.fileName()) }
                     }
                     // The file is held here so the finally below can delete
@@ -219,7 +212,7 @@ object DictionaryCatalogDialog {
                         // be interrupted, because a half-written dictionary
                         // has no completion marker and would look installed.
                         val imported = withContext(NonCancellable) {
-                            importer.importZip(Uri.fromFile(file), entry.name, catalogId = entry.id) { n ->
+                            core.importZipFile(file, builtIn = false, catalogId = entry.id) { n ->
                                 ui {
                                     row.showBusy(
                                         ImportProgress.importing(
@@ -275,7 +268,7 @@ object DictionaryCatalogDialog {
                     jobs[entry.id] = scope.launch {
                         try {
                             val removed = withContext(Dispatchers.IO) {
-                                val metas = dao.getAllDictionaries()
+                                val metas = core.dictionaries()
                                 // A catalog install carries its id; a file-picker
                                 // install is matched by its title family instead.
                                 val meta = metas.firstOrNull { it.catalogId == entry.id }
@@ -286,11 +279,7 @@ object DictionaryCatalogDialog {
                                 if (meta == null) {
                                     false
                                 } else {
-                                    dao.deleteEntriesForDictionary(meta.id)
-                                    dao.deleteGlossesForDictionary(meta.id)
-                                    dao.deleteTagsForDictionary(meta.id)
-                                    dao.deleteDictionary(meta.id)
-                                    GlossIndexer.rebuild(AppDatabase.getDatabase(context))
+                                    core.deleteDictionary(meta.id)
                                     true
                                 }
                             }

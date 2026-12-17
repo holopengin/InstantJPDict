@@ -2,6 +2,7 @@ package com.holopengin.instantjpdict.util
 
 import android.content.Context
 import com.holopengin.instantjpdict.JpDictRect
+import com.holopengin.instantjpdict.SettingsStore
 import com.holopengin.instantjpdict.LineResult
 import com.holopengin.instantjpdict.OcrEngine
 import com.holopengin.instantjpdict.rawTopK
@@ -59,17 +60,12 @@ import uniffi.nav_graph_core.blankGapsPlan
  * plus a "yes" spends a second call on it.
  */
 object BlankGaps {
-    const val PREF_ENABLED = "blank_gaps_enabled"
     const val DEF_ENABLED = true
 
-    fun isEnabled(ctx: Context): Boolean =
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(PREF_ENABLED, DEF_ENABLED)
+    fun isEnabled(ctx: Context): Boolean = SettingsStore.get(ctx).blankGaps()
 
-    fun setEnabled(ctx: Context, enabled: Boolean) {
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putBoolean(PREF_ENABLED, enabled).apply()
-    }
+    fun setEnabled(ctx: Context, enabled: Boolean) =
+        SettingsStore.get(ctx).setBlankGaps(enabled)
 
     /** [apply] when the setting is on, else the line unchanged. */
     fun applyIfEnabled(ctx: Context, line: LineResult): LineResult =

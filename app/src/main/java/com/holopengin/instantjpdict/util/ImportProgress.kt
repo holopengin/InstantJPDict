@@ -73,9 +73,13 @@ object ImportProgress {
     fun failure(reason: String?): String {
         val detail = reason ?: ""
         val explanation = when {
-            detail.contains("hash") && detail.contains("does not match") ->
+            (detail.contains("hash", ignoreCase = true) &&
+                (detail.contains("does not match", ignoreCase = true) ||
+                    detail.contains("mismatch", ignoreCase = true))) ||
+                (detail.contains("SHA-256") && detail.contains("mismatch", ignoreCase = true)) ->
                 "Download failed — the file does not match its pinned SHA-256, so it was discarded."
-            detail.contains("bytes, expected") || detail.contains("unexpected end") ->
+            detail.contains("bytes, expected") || detail.contains("unexpected end") ||
+                detail.contains("size mismatch", ignoreCase = true) ->
                 "Download failed — the download was interrupted, so the partial file was discarded."
             detail.contains("Failed to open input stream") ->
                 "Download failed — the downloaded file could not be opened."

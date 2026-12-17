@@ -2,13 +2,9 @@ package com.holopengin.instantjpdict
 
 import android.content.Context
 import android.graphics.Rect
-import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
-import com.holopengin.instantjpdict.data.AppDatabase
-import com.holopengin.instantjpdict.data.DictionaryEntry
-import com.holopengin.instantjpdict.data.GlossIndexer
 import kotlin.math.abs
 
 data class JpDictRect(
@@ -118,71 +114,6 @@ data class LineBox(
 
 fun JpDictRect.toAndroidRect(): Rect = Rect(left, top, right, bottom)
 fun Rect.toJpDictRect(): JpDictRect = JpDictRect(left, top, right, bottom)
-
-interface DictionaryProvider {
-    suspend fun findByTexts(texts: List<String>): List<DictionaryEntry>
-
-    /**
-     * #108: English gloss search. Default empty so a test provider written for
-     * the term path does not have to opt in; the Android provider implements it.
-     */
-    suspend fun findByDefinition(query: String, limit: Int): List<DictionaryEntry> = emptyList()
-
-    /**
-     * The slower gloss scan that removes JSON key spellings first. The fast
-     * scan calls it only when the first pass found no real gloss match.
-     */
-    suspend fun findByDefinitionExcludingKeys(query: String, limit: Int): List<DictionaryEntry> = emptyList()
-
-    /** dictionaryId → display name, for per-entry source labels. */
-    suspend fun dictionaryNames(): Map<Int, String>
-}
-
-class AndroidDictionaryProvider(private val context: Context) : DictionaryProvider {
-    private companion object {
-        const val TAG = "DictionaryProvider"
-    }
-
-    override suspend fun findByTexts(texts: List<String>): List<DictionaryEntry> {
-        val db = AppDatabase.getDatabase(context)
-        return db.dictionaryDao().findByTexts(texts)
-    }
-
-    override suspend fun findByDefinition(query: String, limit: Int): List<DictionaryEntry> {
-        val dao = AppDatabase.getDatabase(context).dictionaryDao()
-
-        // The index is an optimisation, never a prerequisite. If building or
-        // querying it fails, the same bounded scan the app shipped before the
-        // index still answers the lookup. The exception is logged so the debug
-        // build can name the cause instead of showing an empty screen.
-        val fts = DefinitionSearch.ftsQuery(query)
-        if (fts != null) {
-            GlossIndexer.requestIndex(context)
-            // A partially built index must not answer a query with half the
-            // dictionary. While the build runs, use the scan; the next query
-            // after it finishes gets the indexed path.
-            if (!GlossIndexer.isIndexing()) {
-                try {
-                    val indexed = dao.findByDefinitionFts(fts, limit)
-                    if (indexed.isNotEmpty()) return indexed
-                } catch (e: Exception) {
-                    Log.e(TAG, "Indexed definition search failed; using the scan fallback", e)
-                }
-            }
-        }
-        return dao.findByDefinition(query, limit)
-    }
-
-    override suspend fun findByDefinitionExcludingKeys(query: String, limit: Int): List<DictionaryEntry> {
-        val db = AppDatabase.getDatabase(context)
-        return db.dictionaryDao().findByDefinitionExcludingKeys(query, limit)
-    }
-
-    override suspend fun dictionaryNames(): Map<Int, String> {
-        val db = AppDatabase.getDatabase(context)
-        return db.dictionaryDao().getAllDictionaries().associate { it.id to it.name }
-    }
-}
 
 object JpDictGravity {
     const val NONE = 0

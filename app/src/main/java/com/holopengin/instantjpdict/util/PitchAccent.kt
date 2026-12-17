@@ -1,7 +1,7 @@
 package com.holopengin.instantjpdict.util
 
 import android.content.Context
-import com.holopengin.instantjpdict.OcrEngine
+import com.holopengin.instantjpdict.SettingsStore
 import uniffi.nav_graph_core.pitchFallsBeyondWord
 import uniffi.nav_graph_core.pitchMoraeOf
 import uniffi.nav_graph_core.pitchPattern
@@ -17,12 +17,10 @@ import uniffi.nav_graph_core.pitchReadingOf
  * implementation (`core/src/util/pitch.rs` + `core/src/util/japanese.rs`,
  * exposed through `nav_graph_core`'s UniFFI surface), so the parsing rules and
  * the Tokyo contour have one source of truth. Only [isEnabled]/[setEnabled]
- * touch SharedPreferences — they stay here because nothing crosses the
+ * touch the shared settings store — they stay here because nothing crosses the
  * boundary that understands an Android context.
  */
 object PitchAccent {
-    /** SharedPreferences key for the pitch-accent toggle (#43). */
-    const val PREF_PITCH_ENABLED = "pitch_accent_enabled"
     const val DEF_PITCH_ENABLED = false
 
     /**
@@ -34,16 +32,10 @@ object PitchAccent {
      */
     const val BUNDLED_ASSET = "dictionaries/kanjium_pitch_accents.zip"
 
-    fun isEnabled(ctx: Context): Boolean =
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(PREF_PITCH_ENABLED, DEF_PITCH_ENABLED)
+    fun isEnabled(ctx: Context): Boolean = SettingsStore.get(ctx).pitchAccent()
 
-    fun setEnabled(ctx: Context, enabled: Boolean) {
-        ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(PREF_PITCH_ENABLED, enabled)
-            .apply()
-    }
+    fun setEnabled(ctx: Context, enabled: Boolean) =
+        SettingsStore.get(ctx).setPitchAccent(enabled)
 
     /**
      * Split a reading into morae. Each kana is one mora, except small kana

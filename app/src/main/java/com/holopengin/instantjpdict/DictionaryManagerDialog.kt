@@ -16,9 +16,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.CircularProgressIndicator
-import com.holopengin.instantjpdict.data.AppDatabase
+import com.holopengin.instantjpdict.data.CoreDatabase
 import com.holopengin.instantjpdict.data.DictionaryMeta
-import com.holopengin.instantjpdict.data.GlossIndexer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,7 +38,7 @@ object DictionaryManagerDialog {
 
     fun show(context: Context, onInstallZip: () -> Unit) {
         val ui = HarbourUi.of(context)
-        val db = AppDatabase.getDatabase(context)
+        val core = CoreDatabase.get(context)
         val lifecycleOwner = context as? LifecycleOwner
 
         val root = LinearLayout(context).apply {
@@ -94,7 +93,7 @@ object DictionaryManagerDialog {
         root.addView(card)
 
         val adapter = DictionaryAdapter(ui) { dict ->
-            confirmDelete(context, ui, db, lifecycleOwner, dict) { reload(context, recyclerView, empty) }
+            confirmDelete(context, ui, core, lifecycleOwner, dict) { reload(context, recyclerView, empty) }
         }
         recyclerView.adapter = adapter
 
@@ -115,7 +114,7 @@ object DictionaryManagerDialog {
                 super.clearView(recyclerView, viewHolder)
                 lifecycleOwner?.lifecycleScope?.launch(Dispatchers.IO) {
                     adapter.dictionaries.forEachIndexed { index, dict ->
-                        db.dictionaryDao().updatePriority(dict.id, index)
+                        CoreDatabase.get(context).updateDictionaryPriority(dict.id, index)
                     }
                 }
             }
@@ -145,10 +144,10 @@ object DictionaryManagerDialog {
 
     /** Reload the list and show the empty state when there is nothing to manage. */
     private fun reload(context: Context, rv: RecyclerView, empty: View) {
-        val db = AppDatabase.getDatabase(context)
+        val core = CoreDatabase.get(context)
         val lifecycleOwner = context as? LifecycleOwner ?: return
         lifecycleOwner.lifecycleScope.launch {
-            val dicts = withContext(Dispatchers.IO) { db.dictionaryDao().getAllDictionaries() }
+            val dicts = core.dictionaries()
                 // #43: built-ins are app data, not user dictionaries — nothing
                 // to reorder and nothing to delete, so they are not listed.
                 .filterNot { it.builtIn }
@@ -161,7 +160,7 @@ object DictionaryManagerDialog {
     private fun confirmDelete(
         context: Context,
         ui: HarbourUi,
-        db: AppDatabase,
+        core: CoreDatabase,
         owner: LifecycleOwner?,
         dict: DictionaryMeta,
         onDone: () -> Unit,
@@ -194,13 +193,7 @@ object DictionaryManagerDialog {
                 progress.show()
 
                 owner?.lifecycleScope?.launch {
-                    withContext(Dispatchers.IO) {
-                        db.dictionaryDao().deleteEntriesForDictionary(dict.id)
-                        db.dictionaryDao().deleteGlossesForDictionary(dict.id)
-                        db.dictionaryDao().deleteTagsForDictionary(dict.id)
-                        db.dictionaryDao().deleteDictionary(dict.id)
-                        GlossIndexer.rebuild(db)
-                    }
+                    core.deleteDictionary(dict.id)
                     progress.dismiss()
                     onDone()
                 }
