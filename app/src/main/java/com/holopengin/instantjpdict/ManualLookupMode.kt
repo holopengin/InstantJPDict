@@ -8,7 +8,8 @@ import android.content.Context
  * The direction is explicit because Japanese and English are different
  * indexes. Romaji is not a direction: it is an input spelling for Japanese, so
  * the default mode accepts either kana, kanji, or romaji. A stored
- * `romaji_to_jp` from an earlier build falls back to this mode.
+ * `romaji_to_jp` from an earlier build falls back to this mode. The shared
+ * `jpdict_core::manual_lookup` module owns the romaji/kana conversion.
  *
  * [JP_TO_EN] is the default and the behaviour #89 shipped: the box is a window
  * onto the ordinary term lookup, with romaji converted first. [EN_TO_JP]

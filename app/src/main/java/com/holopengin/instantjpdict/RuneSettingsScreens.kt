@@ -33,6 +33,180 @@ private fun fmtValue(value: Float, isInt: Boolean, step: Float): String =
         String.format(Locale.ROOT, "%.${decimals}f", value)
     }
 
+/** Default bookmark order: newest-added first, matching the shared sort option. */
+internal val BOOKMARKS_NEWEST_FIRST_DEFAULT = true
+
+/** Pure node builder for the gamepad pane (shared SettingsStore values). */
+internal fun runeGamepadCard(settings: SettingsStore): RuneAppNode {
+    val swap = settings.layoutSwap()
+    val shortcut = settings.globalShortcutEnabled()
+    val delay = settings.repeatDelayMs().coerceIn(100, 1000)
+    val rate = settings.repeatRateHz().coerceIn(1, 60)
+    return RuneAppNode(
+        id = "gamepad:close", type = "card", title = "Gamepad Controls",
+        children = listOf(
+            RuneAppNode.switch("gamepad:layout", "Button layout", swap)
+                .copy(subtitle = layoutLabel(swap)),
+            RuneAppNode.switch("gamepad:shortcut", "Global shortcut (L1 + R1)", shortcut)
+                .copy(subtitle = "Opens the overlay from any app"),
+            RuneAppNode.slider(
+                "gamepad:delay", "Key repeat delay", delay.toFloat(),
+                100f, 1000f, 50f,
+                "current ${delay}ms · 100–1000 ms",
+            ),
+            RuneAppNode.slider(
+                "gamepad:rate", "Key repeat rate", rate.toFloat(),
+                1f, 60f, 1f,
+                "current $rate repeats/s · 1–60",
+            ),
+        ),
+    )
+}
+
+private fun layoutLabel(swap: Boolean) =
+    "Layout: ${if (swap) "B/A (Nintendo)" else "A/B (Xbox)"}"
+
+private fun debugFeatureSwitch(id: String, title: String, supporting: String, checked: Boolean) =
+    RuneAppNode.switch("debug:feat:$id", title, checked).copy(subtitle = supporting)
+
+/** Pure node builder for the debug pane, reading every value from SettingsStore. */
+internal fun runeDebugCard(settings: SettingsStore, mode: String): RuneAppNode {
+    val children = mutableListOf<RuneAppNode>()
+    children += RuneAppNode.text("Overlay behaviour", "label")
+    children += debugFeatureSwitch(
+        "double_tap", "Double-tap to zoom",
+        "Downside: adds a delay to opening/closing the dictionary popup",
+        settings.doubleTapZoom(),
+    )
+    children += debugFeatureSwitch(
+        "blank_gaps", "Clickable blanks where a character looks missing",
+        "Vertical text only; mostly affects punctuation",
+        settings.blankGaps(),
+    )
+    children += debugFeatureSwitch(
+        "det_rotated", "Detect rotated lines (experimental)",
+        "Enables handling of tilted text lines. Most useful for the camera",
+        settings.detRotated(),
+    )
+    children += debugFeatureSwitch(
+        "furigana_screen", "Filter furigana in screenshots",
+        "Overlay captures and shared images",
+        settings.furiganaFilter(),
+    )
+    children += debugFeatureSwitch(
+        "furigana_camera", "Filter furigana in camera mode",
+        "Photos taken with the viewfinder",
+        settings.furiganaFilterCamera(),
+    )
+    children += debugFeatureSwitch(
+        "cap", "CTC-anchored char placement (experimental)",
+        "Char boxes from activation runs + ink; off = the shipped chain",
+        settings.boxPlacementCap(),
+    )
+
+    children += RuneAppNode.text("Capture text source", "label")
+    ScreenTextPrefs.MODES.forEach { value ->
+        children += RuneAppNode.radio(
+            "debug:mode:$value", debugModeTitle(value), value == mode,
+            debugModeSupporting(value),
+        )
+    }
+    children += RuneAppNode.text("Takes effect on the next capture.", "caption")
+
+    children += RuneAppNode.text("OCR parameters", "label")
+    children += RuneAppNode.text(
+        "Tuning parameters for the OCR pipeline. Defaults are the best for most " +
+            "Japanese text. For Latin (English), try REC_SQUISH_FACTOR above 0.5.",
+        "caption",
+    )
+    DebugTuning.rows.forEach { row ->
+        val current = settings.tuningValue(row.key).coerceIn(row.min, row.max)
+        children += RuneAppNode.slider(
+            "debug:tuning:${row.key}",
+            row.label,
+            current,
+            row.min,
+            row.max,
+            row.step,
+            "current ${fmtValue(current, row.isInt, row.step)} · " +
+                "default ${fmtValue(row.default, row.isInt, row.step)}",
+        )
+        children += RuneAppNode.button("debug:reset:${row.key}", "Reset ${row.label}", "text")
+    }
+    children += RuneAppNode.button("debug:copy", "Copy inference log", "outlined")
+    children += RuneAppNode.button("debug:resetAll", "Reset all tuning to defaults", "outlined")
+    return RuneAppNode(
+        id = "debug:close", type = "card", title = "Debug Settings",
+        children = children,
+    )
+}
+
+private fun debugModeTitle(mode: String): String = when (mode) {
+    ScreenTextPrefs.NODES -> "App text only (experimental)"
+    ScreenTextPrefs.OCR -> "OCR only"
+    else -> "Auto (experimental)"
+}
+
+private fun debugModeSupporting(mode: String): String = when (mode) {
+    ScreenTextPrefs.NODES ->
+        "Experimental. Never recognise; anything the app doesn't cover is not shown. " +
+            "Screens with no app text still use OCR."
+    ScreenTextPrefs.OCR -> "Always recognise; never use the app's text. Recommended."
+    else -> "Experimental. Prefer the app's text; recognise the rest."
+}
+
+internal fun bookmarkCountLabel(rows: List<Bookmark>): String = when (rows.size) {
+    0 -> "No bookmarks yet. Save a word from the dictionary."
+    1 -> "1 bookmarked word"
+    else -> "${rows.size} bookmarked words"
+}
+
+/** Pure node builder for the bookmarks modal (list, sort, export, remove). */
+internal fun runeBookmarkCard(
+    rows: List<Bookmark>,
+    newestFirst: Boolean,
+    loading: Boolean,
+    error: String? = null,
+): RuneAppNode {
+    val children = mutableListOf<RuneAppNode>()
+    children += RuneAppNode.text(bookmarkCountLabel(rows), "caption")
+    children += RuneAppNode.button(
+        "bookmarks:sort", if (newestFirst) "Sort: newest" else "Sort: oldest", "outlined",
+    ).copy(disabled = loading)
+    children += RuneAppNode.button("bookmarks:export", "Export CSV", "tonal")
+        .copy(disabled = loading)
+    if (error != null) {
+        children += RuneAppNode.text(error, "error")
+    }
+    if (loading) {
+        children += RuneAppNode(
+            id = "bookmarks:loading", type = "progress", title = "Loading bookmarks…",
+            progress = -1f,
+        )
+    } else if (rows.isEmpty()) {
+        children += RuneAppNode.text(
+            "No bookmarks yet. Save a word from the dictionary.", "caption",
+        )
+    } else {
+        rows.forEachIndexed { index, bookmark ->
+            children += RuneAppNode(
+                id = "bookmarks:book:$index", type = "card", title = bookmark.kanji,
+                children = listOfNotNull(
+                    RuneAppNode.text(bookmark.reading, "caption"),
+                    bookmark.definitionsText.takeIf { it.isNotBlank() }
+                        ?.let { RuneAppNode.text(it, "caption") },
+                    RuneAppNode.text(bookmark.dictionaryName, "caption"),
+                    RuneAppNode.button("bookmarks:remove:$index", "Remove", "outlined"),
+                ),
+            )
+        }
+    }
+    return RuneAppNode(
+        id = "bookmarks:close", type = "card", title = "Bookmarks",
+        children = children,
+    )
+}
+
 /**
  * Gamepad/hardware-key settings, rendered as a Rune modal. Values live in the
  * shared [SettingsStore] `gamepad` section the accessibility service reads;
@@ -85,35 +259,8 @@ internal class RuneGamepadScreen(
 
     private fun build() {
         if (!active) return
-        val swap = settings.layoutSwap()
-        val shortcut = settings.globalShortcutEnabled()
-        val delay = settings.repeatDelayMs().coerceIn(100, 1000)
-        val rate = settings.repeatRateHz().coerceIn(1, 60)
-        onModal(
-            RuneAppNode(
-                id = "gamepad:close", type = "card", title = "Gamepad Controls",
-                children = listOf(
-                    RuneAppNode.switch("gamepad:layout", "Button layout", swap)
-                        .copy(subtitle = layoutLabel(swap)),
-                    RuneAppNode.switch("gamepad:shortcut", "Global shortcut (L1 + R1)", shortcut)
-                        .copy(subtitle = "Opens the overlay from any app"),
-                    RuneAppNode.slider(
-                        "gamepad:delay", "Key repeat delay", delay.toFloat(),
-                        100f, 1000f, 50f,
-                        "current ${delay}ms · 100–1000 ms",
-                    ),
-                    RuneAppNode.slider(
-                        "gamepad:rate", "Key repeat rate", rate.toFloat(),
-                        1f, 60f, 1f,
-                        "current $rate repeats/s · 1–60",
-                    ),
-                ),
-            )
-        )
+        onModal(runeGamepadCard(settings))
     }
-
-    private fun layoutLabel(swap: Boolean) =
-        "Layout: ${if (swap) "B/A (Nintendo)" else "A/B (Xbox)"}"
 }
 
 /**
@@ -290,81 +437,8 @@ internal class RuneDebugScreen(
 
     private fun build() {
         if (!active) return
-        val children = mutableListOf<RuneAppNode>()
-        children += RuneAppNode.text("Overlay behaviour", "label")
-        children += featureSwitch(
-            "double_tap", "Double-tap to zoom",
-            "Downside: adds a delay to opening/closing the dictionary popup",
-            settings.doubleTapZoom(),
-        )
-        children += featureSwitch(
-            "blank_gaps", "Clickable blanks where a character looks missing",
-            "Vertical text only; mostly affects punctuation",
-            settings.blankGaps(),
-        )
-        children += featureSwitch(
-            "det_rotated", "Detect rotated lines (experimental)",
-            "Enables handling of tilted text lines. Most useful for the camera",
-            settings.detRotated(),
-        )
-        children += featureSwitch(
-            "furigana_screen", "Filter furigana in screenshots",
-            "Overlay captures and shared images",
-            settings.furiganaFilter(),
-        )
-        children += featureSwitch(
-            "furigana_camera", "Filter furigana in camera mode",
-            "Photos taken with the viewfinder",
-            settings.furiganaFilterCamera(),
-        )
-        children += featureSwitch(
-            "cap", "CTC-anchored char placement (experimental)",
-            "Char boxes from activation runs + ink; off = the shipped chain",
-            settings.boxPlacementCap(),
-        )
-
-        children += RuneAppNode.text("Capture text source", "label")
-        val mode = ScreenTextPrefs.mode(context)
-        ScreenTextPrefs.MODES.forEach { value ->
-            children += RuneAppNode.radio(
-                "debug:mode:$value", modeTitle(value), value == mode, modeSupporting(value),
-            )
-        }
-        children += RuneAppNode.text("Takes effect on the next capture.", "caption")
-
-        children += RuneAppNode.text("OCR parameters", "label")
-        children += RuneAppNode.text(
-            "Tuning parameters for the OCR pipeline. Defaults are the best for most " +
-                "Japanese text. For Latin (English), try REC_SQUISH_FACTOR above 0.5.",
-            "caption",
-        )
-        DebugTuning.rows.forEach { row ->
-            val current = currentTuning(row)
-            children += RuneAppNode.slider(
-                "debug:tuning:${row.key}",
-                row.label,
-                current,
-                row.min,
-                row.max,
-                row.step,
-                "current ${fmtValue(current, row.isInt, row.step)} · " +
-                    "default ${fmtValue(row.default, row.isInt, row.step)}",
-            )
-            children += RuneAppNode.button("debug:reset:${row.key}", "Reset ${row.label}", "text")
-        }
-        children += RuneAppNode.button("debug:copy", "Copy inference log", "outlined")
-        children += RuneAppNode.button("debug:resetAll", "Reset all tuning to defaults", "outlined")
-
-        onModal(
-            RuneAppNode(
-                id = "debug:close", type = "card", title = "Debug Settings",
-                children = children,
-            )
-        )
+        onModal(runeDebugCard(settings, ScreenTextPrefs.mode(context)))
     }
-
-    private fun featureSwitch(id: String, title: String, supporting: String, checked: Boolean) =
-        RuneAppNode.switch("debug:feat:$id", title, checked).copy(subtitle = supporting)
 
     private fun toggleFeature(id: String) {
         val key = when (id) {
@@ -404,29 +478,15 @@ internal class RuneDebugScreen(
         ).show()
     }
 
-    private fun modeTitle(mode: String): String = when (mode) {
-        ScreenTextPrefs.NODES -> "App text only (experimental)"
-        ScreenTextPrefs.OCR -> "OCR only"
-        else -> "Auto (experimental)"
-    }
-
-    private fun modeSupporting(mode: String): String = when (mode) {
-        ScreenTextPrefs.NODES ->
-            "Experimental. Never recognise; anything the app doesn't cover is not shown. " +
-                "Screens with no app text still use OCR."
-        ScreenTextPrefs.OCR -> "Always recognise; never use the app's text. Recommended."
-        else -> "Experimental. Prefer the app's text; recognise the rest."
-    }
-
     private companion object {
         const val TAG = "RuneDebug"
     }
 }
 
 /**
- * The bookmark viewer, as a Rune modal: the list, sort toggle, CSV export and
- * per-row Remove. The database, CSV renderer and FileProvider are the native
- * dialog's.
+ * The bookmark viewer, as a Rune modal: the list (newest first by default),
+ * sort toggle, CSV export through the shared `BookmarkCsv` renderer/name, and
+ * per-row Remove through the shared bookmark table.
  */
 internal class RuneBookmarkScreen(
     private val context: Context,
@@ -434,22 +494,31 @@ internal class RuneBookmarkScreen(
     private val onModal: (RuneAppNode?) -> Unit,
 ) {
     private var active = false
-    private var newestFirst = false
+    private var newestFirst = BOOKMARKS_NEWEST_FIRST_DEFAULT
     private var rows: List<Bookmark> = emptyList()
     private var loading = true
+    private var error: String? = null
 
     fun open() {
         active = true
-        newestFirst = false
+        newestFirst = BOOKMARKS_NEWEST_FIRST_DEFAULT
+        error = null
         reload()
     }
 
     /** Re-read the table without touching the sort choice (used after a remove). */
     private fun reload() {
         loading = true
+        error = null
         build()
         scope.launch {
-            val loaded = CoreDatabase.get(context).bookmarks(newestFirst)
+            val loaded = try {
+                CoreDatabase.get(context).bookmarks(newestFirst)
+            } catch (t: Throwable) {
+                Log.w(TAG, "bookmark list failed", t)
+                error = "Could not load bookmarks: ${t.message}"
+                emptyList()
+            }
             if (!active) return@launch
             rows = loaded
             BookmarkStore.replace(loaded)
@@ -486,39 +555,7 @@ internal class RuneBookmarkScreen(
 
     private fun build() {
         if (!active) return
-        val sorted = rows
-        val children = mutableListOf<RuneAppNode>()
-        children += RuneAppNode.text(countLabel(), "caption")
-        children += RuneAppNode.button(
-            "bookmarks:sort", if (newestFirst) "Sort: newest" else "Sort: oldest", "outlined",
-        )
-        children += RuneAppNode.button("bookmarks:export", "Export CSV", "tonal")
-        if (loading) {
-            children += RuneAppNode.text("Loading…", "caption")
-        } else if (sorted.isEmpty()) {
-            children += RuneAppNode.text(
-                "No bookmarks yet. Save a word from the dictionary.", "caption",
-            )
-        } else {
-            sorted.forEachIndexed { index, bookmark ->
-                children += RuneAppNode(
-                    id = "bookmarks:book:$index", type = "card", title = bookmark.kanji,
-                    children = listOfNotNull(
-                        RuneAppNode.text(bookmark.reading, "caption"),
-                        bookmark.definitionsText.takeIf { it.isNotBlank() }
-                            ?.let { RuneAppNode.text(it, "caption") },
-                        RuneAppNode.text(bookmark.dictionaryName, "caption"),
-                        RuneAppNode.button("bookmarks:remove:$index", "Remove", "outlined"),
-                    ),
-                )
-            }
-        }
-        onModal(
-            RuneAppNode(
-                id = "bookmarks:close", type = "card", title = "Bookmarks",
-                children = children,
-            )
-        )
+        onModal(runeBookmarkCard(rows, newestFirst, loading, error))
     }
 
     private fun remove(bookmark: Bookmark) {
@@ -530,10 +567,11 @@ internal class RuneBookmarkScreen(
     }
 
     private fun exportCsv() {
+        val exportRows = rows
         scope.launch {
             try {
                 val file = withContext(Dispatchers.IO) {
-                    val csv = CoreDatabase.get(context).bookmarksCsv(newestFirst)
+                    val csv = BookmarkCsv.render(exportRows)
                     val dir = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
                     File(dir, BookmarkCsv.fileName(System.currentTimeMillis()))
                         .apply { writeText(csv, Charsets.UTF_8) }
@@ -554,13 +592,8 @@ internal class RuneBookmarkScreen(
         }
     }
 
-    private fun countLabel(): String = when (rows.size) {
-        0 -> "No bookmarks yet. Save a word from the dictionary."
-        1 -> "1 bookmarked word"
-        else -> "${rows.size} bookmarked words"
-    }
-
     private companion object {
+        const val TAG = "RuneBookmarks"
         const val EXPORT_DIR = "bookmarks"
         const val FILE_PROVIDER_SUFFIX = ".protofileprovider"
     }

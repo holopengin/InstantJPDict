@@ -88,13 +88,8 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Debug/tuning screen (#14/#86), reached from the Settings card. Not
-             exported: it only reads and writes this app's own preferences. -->
-        <activity
-            android:name=".DebugSettingsActivity"
-            android:exported="false"
-            android:label="${appLabel}"
-            android:theme="@style/Theme.InstantJPDict" />
+        <!-- Debug/tuning is a Rune modal opened from the home Settings card; no
+             standalone Activity remains. -->
 
         <!-- The crash screen, started by CrashReporter after an uncaught
              exception wrote its report file. Not exported, excluded from

@@ -39,12 +39,15 @@ class UnconditionalFeaturesTest {
 
     private fun controllerFor(text: String): OcrOverlayStateController {
         val c = OcrOverlayStateController()
-        c.activeLineResults = mutableListOf(
-            LineResult(
-                text = text,
-                charBoxes = emptyList(),
-                alternatives = text.map { mutableListOf(it to 1f) },
-            )
+        c.installPage(
+            listOf(LineBox(JpDictRect(0, 0, 100, 100))),
+            listOf(
+                LineResult(
+                    text = text,
+                    charBoxes = emptyList(),
+                    alternatives = text.map { mutableListOf(it to 1f) },
+                )
+            ),
         )
         return c
     }
@@ -55,7 +58,7 @@ class UnconditionalFeaturesTest {
     fun the_alternatives_list_carries_component_suggestions_once_the_table_lands() {
         val c = controllerFor("仲")
         c.installOovSuggestions(OovCandidates(fixtureTable()))
-        val state = c.getAlternativesUiState(0, 0)!!
+        val state = c.alternativesUiState(0, 0)!!
         assertTrue(
             "no component suggestion reached the panel: ${state.candidates.map { it.char }}",
             state.candidates.any { it.source == OovSuggestions.Source.COMPONENTS },
@@ -70,7 +73,7 @@ class UnconditionalFeaturesTest {
     fun the_head_list_is_all_that_is_left_before_the_table_lands() {
         // Not a preference: the table is parsed off the main thread, so the panel shows the
         // head's own list until it arrives and nothing more.
-        val state = controllerFor("仲").getAlternativesUiState(0, 0)!!
+        val state = controllerFor("仲").alternativesUiState(0, 0)!!
         assertEquals(listOf('仲'), state.candidates.map { it.char })
         assertTrue(state.candidates.all { it.source == OovSuggestions.Source.HEAD })
     }

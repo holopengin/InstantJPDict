@@ -99,23 +99,37 @@ class RotatedLineResultTest {
         val controller = OcrOverlayStateController()
         val rect = JpDictRect(10, 20, 30, 40)
         val quad = JpDictQuad.fromRect(rect)
-        controller.activeLineBoxes = listOf(LineBox(rect, quad))
-        controller.activeLineResults = mutableListOf(
-            line(charBoxes = listOf(JpDictRect(10, 20, 15, 40)), quad = quad),
+        controller.installPage(
+            listOf(LineBox(rect, quad)),
+            listOf(line(charBoxes = listOf(JpDictRect(10, 20, 15, 40)), quad = quad)),
         )
 
-        controller.refitBoxes(ImageShareFit.Refit(scaleX = 2f, scaleY = 2f, offsetX = 10f, offsetY = 20f))
+        controller.refitBoxes(
+            ImageShareFit.Refit(scaleX = 2f, scaleY = 2f, offsetX = 10f, offsetY = 20f),
+            imageWidth = 100,
+            imageHeight = 100,
+            windowWidth = 100f,
+            windowHeight = 100f,
+        )
 
-        assertEquals(JpDictRect(30, 60, 70, 100), controller.activeLineBoxes[0].rect)
-        val movedQuad = controller.activeLineBoxes[0].quad!!
+        val snapshot = com.google.gson.JsonParser
+            .parseString(controller.session.viewSnapshotJson())
+            .asJsonObject
+        val box = snapshot.getAsJsonArray("lineBoxes")[0].asJsonObject
+        assertEquals(30, box.get("x").asInt)
+        assertEquals(60, box.get("y").asInt)
+        assertEquals(40, box.get("w").asInt)
+        assertEquals(40, box.get("h").asInt)
+        val moved = controller.previewLine(0)!!
+        val movedQuad = moved.quad!!
         assertEquals(30f, movedQuad.c0.x, 0.001f)
         assertEquals(60f, movedQuad.c0.y, 0.001f)
         assertEquals(70f, movedQuad.c1.x, 0.001f)
         assertEquals(60f, movedQuad.c1.y, 0.001f)
         assertEquals(30f, movedQuad.c3.x, 0.001f)
         assertEquals(100f, movedQuad.c3.y, 0.001f)
-        assertEquals(JpDictRect(30, 60, 40, 100), controller.activeLineResults[0]!!.charBoxes[0])
-        assertEquals(movedQuad, controller.activeLineResults[0]!!.quad)
+        assertEquals(JpDictRect(30, 60, 40, 100), moved.charBoxes[0])
+        assertEquals(movedQuad, moved.quad)
     }
 
     @Test
@@ -123,10 +137,19 @@ class RotatedLineResultTest {
         val controller = OcrOverlayStateController()
         val rect = JpDictRect(10, 20, 30, 40)
         val quad = JpDictQuad.fromRect(rect)
-        controller.activeLineBoxes = listOf(LineBox(rect, quad))
-        controller.refitBoxes(ImageShareFit.Refit(1f, 1f, 0f, 0f))
-        val after = controller.activeLineBoxes.single()
-        assertEquals(rect, after.rect)
+        controller.installPage(
+            listOf(LineBox(rect, quad)),
+            listOf(line(charBoxes = listOf(JpDictRect(10, 20, 15, 40)), quad = quad)),
+        )
+        controller.refitBoxes(
+            ImageShareFit.Refit(1f, 1f, 0f, 0f),
+            imageWidth = 100,
+            imageHeight = 100,
+            windowWidth = 100f,
+            windowHeight = 100f,
+        )
+        val after = controller.previewLine(0)!!
+        assertEquals(JpDictRect(10, 20, 15, 40), after.charBoxes[0])
         assertEquals(quad, after.quad)
     }
 }

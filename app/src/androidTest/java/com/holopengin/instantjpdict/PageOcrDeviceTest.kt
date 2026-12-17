@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.SystemClock
 import android.util.Log
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -43,11 +42,18 @@ class PageOcrDeviceTest {
     }
 
     @Test
-    fun debugSettingsOpensWithTheNativeLibraryLoaded() {
-        ActivityScenario.launch(DebugSettingsActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                assertTrue("debug settings did not reach resumed state", !activity.isFinishing)
-            }
+    fun debugSettingsModelBuildsWithTheNativeLibraryLoaded() {
+        // The debug screen reads DebugTuning rows at build time, which calls
+        // the shared settings default export — the first native-library call.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var shown: RuneAppNode? = null
+        val pane = RuneDebugScreen(context) { shown = it }
+        pane.open()
+        try {
+            assertTrue("debug pane did not build", shown?.title == "Debug Settings")
+            assertTrue("debug pane has no tuning rows", shown!!.children.isNotEmpty())
+        } finally {
+            pane.close()
         }
     }
 

@@ -14,9 +14,9 @@ import org.junit.runner.RunWith
 
 /**
  * The four settings panes are Rune modals now, so they cannot be exercised by
- * launching an Activity. Build each one against the real preferences/assets and
- * drive it through the same JSON actions the Rune surface queues; this catches a
- * wrong preference key or a dead control without a display.
+ * launching an Activity. Build each one against the real shared settings/assets
+ * and drive it through the same JSON actions the Rune surface queues; this
+ * catches a wrong settings key or a dead control without a display.
  */
 @RunWith(AndroidJUnit4::class)
 class RunePanesTest {
@@ -24,22 +24,33 @@ class RunePanesTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private var shown: RuneAppNode? = null
 
+    private var savedGamepad: uniffi.nav_graph_core.GamepadSettingsRecord? = null
+    private var savedDoubleTap: Boolean? = null
+    private var savedTuning: Map<String, Float> = emptyMap()
+
     @Before
     fun setUp() {
         shown = null
-        context.getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        val settings = SettingsStore.get(context)
+        savedGamepad = settings.gamepad()
+        savedDoubleTap = settings.doubleTapZoom()
+        savedTuning = DebugTuning.rows.associate { it.key to settings.tuningValue(it.key) }
     }
 
     @After
     fun tearDown() {
-        context.getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        val settings = SettingsStore.get(context)
+        savedGamepad?.let { settings.setGamepad(it) }
+        savedDoubleTap?.let { settings.setDoubleTapZoom(it) }
+        savedTuning.forEach { (key, value) -> settings.setTuningValue(key, value) }
     }
 
     private fun ids(node: RuneAppNode): List<String> =
         listOf(node.id) + node.children.flatMap { ids(it) }
 
     @Test
-    fun gamepadPaneWritesThePrefsTheOverlayReads() {
+    fun gamepadPaneWritesTheSettingsTheOverlayReads() {
+        val settings = SettingsStore.get(context)
         val pane = RuneGamepadScreen(context) { shown = it }
         pane.open()
         val card = shown!!
@@ -47,20 +58,14 @@ class RunePanesTest {
         assertTrue("gamepad:layout" in ids(card))
         assertTrue("gamepad:delay" in ids(card))
 
+        val beforeLayout = settings.layoutSwap()
         pane.handle(JSONObject("""{"action":"click","id":"gamepad:layout"}"""))
-        assertTrue(
-            context.getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE)
-                .getBoolean("layout_swap", false),
-        )
+        assertEquals(!beforeLayout, settings.layoutSwap())
 
         pane.handle(
             JSONObject("""{"action":"click","id":"gamepad:delay","value":650}"""),
         )
-        assertEquals(
-            650,
-            context.getSharedPreferences("gamepad_prefs", Context.MODE_PRIVATE)
-                .getInt("repeat_delay", -1),
-        )
+        assertEquals(650, settings.repeatDelayMs())
 
         pane.close()
         assertEquals(null, shown)
@@ -68,6 +73,7 @@ class RunePanesTest {
 
     @Test
     fun debugPaneTogglesAFeatureAndStoresATuningValue() {
+        val settings = SettingsStore.get(context)
         val pane = RuneDebugScreen(context) { shown = it }
         pane.open()
         val card = shown!!
@@ -75,11 +81,11 @@ class RunePanesTest {
         assertTrue("debug:mode:ocr" in ids(card))
         assertTrue("debug:tuning:${DebugTuning.rows.first().key}" in ids(card))
 
-        val before = DoubleTapZoom.isEnabled(context)
+        val before = settings.doubleTapZoom()
         pane.handle(JSONObject("""{"action":"click","id":"debug:feat:double_tap"}"""))
-        assertEquals(!before, DoubleTapZoom.isEnabled(context))
+        assertEquals(!before, settings.doubleTapZoom())
         pane.handle(JSONObject("""{"action":"click","id":"debug:feat:double_tap"}"""))
-        assertEquals(before, DoubleTapZoom.isEnabled(context))
+        assertEquals(before, settings.doubleTapZoom())
 
         val row = DebugTuning.rows.first()
         val value = (row.default + row.step).coerceAtMost(row.max)
@@ -88,14 +94,15 @@ class RunePanesTest {
                 """{"action":"click","id":"debug:tuning:${row.key}","value":$value}""",
             ),
         )
-        val prefs = context.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)
-        val stored = if (row.isInt) {
-            prefs.getInt(row.key, -1).toFloat()
-        } else {
-            prefs.getFloat(row.key, -1f)
-        }
-        assertTrue("$stored != $value", kotlin.math.abs(stored - value) < 0.001f)
+        assertTrue(
+            "${settings.tuningValue(row.key)} != $value",
+            kotlin.math.abs(settings.tuningValue(row.key) - value) < 0.001f,
+        )
         pane.handle(JSONObject("""{"action":"click","id":"debug:reset:${row.key}"}"""))
+        assertTrue(
+            "reset did not return to the shared default",
+            kotlin.math.abs(settings.tuningValue(row.key) - row.default) < 0.001f,
+        )
 
         pane.close()
         assertEquals(null, shown)

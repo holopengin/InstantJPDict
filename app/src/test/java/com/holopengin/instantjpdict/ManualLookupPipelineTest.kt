@@ -227,14 +227,16 @@ class ManualLookupPipelineTest {
         val core = CoreTestSupport.inMemory()
         CoreTestSupport.importDictionary(core, "JMdict", terms = listOf(term("食べる", "たべる")))
         val c = controllerWith(core)
-        c.activeLineResults = mutableListOf(
-            LineResult(
-                text = "食べる",
-                charBoxes = (0 until 3).map { JpDictRect(100 + it * 32, 100, 124 + it * 32, 124) },
-                alternatives = "食べる".map { mutableListOf(it to 1f) },
-            )
+        c.installPage(
+            listOf(LineBox(JpDictRect(100, 100, 196, 124))),
+            listOf(
+                LineResult(
+                    text = "食べる",
+                    charBoxes = (0 until 3).map { JpDictRect(100 + it * 32, 100, 124 + it * 32, 124) },
+                    alternatives = "食べる".map { mutableListOf(it to 1f) },
+                )
+            ),
         )
-        c.updateGlobalData()
 
         val tap = c.lookup(0, 0) ?: error("the tap found nothing")
         val manual = c.lookupText("食べる")

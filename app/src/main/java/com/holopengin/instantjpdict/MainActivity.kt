@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.holopengin.instantjpdict.data.CoreDatabase
+import com.holopengin.instantjpdict.util.ImportProgress
 import dev.rune.RuneView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private var viewEpoch = 0L
     private var rebuilding = false
     private var deferred = false
+    private var pendingStatus: String? = null
     private val rebuildHandler = Handler(Looper.getMainLooper())
     /**
      * Another Rune host took the process slot: this view's native host is gone,
@@ -106,6 +108,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(runeView)
         host.start()
         model.start()
+        pendingStatus?.let { status ->
+            pendingStatus = null
+            model.setStatus(status)
+        }
         // The SurfaceView can be created after Rune's first frame; re-send the
         // state once the surface is attached so a launch never stays black.
         runeView.postOnAnimation {
@@ -301,11 +307,32 @@ class MainActivity : AppCompatActivity() {
     /** #43: first-launch install of the bundled dictionaries vendored in the APK. */
     private fun ensureBundledPitchDictionary() {
         lifecycleScope.launch {
+            val settings = SettingsStore.get(applicationContext)
+            val firstRun = !settings.firstRunComplete()
             val result = CoreDatabase.get(applicationContext)
                 .ensureBundledDictionaries(applicationContext)
-            result.onFailure { e ->
-                Log.e("MainActivity", "bundled dictionary install failed", e)
-            }
+            result.fold(
+                onSuccess = { count ->
+                    settings.setFirstRunComplete(true)
+                    if (firstRun) {
+                        applyStatus(if (count > 0) "Bundled dictionary ready" else "")
+                    }
+                },
+                onFailure = { e ->
+                    Log.e("MainActivity", "bundled dictionary install failed", e)
+                    if (firstRun) {
+                        applyStatus("Bundled dictionary install failed: ${e.message}")
+                    }
+                },
+            )
+        }
+    }
+
+    private fun applyStatus(text: String) {
+        if (::model.isInitialized) {
+            model.setStatus(text)
+        } else {
+            pendingStatus = text
         }
     }
 
@@ -316,20 +343,22 @@ class MainActivity : AppCompatActivity() {
             if (cursor.moveToFirst()) cursor.getString(nameIndex) else "Imported Dictionary"
         } ?: "Imported Dictionary"
 
-        model.setStatus("Importing...")
+        model.setStatus(ImportProgress.importing(0, null, name, indeterminate = true))
         lifecycleScope.launch {
             try {
                 val result = CoreDatabase.get(applicationContext).importZip(applicationContext, uri) { progress ->
                     lifecycleScope.launch(Dispatchers.Main) {
-                        model.setStatus("Importing: $progress entries...")
+                        model.setStatus(
+                            ImportProgress.importing(progress, null, name, indeterminate = true)
+                        )
                     }
                 }
                 model.setStatus(result.fold(
-                    onSuccess = { count -> "Imported $count entries" },
-                    onFailure = { e -> "Error: ${e.message}" }
+                    onSuccess = { count -> ImportProgress.done(count, name, builtIn = false) },
+                    onFailure = { e -> ImportProgress.failure(e.message) }
                 ))
             } catch (e: Exception) {
-                model.setStatus("Error initializing importer: ${e.message}")
+                model.setStatus(ImportProgress.failure(e.message))
             }
         }
     }

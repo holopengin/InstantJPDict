@@ -63,14 +63,14 @@ class BlankAlternativesTest {
 
     private fun controllerFor(line: LineResult, lm: CharLm? = null): OcrOverlayStateController {
         val c = OcrOverlayStateController()
-        c.activeLineResults = mutableListOf(line)
+        c.installPage(listOf(LineBox(JpDictRect(0, 0, 100, 100))), listOf(line))
         c.installCharLm(lm)
         return c
     }
 
     @Test
     fun a_blank_offers_more_than_the_placeholder_even_when_the_table_holds_it() {
-        val state = controllerFor(lineWithGapEntry()).getAlternativesUiState(0, 1)!!
+        val state = controllerFor(lineWithGapEntry()).alternativesUiState(0, 1)!!
         assertEquals("the placeholder should lead and be selected", gap, state.candidates[0].char)
         assertTrue(state.candidates[0].isSelected)
         assertTrue(
@@ -81,7 +81,7 @@ class BlankAlternativesTest {
 
     @Test
     fun a_blank_offers_more_than_the_placeholder_when_the_table_never_grew() {
-        val state = controllerFor(lineWithShortTable()).getAlternativesUiState(0, 1)!!
+        val state = controllerFor(lineWithShortTable()).alternativesUiState(0, 1)!!
         assertTrue("blank list was ${state.candidates.map { it.char }}", state.candidates.size > 1)
     }
 
@@ -90,7 +90,7 @@ class BlankAlternativesTest {
         // の is the most frequent of the fallback set in this toy corpus, and the model
         // should therefore place it ahead of 。 after 私.
         val lm = CharLm.fromBytes(packed(listOf("私" to 100, "の" to 50, "、" to 20)))!!
-        val state = controllerFor(lineWithShortTable(), lm).getAlternativesUiState(0, 1)!!
+        val state = controllerFor(lineWithShortTable(), lm).alternativesUiState(0, 1)!!
         val chars = state.candidates.map { it.char }
         // Punctuation leads whatever the model thinks: its preference between the two classes
         // is a frequency contest (measured), so the class order is ours and only the order
@@ -105,7 +105,7 @@ class BlankAlternativesTest {
 
     @Test
     fun an_ordinary_character_still_gets_its_own_head_list() {
-        val state = controllerFor(lineWithGapEntry()).getAlternativesUiState(0, 0)!!
+        val state = controllerFor(lineWithGapEntry()).alternativesUiState(0, 0)!!
         assertEquals(listOf('私'), state.candidates.map { it.char })
     }
 }

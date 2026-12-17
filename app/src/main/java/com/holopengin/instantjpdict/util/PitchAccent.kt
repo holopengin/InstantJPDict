@@ -67,8 +67,8 @@ object PitchAccent {
     /**
      * True when the downstep lands past the final mora (odaka, or the one
      * known-bad row whose position exceeds its mora count): the following
-     * particle carries the fall, so the renderer draws a fall arrow
-     * ([PitchAccentLine.FALL_ARROW][com.holopengin.instantjpdict.PitchAccentLine.FALL_ARROW]).
+     * particle carries the fall, so the shared Rune entry renderer draws a
+     * fall arrow.
      *
      * Delegates to `jpdict_core::util::japanese::falls_beyond_word` through
      * `pitchFallsBeyondWord`.

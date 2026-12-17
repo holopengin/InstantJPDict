@@ -24,27 +24,31 @@ class DictionaryTopInsetTest {
     @Test
     fun `a portrait panel hung at the top pays the status bar its full height`() {
         val controller = OcrOverlayStateController()
+        controller.resetForPage(1080, 1920, 1080f, 1920f)
         // Character in the bottom half → the panel hangs at the TOP so it does
         // not cover what was just tapped.
         controller.updateGravity(1080, 1920, JpDictRect(0, 1500, 100, 1600))
-        assertEquals(JpDictGravity.TOP, controller.lastPortraitGravity)
+        val gravity = controller.activeGravity(1080, 1920)
+        assertEquals(JpDictGravity.TOP, gravity)
 
         assertEquals(
             statusBarPx,
-            controller.dictionaryTopInset(controller.lastPortraitGravity, statusBarPx),
+            controller.dictionaryTopInset(gravity, statusBarPx),
         )
     }
 
     @Test
     fun `a portrait panel near the navigation bar owes the status bar nothing`() {
         val controller = OcrOverlayStateController()
+        controller.resetForPage(1080, 1920, 1080f, 1920f)
         // Character in the top half → the panel hangs at the BOTTOM.
         controller.updateGravity(1080, 1920, JpDictRect(0, 100, 100, 200))
-        assertEquals(JpDictGravity.BOTTOM, controller.lastPortraitGravity)
+        val gravity = controller.activeGravity(1080, 1920)
+        assertEquals(JpDictGravity.BOTTOM, gravity)
 
         assertEquals(
             0,
-            controller.dictionaryTopInset(controller.lastPortraitGravity, statusBarPx),
+            controller.dictionaryTopInset(gravity, statusBarPx),
         )
     }
 
@@ -54,10 +58,11 @@ class DictionaryTopInsetTest {
         // top edge is the screen's top edge whether it hangs left or right.
         for (tappedLeft in listOf(true, false)) {
             val controller = OcrOverlayStateController()
+            controller.resetForPage(1920, 1080, 1920f, 1080f)
             val tapped = if (tappedLeft) JpDictRect(100, 0, 180, 100)
             else JpDictRect(1740, 0, 1820, 100)
             controller.updateGravity(1920, 1080, tapped)
-            val gravity = controller.lastLandscapeGravity
+            val gravity = controller.activeGravity(1920, 1080)
             assertTrue(
                 "expected a side gravity, got $gravity",
                 gravity == JpDictGravity.START || gravity == JpDictGravity.END,

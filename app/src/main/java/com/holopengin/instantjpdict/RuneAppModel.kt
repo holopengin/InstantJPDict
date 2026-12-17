@@ -25,9 +25,6 @@ internal class RuneAppModel(
 ) {
     private var status = ""
     private var denialShown = false
-    private var serif = OverlayFont.face(activity) == OverlayFont.FACE_SERIF
-    private var pitch = PitchAccent.isEnabled(activity)
-    private var diffButton = OverlayDiff.showButton(activity)
     private var modal: RuneAppNode? = null
     private var modalKind: String? = null
     private var screen = "home"
@@ -99,6 +96,10 @@ internal class RuneAppModel(
     }
 
     private fun push() {
+        val prefs = SettingsStore.get(activity)
+        val serif = prefs.overlayFont() == OverlayFont.FACE_SERIF
+        val pitch = prefs.pitchAccent()
+        val diffButton = prefs.showOverlayDiffButton()
         val startChildren = mutableListOf(
             RuneAppNode.text(
                 "Install a dictionary, then turn on the accessibility service and point the " +
@@ -151,6 +152,7 @@ internal class RuneAppModel(
                     settings,
                     RuneAppNode.button("feedback", "Have Feedback?", "outlined"),
                 ),
+                face = prefs.overlayFont(),
             )
         )
     }
@@ -192,24 +194,27 @@ internal class RuneAppModel(
                 push()
             }
             "serif" -> {
-                serif = !serif
+                val settings = SettingsStore.get(activity)
+                val next = settings.overlayFont() != OverlayFont.FACE_SERIF
                 OverlayFont.setFace(
                     activity,
-                    if (serif) OverlayFont.FACE_SERIF else OverlayFont.FACE_SANS,
+                    if (next) OverlayFont.FACE_SERIF else OverlayFont.FACE_SANS,
                 )
                 Log.d("MainActivity", "overlay_font_face=${OverlayFont.face(activity)}")
                 push()
             }
             "pitch" -> {
-                pitch = !pitch
-                PitchAccent.setEnabled(activity, pitch)
-                Log.d("MainActivity", "pitch_accent_enabled=$pitch")
+                val settings = SettingsStore.get(activity)
+                val next = !settings.pitchAccent()
+                PitchAccent.setEnabled(activity, next)
+                Log.d("MainActivity", "pitch_accent_enabled=$next")
                 push()
             }
             "diffButton" -> {
-                diffButton = !diffButton
-                OverlayDiff.setShowButton(activity, diffButton)
-                Log.d("MainActivity", "overlay_diff_button=$diffButton")
+                val settings = SettingsStore.get(activity)
+                val next = !settings.showOverlayDiffButton()
+                OverlayDiff.setShowButton(activity, next)
+                Log.d("MainActivity", "overlay_diff_button=$next")
                 push()
             }
             "gamepad" -> gamepad.open()

@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.res.Configuration.UI_MODE_NIGHT_MASK
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.util.Log
-import android.util.LruCache
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.holopengin.instantjpdict.data.CoreDatabase
@@ -23,12 +22,10 @@ import org.json.JSONObject
 /**
  * #89: the manual lookup screen, rendered by the app-mode Rune surface.
  *
- * The lookup machine is the one the OCR overlay uses: [OcrOverlayStateController.lookupText]
- * (JP→EN) and [OcrOverlayStateController.lookupDefinitionText] (EN→JP). The
- * screen's field, direction switch and result cards are nodes; [RuneAppHost]
- * carries the actions back here. Results are built from the same
- * [FormattedEntry] data the native renderer used, so the words, readings,
- * senses, examples and citations match; the card layout is Rune's.
+ * Lookups go straight to the shared core through [CoreDatabase]
+ * (`lookupDefinitionText` EN→JP, `lookupJapaneseText` JP→EN), which already
+ * owns query prep/romaji fallback/ranking and formats the node model; the
+ * screen keeps only its mode toggle, debounce/loading state and Rune cards.
  */
 internal class RuneManualModel(
     private val activity: AppCompatActivity,
@@ -45,9 +42,6 @@ internal class RuneManualModel(
     private var status = ""
     private var lookupJob: Job? = null
     private var indexNoticeShown = false
-
-    /** EN→JP scans the dictionary; a repeat of the same query should not repeat it. */
-    private val definitionCache = LruCache<String, List<FormattedEntry>>(16)
 
     /** The result count, for the process-text device test. */
     val resultCount: Int get() = entries.size
@@ -136,20 +130,20 @@ internal class RuneManualModel(
             val started = System.currentTimeMillis()
             val result = try {
                 withContext(Dispatchers.IO) {
+                    val db = CoreDatabase.get(activity)
                     when (activeMode) {
                         ManualLookupMode.EN_TO_JP -> {
-                            CoreDatabase.get(activity).requestGlossIndex()
-                            val key = text.trim().lowercase(java.util.Locale.ROOT)
-                            val cached = key.takeIf { it.isNotEmpty() }?.let { definitionCache.get(it) }
-                            if (cached != null) {
-                                cached
+                            db.requestGlossIndex()
+                            db.lookupDefinitionText(text)
+                        }
+                        else -> {
+                            val deinflector = controller.deinflector
+                            if (deinflector == null) {
+                                emptyList()
                             } else {
-                                val fresh = controller.lookupDefinitionText(text)
-                                if (key.isNotEmpty()) definitionCache.put(key, fresh)
-                                fresh
+                                db.lookupJapaneseText(deinflector, text)?.entries.orEmpty()
                             }
                         }
-                        else -> controller.lookupJapaneseText(text)
                     }
                 }
             } catch (t: CancellationException) {
@@ -196,6 +190,9 @@ internal class RuneManualModel(
                 Log.e(TAG, "bookmark toggle failed", t)
                 return@launch
             }
+            entries = entries.toMutableList().also {
+                it[index] = entry.copy(bookmarkSaved = saved)
+            }
             Toast.makeText(
                 activity,
                 if (saved) "Bookmarked ${candidate.kanji}" else "Removed ${candidate.kanji}",
@@ -219,7 +216,9 @@ internal class RuneManualModel(
         } else if (entries.isEmpty() && query.isNotBlank()) {
             nodes += RuneAppNode.text("No results found", "caption")
         }
-        entries.forEachIndexed { index, entry -> nodes += entryCard(index, entry) }
+        entries.forEachIndexed { index, entry ->
+            nodes += runeManualEntryCard(index, entry)
+        }
         val dark = activity.resources.configuration.uiMode and UI_MODE_NIGHT_MASK ==
             UI_MODE_NIGHT_YES
         host.setState(
@@ -235,89 +234,120 @@ internal class RuneManualModel(
                     enToJp = mode == ManualLookupMode.EN_TO_JP,
                     loading = loading,
                 ),
+                face = SettingsStore.get(activity).overlayFont(),
             )
         )
     }
 
-    private fun entryCard(index: Int, entry: FormattedEntry): RuneAppNode {
-        val children = mutableListOf<RuneAppNode>()
-        children += RuneAppNode.text(entry.term, "title")
-        val firstReading = entry.readingGroups.firstOrNull()?.reading
-        if (!firstReading.isNullOrEmpty() && firstReading != entry.term) {
-            children += RuneAppNode.text(firstReading, "caption")
-        }
-        entry.deinflection?.let { chain ->
-            children += RuneAppNode.text(chain.label(entry.term), "caption")
-        }
-        entry.readingGroups.forEach { group ->
-            if (!group.renderSenses) return@forEach
-            group.senseGroups.forEach { senseGroup ->
-                if (senseGroup.tags.isNotEmpty()) {
-                    children += RuneAppNode.text(senseGroup.tags.joinToString(" · "), "caption")
-                }
-                senseGroup.senses.forEachIndexed { senseIndex, sense ->
-                    val text = flatNodes(sense.nodes)
-                    if (text.isNotBlank()) {
-                        children += RuneAppNode.text("${senseIndex + 1}. $text")
-                    }
-                }
-                senseGroup.senses
-                    .flatMap { it.nodes }
-                    .flatMap(::exampleTexts)
-                    .distinct()
-                    .forEach { children += RuneAppNode.text("例: $it", "caption") }
-            }
-        }
-        entry.dictionaryName?.takeIf { it.isNotBlank() }?.let {
-            children += RuneAppNode.text(it, "caption")
-        }
-        entry.bookmark?.let { candidate ->
-            val saved = BookmarkStore.isBookmarked(candidate.key)
-            children += RuneAppNode.button(
-                "manual:bookmark:$index",
-                if (saved) "★ Saved" else "☆ Bookmark",
-                "outlined",
-            )
-        }
-        children += RuneAppNode.button("manual:copy:$index", "Copy", "text")
-        return RuneAppNode(
-            id = "manual:entry:$index",
-            type = "card",
-            children = children,
-        )
-    }
-
-    /** One line for a definition's structured nodes, like the overlay's card. */
-    private fun flatNodes(nodes: List<DefinitionNode>): String =
-        nodes.joinToString("") { node ->
-            when (node) {
-                is DefinitionNode.Text -> node.text
-                is DefinitionNode.Ruby -> "${node.term}（${node.reading}）"
-                is DefinitionNode.Tag -> "［${node.text}］"
-                is DefinitionNode.Example -> listOfNotNull(node.japanese, node.english)
-                    .joinToString(" / ")
-                is DefinitionNode.ListBlock -> node.items.joinToString(" / ") { flatNodes(it) }
-                is DefinitionNode.Table -> node.rows.joinToString(" / ") { row ->
-                    row.joinToString(" | ") { cell -> flatNodes(cell) }
-                }
-                is DefinitionNode.Group -> flatNodes(node.nodes)
-                is DefinitionNode.Citation -> node.text
-            }
-        }.replace(Regex("\\s+"), " ").trim()
-
-    private fun exampleTexts(node: DefinitionNode): List<String> = when (node) {
-        is DefinitionNode.Example -> listOfNotNull(
-            node.japanese?.takeIf { it.isNotBlank() },
-            node.english?.takeIf { it.isNotBlank() },
-        ).joinToString(" / ").takeIf { it.isNotBlank() }?.let { listOf(it) } ?: emptyList()
-        is DefinitionNode.ListBlock -> node.items.flatten().flatMap(::exampleTexts)
-        is DefinitionNode.Table -> node.rows.flatten().flatten().flatMap(::exampleTexts)
-        is DefinitionNode.Group -> node.nodes.flatMap(::exampleTexts)
-        else -> emptyList()
-    }
+    private fun runeManualEntryCard(index: Int, entry: FormattedEntry) = manualEntryCard(
+        index = index,
+        entry = entry,
+        saved = entry.bookmarkSaved ||
+            (entry.bookmark?.let { BookmarkStore.isBookmarked(it.key) } ?: false),
+    )
 
     private companion object {
         const val TAG = "RuneManual"
         const val LIVE_LOOKUP_DEBOUNCE_MS = 200L
     }
+}
+
+/**
+ * Pure card builder for one manual-lookup result (kept Android-free so its
+ * saved-state and sense/example content are JVM-testable). The rich shared
+ * card renderer is used by the Rune overlay; the app-mode node tree has no
+ * rich-entry node yet, so the structured nodes are flattened into text/card
+ * children here.
+ */
+internal fun manualEntryCard(index: Int, entry: FormattedEntry, saved: Boolean): RuneAppNode {
+    val children = mutableListOf<RuneAppNode>()
+    children += RuneAppNode.text(entry.term, "title")
+    val firstReading = entry.readingGroups.firstOrNull()?.reading
+    if (!firstReading.isNullOrEmpty() && firstReading != entry.term) {
+        children += RuneAppNode.text(firstReading, "caption")
+    }
+    entry.readingGroups.firstOrNull()?.headwords?.forEach { hw ->
+        val readingParts = listOfNotNull(
+            hw.onyomi?.takeIf { it.isNotBlank() }?.let { "音 $it" },
+            hw.kunyomi?.takeIf { it.isNotBlank() }?.let { "訓 $it" },
+        )
+        if (readingParts.isNotEmpty()) {
+            children += RuneAppNode.text(readingParts.joinToString(" · "), "caption")
+        }
+    }
+    entry.deinflection?.let { chain ->
+        children += RuneAppNode.text(chain.label(entry.term), "caption")
+    }
+    entry.readingGroups.forEach { group ->
+        if (!group.renderSenses) return@forEach
+        group.senseGroups.forEach { senseGroup ->
+            val headerText = manualFlatNodes(senseGroup.header)
+            if (headerText.isNotBlank()) {
+                children += RuneAppNode.text(headerText, "caption")
+            }
+            if (senseGroup.tags.isNotEmpty()) {
+                children += RuneAppNode.text(senseGroup.tags.joinToString(" · "), "caption")
+            }
+            senseGroup.senses.forEachIndexed { senseIndex, sense ->
+                val text = manualFlatNodes(sense.nodes)
+                if (text.isNotBlank()) {
+                    children += RuneAppNode.text("${senseIndex + 1}. $text")
+                }
+            }
+            senseGroup.senses
+                .flatMap { it.nodes }
+                .flatMap(::manualExampleTexts)
+                .distinct()
+                .forEach { children += RuneAppNode.text("例: $it", "caption") }
+            val trailingText = manualFlatNodes(senseGroup.trailing)
+            if (trailingText.isNotBlank()) {
+                children += RuneAppNode.text(trailingText, "caption")
+            }
+        }
+    }
+    entry.dictionaryName?.takeIf { it.isNotBlank() }?.let {
+        children += RuneAppNode.text(it, "caption")
+    }
+    entry.bookmark?.let {
+        children += RuneAppNode.button(
+            "manual:bookmark:$index",
+            if (saved) "★ Saved" else "☆ Bookmark",
+            "outlined",
+        )
+    }
+    children += RuneAppNode.button("manual:copy:$index", "Copy", "text")
+    return RuneAppNode(
+        id = "manual:entry:$index",
+        type = "card",
+        children = children,
+    )
+}
+
+/** One line for a definition's structured nodes, like the overlay's card. */
+private fun manualFlatNodes(nodes: List<DefinitionNode>): String =
+    nodes.joinToString("") { node ->
+        when (node) {
+            is DefinitionNode.Text -> node.text
+            is DefinitionNode.Ruby -> "${node.term}（${node.reading}）"
+            is DefinitionNode.Tag -> "［${node.text}］"
+            is DefinitionNode.Example -> listOfNotNull(node.japanese, node.english)
+                .joinToString(" / ")
+            is DefinitionNode.ListBlock -> node.items.joinToString(" / ") { manualFlatNodes(it) }
+            is DefinitionNode.Table -> node.rows.joinToString(" / ") { row ->
+                row.joinToString(" | ") { cell -> manualFlatNodes(cell) }
+            }
+            is DefinitionNode.Group -> manualFlatNodes(node.nodes)
+            is DefinitionNode.Citation -> node.text
+        }
+    }.replace(Regex("\\s+"), " ").trim()
+
+private fun manualExampleTexts(node: DefinitionNode): List<String> = when (node) {
+    is DefinitionNode.Example -> listOfNotNull(
+        node.japanese?.takeIf { it.isNotBlank() },
+        node.english?.takeIf { it.isNotBlank() },
+    ).joinToString(" / ").takeIf { it.isNotBlank() }?.let { listOf(it) } ?: emptyList()
+    is DefinitionNode.ListBlock -> node.items.flatten().flatMap(::manualExampleTexts)
+    is DefinitionNode.Table -> node.rows.flatten().flatten().flatMap(::manualExampleTexts)
+    is DefinitionNode.Group -> node.nodes.flatMap(::manualExampleTexts)
+    else -> emptyList()
 }

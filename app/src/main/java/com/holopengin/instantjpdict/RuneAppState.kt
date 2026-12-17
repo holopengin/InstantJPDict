@@ -1,13 +1,17 @@
 package com.holopengin.instantjpdict
 
 /**
- * Gson-serialized mirror of the app-mode `AppUiState` in
- * `rune_overlay/src/app_ui.rs`. Field names must stay in step with the Rust
+ * Gson-serialized mirror of the app-mode `AppUiModel` in
+ * `jpdict_ui::app_ui`. Field names must stay in step with the shared Rust
  * struct; defaults cover absent optional fields.
+ *
+ * [face] is the one host-side extension: the mobile JNI bridge strips it before
+ * deserializing `AppUiModel` and applies it as the Rune font family
+ * (`sans`/`serif` from shared `SettingsStore`).
  */
 internal data class RuneAppUiState(
-    val screen: String,
-    val title: String,
+    val screen: String = "",
+    val title: String = "",
     val subtitle: String = "",
     val status: String = "",
     val toast: String? = null,
@@ -16,6 +20,7 @@ internal data class RuneAppUiState(
     val nodes: List<RuneAppNode> = emptyList(),
     val modal: RuneAppNode? = null,
     val manual: RuneManualUi? = null,
+    val face: String? = null,
 )
 
 /** The manual-lookup screen's pinned field and direction, held outside `nodes`. */
@@ -29,7 +34,7 @@ internal data class RuneManualUi(
 /** One declarative node; `type` and `style` are strings shared with Rust. */
 internal data class RuneAppNode(
     val id: String = "",
-    val type: String,
+    val type: String = "",
     val title: String = "",
     val subtitle: String = "",
     val value: String = "",

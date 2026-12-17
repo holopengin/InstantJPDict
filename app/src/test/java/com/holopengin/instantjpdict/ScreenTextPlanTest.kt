@@ -351,9 +351,11 @@ class ScreenTextPlanTest {
             listOf(box(0, 0, 120, 40), box(180, 0, 300, 40)),
             ScreenTextPlan.charBoxes(text, box(0, 0, 300, 40)),
         )
+        // The shared core classifies an ASCII space as halfwidth; an ideographic
+        // space is fullwidth (pinned above).
         assertEquals(
             listOf(box(0, 0, 100, 40), box(200, 0, 300, 40)),
-            ScreenTextPlan.charBoxes(text, box(0, 0, 300, 40), isFullWidth = { true }),
+            ScreenTextPlan.charBoxes("日　本", box(0, 0, 300, 40)),
         )
     }
 

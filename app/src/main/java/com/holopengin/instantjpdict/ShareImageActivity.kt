@@ -277,7 +277,7 @@ class ShareImageActivity : AppCompatActivity() {
     private fun sendAlternativesPreview(line: Int, char: Int) {
         val bmp = image ?: return
         if (bmp.isRecycled) return
-        val source = controller.activeLineResults.getOrNull(line) ?: return
+        val source = controller.previewLine(line) ?: return
         alternativesPreviewJob?.cancel()
         alternativesPreviewJob = overlayScope.launch {
             val png = withContext(Dispatchers.IO) {
@@ -337,8 +337,6 @@ class ShareImageActivity : AppCompatActivity() {
      * pass from still reading it then.
      */
     private fun replaceImage(composed: Bitmap) {
-        // A pending rebuild waiter belongs to the old image/pass; it must not
-        // install the bitmap this method is about to retire.
         invalidateRebuildWaiter()
         val previous = image
         val previousUpload = imageUpload
@@ -349,15 +347,28 @@ class ShareImageActivity : AppCompatActivity() {
         imagePass = pass
         currentPass = pass
         trackPass(pass)
-        // A rotate can land while a waiter armed by a released slot is still
-        // pending. That waiter is now stale, so arm a new one on this pass or
-        // the share stays blank until the next resume/focus/release.
         maybeRebuildRune()
+        retireImage(previous, composed, listOfNotNull(previousUpload, previousPass, alternativesPreviewJob))
+    }
+
+    private fun refitImage(
+        composed: Bitmap,
+        before: ImageShareFit.Placement,
+        after: ImageShareFit.Placement,
+    ) {
+        invalidateRebuildWaiter()
+        val previous = image
+        val previousUpload = imageUpload
+        val previousPass = imagePass
+        image = composed
+        imageUpload = model?.refitImage(composed, before, after)
+        maybeRebuildRune()
+        retireImage(previous, composed, listOfNotNull(previousUpload, previousPass, imageUpload, alternativesPreviewJob))
+    }
+
+    private fun retireImage(previous: Bitmap?, composed: Bitmap, candidates: List<Job>) {
         if (previous == null || previous === composed || previous === baseImage) return
-        // Retire the old composite only after every job that could still read
-        // it has finished; the new pass waits on the engine mutex behind the old.
-        val jobs = listOfNotNull(previousUpload, previousPass, alternativesPreviewJob)
-            .filter { !it.isCompleted }
+        val jobs = candidates.filter { !it.isCompleted }
         if (jobs.isEmpty()) {
             previous.recycle()
             return
@@ -524,14 +535,36 @@ class ShareImageActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         val root = container ?: return
         root.post {
+            val oldW = surfaceWidth
+            val oldH = surfaceHeight
             surfaceWidth = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             surfaceHeight = root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
             val base = baseImage ?: return@post
+            val before = if (oldW > 0 && oldH > 0) {
+                ImageRotation.fitRotated(base.width, base.height, oldW, oldH, turns)
+            } else {
+                ImageShareFit.fitCenter(base.width, base.height, surfaceWidth, surfaceHeight)
+            }
+            val after = ImageRotation.fitRotated(
+                base.width,
+                base.height,
+                surfaceWidth,
+                surfaceHeight,
+                turns,
+            )
             composeJob = overlayScope.launch {
                 val composed = withContext(Dispatchers.IO) {
                     composeForScreen(base, surfaceWidth, surfaceHeight, turns)
                 } ?: return@launch
-                replaceImage(composed)
+                if (isFinishing || isDestroyed) {
+                    composed.recycle()
+                    return@launch
+                }
+                if (model != null) {
+                    refitImage(composed, before, after)
+                } else {
+                    replaceImage(composed)
+                }
             }
         }
     }

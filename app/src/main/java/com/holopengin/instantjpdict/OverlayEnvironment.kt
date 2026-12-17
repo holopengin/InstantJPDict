@@ -33,8 +33,10 @@ object OverlayEnvironment {
      * The popup degrades to the head's own list until the tables land.
      */
     fun prepare(context: Context, controller: OcrOverlayStateController, scope: CoroutineScope) {
+        controller.bindScope(scope)
         controller.deinflector = Deinflector(java.io.InputStreamReader(context.assets.open("deinflect.json")))
         controller.core = CoreDatabase.get(context)
+        controller.installKanjiVariants(KanjiVariants.installed)
 
         // #67: mirror the saved headwords so the popup can show bookmarked state
         // without a database read on the main thread. Off the main thread with
@@ -64,6 +66,7 @@ object OverlayEnvironment {
                 OverlayFont.typeface(context)
                 runCatching { KanjiVariants.install(context) }
                     .onFailure { warn("KanjiVariants.install", it) }
+                controller.installKanjiVariants(KanjiVariants.installed)
                 // #75: pre-reform orthography for the lookup query. Loaded here rather than
                 // in either host so the share activity normalises exactly like the overlay.
                 runCatching { KanaOrthography.install(context) }

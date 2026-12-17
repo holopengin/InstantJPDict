@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use jni_sys::{jbyteArray, jint, jlong, jobject, jstring, JNIEnv, JNI_ABORT};
 use rune::{
-    App, AppHandle, AppSpec, Cx, El, Key, KeyEvent, Pixels, TextEdit,
+    el, App, AppHandle, AppSpec, Cx, El, Key, KeyEvent, Pixels, TextEdit,
 };
 use serde_json::{json, Value};
 
@@ -304,10 +304,12 @@ fn convert_lookup_entry(entry: Value) -> Result<Value, String> {
     Ok(entry)
 }
 
-/// Parse one nativeSetState JSON into the shared model plus the face and
-/// pitch-accent switches carried at the top level (ViewSnapshot / new state)
-/// or defaulted for the legacy mobile state.
-fn parse_overlay_state(json: &str) -> Result<(OverlayModel, Option<FontFace>, bool), String> {
+/// Parse one nativeSetState JSON into the shared model plus the face,
+/// pitch-accent, double-tap and camera-reset switches carried at the top level
+/// (ViewSnapshot / new state) or defaulted for the legacy mobile state.
+fn parse_overlay_state(
+    json: &str,
+) -> Result<(OverlayModel, Option<FontFace>, bool, bool, u64), String> {
     let mut value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let face = value
         .get("face")
@@ -319,6 +321,14 @@ fn parse_overlay_state(json: &str) -> Result<(OverlayModel, Option<FontFace>, bo
         .and_then(Value::as_bool);
     let top_show_pitch = value.get("showPitch").and_then(Value::as_bool);
     let show_pitch = top_show_pitch.or(lookup_show_pitch).unwrap_or(false);
+    let double_tap = value
+        .get("doubleTapZoom")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let camera_reset = value
+        .get("cameraReset")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
 
     if value.get("progress").is_some_and(Value::is_null) {
         value["progress"] = json!(-1.0);
@@ -336,7 +346,33 @@ fn parse_overlay_state(json: &str) -> Result<(OverlayModel, Option<FontFace>, bo
     if let Some(lookup) = &mut model.lookup {
         lookup.show_pitch = show_pitch;
     }
-    Ok((model, face, show_pitch))
+    // Vertical lines use the shared Unicode vertical presentation forms (the
+    // shared glyph layer has no OpenType `vert` switch on Android); neighbour
+    // chips use them in landscape like the old overlay.
+    for line in &mut model.lines {
+        if line.vertical {
+            for ch in &mut line.chars {
+                let mut chars = ch.chars();
+                if let (Some(c), None) = (chars.next(), chars.next()) {
+                    *ch = jpdict_core::util::japanese::to_vertical_glyph(c).to_string();
+                }
+            }
+        }
+    }
+    let (iw, ih) = model.image_points();
+    if iw > ih {
+        if let Some(neighbors) = &mut model.neighbors {
+            for line in &mut neighbors.lines {
+                for ch in &mut line.chars {
+                    *ch = ch
+                        .chars()
+                        .map(jpdict_core::util::japanese::to_vertical_glyph)
+                        .collect();
+                }
+            }
+        }
+    }
+    Ok((model, face, show_pitch, double_tap, camera_reset))
 }
 
 // ---------------------------------------------------------------------------
@@ -347,6 +383,14 @@ struct PendingOverlay {
     model: OverlayModel,
     face: Option<FontFace>,
     show_pitch: bool,
+    double_tap: bool,
+    camera_reset: u64,
+}
+
+#[derive(Clone)]
+struct PendingTap {
+    action: OverlayAction,
+    at: Instant,
 }
 
 struct State {
@@ -365,6 +409,11 @@ struct State {
     manual_text: Rc<RefCell<String>>,
     face: FontFace,
     show_pitch: bool,
+    double_tap: bool,
+    camera_reset: u64,
+    pending_tap: Rc<RefCell<Option<PendingTap>>>,
+    last_tap: Rc<Cell<Option<(Instant, f32, f32)>>>,
+    pending_scroll: i32,
     panel_at_top: Cell<Option<bool>>,
     last_alt_anchor: Option<(usize, usize)>,
     toast_until: Option<Instant>,
@@ -373,9 +422,21 @@ struct State {
 impl State {
     fn from_globals() -> Self {
         let pending = PENDING.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let (ui, face, show_pitch) = match pending {
-            Some(p) => (p.model, p.face.unwrap_or(FontFace::Sans), p.show_pitch),
-            None => (OverlayModel::default(), FontFace::Sans, false),
+        let (ui, face, show_pitch, double_tap, camera_reset) = match pending {
+            Some(p) => (
+                p.model,
+                p.face.unwrap_or(FontFace::Sans),
+                p.show_pitch,
+                p.double_tap,
+                p.camera_reset,
+            ),
+            None => (
+                OverlayModel::default(),
+                FontFace::Sans,
+                false,
+                false,
+                0,
+            ),
         };
         let image = IMAGE
             .lock()
@@ -428,6 +489,11 @@ impl State {
             manual_text: Rc::new(RefCell::new(String::new())),
             face,
             show_pitch,
+            double_tap,
+            camera_reset,
+            pending_tap: Rc::new(RefCell::new(None)),
+            last_tap: Rc::new(Cell::new(None)),
+            pending_scroll: 0,
             panel_at_top: Cell::new(None),
             last_alt_anchor,
             toast_until: None,
@@ -444,7 +510,15 @@ impl State {
         self.diff_image = Some(jpdict_ui::glyph::diff_pixels(*w, *h, rgba));
     }
 
-    fn apply(&mut self, model: OverlayModel, face: Option<FontFace>, show_pitch: bool, tx: &mut rune::Tx) {
+    fn apply(
+        &mut self,
+        model: OverlayModel,
+        face: Option<FontFace>,
+        show_pitch: bool,
+        double_tap: bool,
+        camera_reset: u64,
+        tx: &mut rune::Tx,
+    ) {
         // State arrives through JNI, outside any window input, so ask Rune to
         // animate the commit and wake a frame immediately.
         tx.animated();
@@ -453,10 +527,9 @@ impl State {
         let was_diff = self.ui.diff;
         let incoming_diff = model.diff;
 
-        if let Some(toast) = model.toast.clone() {
+        if model.toast.is_some() {
             self.toast_until = Some(Instant::now() + Duration::from_secs(2));
             tx.wake_after(Duration::from_secs(2));
-            let _ = toast;
         } else if self.toast_until.is_some() {
             self.toast_until = None;
         }
@@ -468,6 +541,7 @@ impl State {
             .map(|a| (a.line, a.char));
         self.ui = model;
         self.show_pitch = show_pitch;
+        self.double_tap = double_tap;
         if let Some(lookup) = &mut self.ui.lookup {
             lookup.show_pitch = show_pitch;
         }
@@ -478,6 +552,16 @@ impl State {
         }
         if self.ui.generation != previous_generation {
             self.camera.set(CameraState::default());
+            *self.pending_tap.borrow_mut() = None;
+            self.last_tap.set(None);
+        } else if camera_reset != self.camera_reset {
+            self.camera_reset = camera_reset;
+            self.camera.set(CameraState::default());
+        } else {
+            self.camera_reset = camera_reset;
+        }
+        if self.ui.panel.is_some() {
+            *self.pending_tap.borrow_mut() = None;
         }
         if alternatives_anchor != self.last_alt_anchor {
             self.manual = TextEdit::new("");
@@ -500,6 +584,8 @@ impl Clone for PendingOverlay {
             model: self.model.clone(),
             face: self.face,
             show_pitch: self.show_pitch,
+            double_tap: self.double_tap,
+            camera_reset: self.camera_reset,
         }
     }
 }
@@ -606,6 +692,7 @@ fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
         long_press_copy: true,
         show_boxes: None,
         fit_mode: GlyphFitMode::Mobile,
+        screenshot_alpha: None,
     };
     let resources = OverlayResources {
         image: s.image.clone(),
@@ -633,7 +720,157 @@ fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
     } else {
         None
     };
-    overlay_view(&s.ui, &layout, &resources, manual, &t, &s.actions)
+    let content = overlay_view(&s.ui, &layout, &resources, manual, &t, &s.actions);
+    if s.double_tap && s.ui.panel.is_none() {
+        let top_exclude = if s.ui.show_back || s.ui.show_diff {
+            s.ui.status_bar_height.max(8.0) + 56.0
+        } else {
+            0.0
+        };
+        el()
+            .w_full()
+            .h_full()
+            .child(content)
+            .child(double_tap_catcher(s, iw, ih, top_exclude))
+    } else {
+        content
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct DoubleTapDrag {
+    dragged: bool,
+    prev_x: f32,
+    prev_y: f32,
+    long_pressed: bool,
+}
+
+fn double_tap_catcher(s: &State, iw: f32, ih: f32, top: f32) -> El {
+    let lines = s.ui.lines.clone();
+    let pp = s.ui.points_per_px();
+    let camera = s.camera.clone();
+    let pending_tap = s.pending_tap.clone();
+    let last_tap = s.last_tap.clone();
+    let actions_sink = s.actions.clone();
+    let drag_state = Rc::new(Cell::new(DoubleTapDrag::default()));
+    let long_state = drag_state.clone();
+    let move_state = drag_state.clone();
+    let lines_drag = lines.clone();
+    let camera_move = camera.clone();
+    let pending_up = pending_tap.clone();
+    let last_up = last_tap.clone();
+    let camera_magnify = camera.clone();
+    let height = (ih - top).max(1.0);
+    let mut catcher = el()
+        .key("overlay-double-tap")
+        .absolute(0.0, top)
+        .w_full()
+        .h(height)
+        .fill(rune::Color::TRANSPARENT)
+        .on_drag_any(move |d: &mut rune::Drag, tx: &mut rune::Tx| {
+            let mut st = move_state.get();
+            match d.phase {
+                rune::Phase::Down => {
+                    *pending_up.borrow_mut() = None;
+                    st = DoubleTapDrag::default();
+                    move_state.set(st);
+                }
+                rune::Phase::Move => {
+                    if !st.dragged && (d.dx.abs() > 8.0 || d.dy.abs() > 8.0) {
+                        st.dragged = true;
+                    }
+                    if st.dragged {
+                        let dx = d.dx - st.prev_x;
+                        let dy = d.dy - st.prev_y;
+                        st.prev_x = d.dx;
+                        st.prev_y = d.dy;
+                        move_state.set(st);
+                        if dx != 0.0 || dy != 0.0 {
+                            let mut c = camera_move.get();
+                            c.tx += dx;
+                            c.ty += dy;
+                            camera_move.set(c);
+                            tx.wake_after(Duration::ZERO);
+                        }
+                    } else {
+                        move_state.set(st);
+                    }
+                }
+                rune::Phase::Up => {
+                    let was_dragged = st.dragged;
+                    let was_long = st.long_pressed;
+                    move_state.set(DoubleTapDrag::default());
+                    if was_dragged || was_long || d.cancelled() {
+                        return;
+                    }
+                    let x = d.x;
+                    let y = d.y + top;
+                    let glyph = jpdict_ui::glyph::glyph_at(&lines, x, y, pp);
+                    let now = Instant::now();
+                    let double = last_up.get().is_some_and(|(at, lx, ly)| {
+                        now.duration_since(at) <= Duration::from_millis(300)
+                            && (x - lx).abs() <= 24.0
+                            && (y - ly).abs() <= 24.0
+                    });
+                    if double {
+                        last_up.set(None);
+                        *pending_up.borrow_mut() = None;
+                        let c = camera.get();
+                        let z = jpdict_core::overlay::double_tap::toggle(
+                            c.scale, c.tx, c.ty, x, y,
+                        );
+                        camera.set(CameraState {
+                            scale: z.scale,
+                            tx: z.trans_x,
+                            ty: z.trans_y,
+                        });
+                        tx.wake_after(Duration::ZERO);
+                    } else {
+                        last_up.set(Some((now, x, y)));
+                        let action = match glyph {
+                            Some((line, char)) => OverlayAction::Lookup { line, char },
+                            None => OverlayAction::TapAway,
+                        };
+                        *pending_up.borrow_mut() = Some(PendingTap { action, at: now });
+                        tx.wake_after(Duration::from_millis(300));
+                    }
+                }
+            }
+        })
+        .on_magnify_handler(rune::MagnifyHandler::any({
+            let camera = camera_magnify;
+            move |e: rune::MagnifyEvent, _tx: &mut rune::Tx| {
+                let factor = (1.0 + e.delta).clamp(0.5, 5.0);
+                if factor != 1.0 {
+                    let old = camera.get();
+                    let new_scale = (old.scale * factor).clamp(0.5, 5.0);
+                    if (new_scale - old.scale).abs() > 0.0001 {
+                        let ratio = new_scale / old.scale.max(0.01);
+                        camera.set(CameraState {
+                            scale: new_scale,
+                            tx: e.x - (e.x - old.tx) * ratio,
+                            ty: e.y - (e.y - old.ty) * ratio,
+                        });
+                    }
+                }
+                true
+            }
+        }))
+        .on_long_press_handler(rune::PointerHandler::any({
+            let lines = lines_drag;
+            move |p: rune::PointerEvent, _tx: &mut rune::Tx| {
+                let x = p.x;
+                let y = p.y + top;
+                if let Some((line, char)) = jpdict_ui::glyph::glyph_at(&lines, x, y, pp) {
+                    let mut st = long_state.get();
+                    st.long_pressed = true;
+                    long_state.set(st);
+                    *pending_tap.borrow_mut() = None;
+                    actions_sink.emit(OverlayAction::LongPressCopy { line, char });
+                }
+            }
+        }));
+    catcher
 }
 
 fn overlay_poll(s: &mut State, _now: f64, tx: &mut rune::Tx) -> bool {
@@ -646,6 +883,24 @@ fn overlay_poll(s: &mut State, _now: f64, tx: &mut rune::Tx) -> bool {
                 s.ensure_diff_image();
             }
             changed = true;
+        }
+    }
+    if s.pending_scroll != 0 {
+        let pages = s.pending_scroll;
+        s.pending_scroll = 0;
+        if s.ui.panel == Some(PanelKind::Lookup) {
+            tx.scroll_page("dictionary-scroll", pages);
+            changed = true;
+        }
+    }
+    let pending_tap = s.pending_tap.borrow().clone();
+    if let Some(tap) = pending_tap {
+        if Instant::now().duration_since(tap.at) >= Duration::from_millis(300) {
+            *s.pending_tap.borrow_mut() = None;
+            queue_overlay_action(&tap.action);
+            changed = true;
+        } else {
+            tx.wake_after(Duration::from_millis(300));
         }
     }
     if let Some(until) = s.toast_until {
@@ -998,6 +1253,31 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
     ACTIONS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
+/// `RuneOverlayBridge.nativeScroll(direction)` — gamepad L1/R1 lookup scroll.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeScroll(
+    _env: *mut JNIEnv,
+    _this: jobject,
+    epoch: jlong,
+    direction: jint,
+) {
+    if epoch.max(0) as u64 != LIVE_HOST.load(Ordering::SeqCst) {
+        return;
+    }
+    let handle = HANDLE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .cloned();
+    if let Some(handle) = handle {
+        let step = if direction >= 0 { 1 } else { -1 };
+        handle.update(move |s, tx| {
+            s.pending_scroll = (s.pending_scroll + step).clamp(-4, 4);
+            tx.wake_after(Duration::ZERO);
+        });
+    }
+}
+
 /// `RuneOverlayBridge.nativeSetPreview(line, char, png)`.
 #[unsafe(no_mangle)]
 pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridge_nativeSetPreview(
@@ -1055,7 +1335,7 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
     let Some(json) = (unsafe { jstring_to_string(env, json) }) else {
         return;
     };
-    let (model, face, show_pitch) = match parse_overlay_state(&json) {
+    let (model, face, show_pitch, double_tap, camera_reset) = match parse_overlay_state(&json) {
         Ok(parsed) => parsed,
         Err(error) => {
             eprintln!("rune_overlay: bad UI state JSON: {error}");
@@ -1072,6 +1352,8 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
             model: model.clone(),
             face,
             show_pitch,
+            double_tap,
+            camera_reset,
         });
     }
     let handle = HANDLE
@@ -1080,7 +1362,9 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
         .as_ref()
         .cloned();
     if let Some(handle) = handle {
-        handle.update(move |s, tx| s.apply(model, face, show_pitch, tx));
+        handle.update(move |s, tx| {
+            s.apply(model, face, show_pitch, double_tap, camera_reset, tx)
+        });
     }
 }
 
@@ -1220,9 +1504,12 @@ mod tests {
             "neighbors": {"lines":[{"line":0,"chars":["食","べ","る"]}],"selectedLine":0,"selectedChar":0},
             "toast": null, "panel": "lookup", "showBack": false, "showDiff": false
         }"#;
-        let (model, face, show_pitch) = parse_overlay_state(json).expect("legacy state parses");
+        let (model, face, show_pitch, double_tap, camera_reset) =
+            parse_overlay_state(json).expect("legacy state parses");
         assert!(face.is_none());
         assert!(!show_pitch);
+        assert!(!double_tap);
+        assert_eq!(camera_reset, 0);
         assert_eq!(model.image_width, 400);
         assert_eq!(model.panel, Some(PanelKind::Lookup));
         let lookup = model.lookup.as_ref().unwrap();
@@ -1265,11 +1552,17 @@ mod tests {
                           "selectedLine":0,"selectedChar":0},
             "panel": "lookup", "manualActive": false,
             "toast": null, "showBack": false, "showDiff": false,
-            "face": "serif", "showPitch": true
+            "face": "serif", "showPitch": true,
+            "overlayScreenshotAlpha": 0.7, "doubleTapZoom": true,
+            "cameraReset": 4
         }"#;
-        let (model, face, show_pitch) = parse_overlay_state(json).expect("snapshot parses");
+        let (model, face, show_pitch, double_tap, camera_reset) =
+            parse_overlay_state(json).expect("snapshot parses");
         assert_eq!(face, Some(FontFace::Serif));
         assert!(show_pitch);
+        assert!(double_tap);
+        assert_eq!(camera_reset, 4);
+        assert!((model.overlay_screenshot_alpha - 0.7).abs() < 1e-6);
         assert_eq!(model.progress, -1.0);
         let lookup = model.lookup.as_ref().unwrap();
         assert!(lookup.show_pitch);

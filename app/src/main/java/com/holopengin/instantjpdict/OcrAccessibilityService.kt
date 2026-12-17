@@ -46,6 +46,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.gson.Gson
 import com.holopengin.instantjpdict.util.BlankGaps
+import com.holopengin.instantjpdict.util.BookmarkCandidate
 import com.holopengin.instantjpdict.util.CharLm
 import com.holopengin.instantjpdict.util.InferLog
 import com.holopengin.instantjpdict.util.Deinflector
@@ -90,24 +91,13 @@ class OcrAccessibilityService : AccessibilityService() {
     private var preparedRuneHost: RuneOverlayHost? = null
     private val overlayActive: Boolean get() = runeOverlay != null
 
-    // experiment/rune-overlay: the model Kotlin pushes into Rune.
-    private var runeLines: List<Pair<Int, LineResult>> = emptyList()
-    private var runeLookup: OcrOverlayStateController.Result? = null
-    private var runeLookupLine = -1
-    private var runeLookupChar = -1
-    private var runeLookupJob: Job? = null
-    private var runeLoading = false
-    private var runeAltLine = -1
-    private var runeAltChar = -1
-    private var runePanel: String? = null
-    private var runeStatus = ""
-    private var runeToast: String? = null
-    private var runeGeneration = 0L
-    private var runeImageWidth = 0
-    private var runeImageHeight = 0
     /** The captured page, kept only for the alternatives character preview crop. */
     private var runeImage: Bitmap? = null
     private var runePreviewJob: Job? = null
+    /** Hold-to-repeat job for gamepad / hardware navigation keys. */
+    private var gamepadRepeatJob: Job? = null
+    private var gamepadRepeatKeyCode = 0
+    private var gamepadRepeatAction: uniffi.nav_graph_core.OverlayGamepadAction? = null
     /**
      * A1/#86: the overlay pass currently inside the nets, or null when none has
      * run. Kept so [onDestroy] can defer `ocrEngine.close()` behind it — a
@@ -205,6 +195,43 @@ class OcrAccessibilityService : AccessibilityService() {
             withContext(Dispatchers.IO) { ocrEngine = OcrEngine(this@OcrAccessibilityService) }
         }
         OverlayEnvironment.prepare(this, controller, serviceScope)
+        controller.effectHost = object : OverlayEffectHost {
+            override fun clipboard(value: String, label: String) {
+                copyToClipboard(value, label)
+            }
+
+            override suspend fun persistBookmark(
+                candidate: uniffi.nav_graph_core.BookmarkCandidateRecord,
+            ): Boolean = try {
+                BookmarkStore.toggle(
+                    this@OcrAccessibilityService,
+                    BookmarkCandidate(
+                        kanji = candidate.kanji,
+                        reading = candidate.reading,
+                        dictionaryName = candidate.dictionaryName,
+                        definitionsText = candidate.definitionsText,
+                    ),
+                )
+            } catch (t: Throwable) {
+                Log.e(TAG, "bookmark toggle failed", t)
+                false
+            }
+
+            override fun closeOverlay() {
+                this@OcrAccessibilityService.closeOverlay("rune close")
+            }
+
+            override fun requestPreview(line: Int, char: Int) {
+                updateRunePreview(line, char)
+            }
+
+            override fun showCopyMenu(targets: List<uniffi.nav_graph_core.CopyTargetRecord>) {
+                runeOverlay?.showCopyMenu(targets) { target ->
+                    controller.applyCopyTarget(target)
+                }
+            }
+        }
+        controller.onStateChanged = { pushRuneState() }
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -716,24 +743,25 @@ class OcrAccessibilityService : AccessibilityService() {
         }
         Log.d(TAG, "rune host shown in ${SystemClock.elapsedRealtime() - showStart} ms")
         runeOverlay = host
-        runeGeneration++
-        runeLines = emptyList()
-        runeLookup = null
-        runeLookupLine = -1
-        runeLookupChar = -1
-        runeLookupJob?.cancel()
-        runeLookupJob = null
         runePreviewJob?.cancel()
         runePreviewJob = null
-        runeLoading = false
-        runeAltLine = -1
-        runeAltChar = -1
-        runePanel = null
-        runeStatus = "Recognising…"
-        runeToast = null
-        runeImageWidth = image.width
-        runeImageHeight = image.height
+        stopGamepadRepeat()
         runeImage = image
+        val density = resources.displayMetrics.density
+        val settings = SettingsStore.get(this).snapshot()
+        controller.resetForPage(
+            imgW = image.width,
+            imgH = image.height,
+            windowW = image.width / density,
+            windowH = image.height / density,
+        )
+        controller.configureFromSettings(
+            settings = settings,
+            density = density,
+            statusBarHeight = statusBarHeightPx() / density,
+            showBack = false,
+        )
+        controller.setStatus("Recognising…", progress = null, loading = true)
         // The window is up but still hidden until the screenshot uploads; push
         // the first label now so the reveal shows it with the image.
         pushRuneState()
@@ -752,8 +780,7 @@ class OcrAccessibilityService : AccessibilityService() {
             // after enabling the service is not a blank screen.
             val ready = engineReady
             if (ready != null && !ready.isCompleted) {
-                runeStatus = "Loading OCR…"
-                pushRuneState()
+                controller.setStatus("Loading OCR…", progress = null, loading = true)
                 val waitStart = SystemClock.elapsedRealtime()
                 ready.join()
                 Log.d(TAG, "rune overlay waited ${SystemClock.elapsedRealtime() - waitStart} ms for the OCR engine")
@@ -764,8 +791,9 @@ class OcrAccessibilityService : AccessibilityService() {
                 withContext(Dispatchers.IO) { ocrEngine.recognizePage(image) }
             } catch (t: Throwable) {
                 Log.e(TAG, "rune overlay: page recognition failed", t)
-                runeStatus = "OCR failed"
-                pushRuneState()
+                if (runeOverlay === host) {
+                    controller.setStatus("OCR failed", progress = null, loading = false)
+                }
                 return@launch
             }
             if (runeOverlay !== host) return@launch
@@ -794,24 +822,31 @@ class OcrAccessibilityService : AccessibilityService() {
                 }
             }
             val pageBoxes = routing?.boxes ?: lineBoxes
-            controller.activeLineBoxes = pageBoxes
             val results = MutableList<LineResult?>(pageBoxes.size) { null }
             for ((index, entry) in pageLines.withIndex()) {
                 if (index < results.size) results[index] = entry.second
             }
             routing?.nodeAt?.forEach { (pageIndex, nodeIndex) ->
                 val node = screenNodes.getOrNull(nodeIndex) ?: return@forEach
-                val rows = routing.rowsByNode[nodeIndex].orEmpty().mapNotNull { pageBoxes.getOrNull(it)?.rect }
-                results[pageIndex] = runeNodeLine(node, rows)
+                val rows = routing.rowsByNode[nodeIndex].orEmpty()
+                    .mapNotNull { pageBoxes.getOrNull(it)?.rect }
+                    .ifEmpty { listOf(node.rect) }
+                results[pageIndex] = ScreenTextRoute.nodeLine(
+                    node = node,
+                    rows = rows,
+                    bitmap = image,
+                    typeface = OverlayFont.typeface(this@OcrAccessibilityService),
+                )
             }
-            controller.activeLineResults = results
-            controller.updateGlobalData()
-            runeLines = controller.activeLineResults.mapIndexedNotNull { index, line ->
-                line?.let { index to it }
+            controller.installPage(pageBoxes, results)
+            val lineCount = results.count { it != null && it.text.isNotEmpty() }
+            val status = if (lineCount == 0) {
+                "No text found"
+            } else {
+                "$lineCount ln | ${controller.activeCharCount()} chr | " +
+                    "${SystemClock.elapsedRealtime() - started}ms"
             }
-            runeStatus = "${runeLines.size} ln | ${controller.activeAllChars.size} chr | " +
-                "${SystemClock.elapsedRealtime() - started}ms"
-            pushRuneState()
+            controller.setStatus(status, progress = null, loading = false)
         }
         return true
     }
@@ -840,165 +875,9 @@ class OcrAccessibilityService : AccessibilityService() {
         return emptyList()
     }
 
-    /** One tree node as a Rune glyph line: its text, its rect and per-character boxes. */
-    private fun runeNodeLine(node: ScreenTextNode, rows: List<JpDictRect>): LineResult {
-        val rect = if (rows.isEmpty()) {
-            node.rect
-        } else {
-            JpDictRect(
-                rows.minOf { it.left },
-                rows.minOf { it.top },
-                rows.maxOf { it.right },
-                rows.maxOf { it.bottom },
-            )
-        }
-        val text = node.text
-        val count = text.length.coerceAtLeast(1)
-        val vertical = rect.height() > rect.width() * 1.4
-        val boxes = text.mapIndexed { index, _ ->
-            if (vertical) {
-                val step = rect.height().toFloat() / count
-                val top = rect.top + (step * index).toInt()
-                JpDictRect(rect.left, top, rect.right, rect.top + (step * (index + 1)).toInt())
-            } else {
-                val step = rect.width().toFloat() / count
-                val left = rect.left + (step * index).toInt()
-                JpDictRect(left, rect.top, rect.left + (step * (index + 1)).toInt(), rect.bottom)
-            }
-        }
-        return LineResult(
-            text = text,
-            charBoxes = boxes,
-            alternatives = text.map { mutableListOf(it to 1f) },
-            isVertical = vertical,
-            fromScreenText = true,
-        )
-    }
-
-    /** The Rune view queued one user action; run it against the service-owned model. */
+    /** The Rune view queued one user action; run it against the shared session. */
     private fun handleRuneAction(action: JSONObject) {
-        Log.d(TAG, "rune action: $action")
-        when (action.optString("action")) {
-            "lookup" -> lookupRune(action.optInt("line"), action.optInt("char"))
-            "close" -> closeOverlay("rune close")
-            "tapAway" -> tapAwayRune()
-            "closePanel" -> {
-                runeLookupJob?.cancel()
-                runeLoading = false
-                runePanel = if (runePanel == "alternatives") "lookup" else null
-                runeAltLine = -1
-                runeAltChar = -1
-                pushRuneState()
-            }
-            "alternatives" -> openRuneAlternatives(action.optInt("line"), action.optInt("char"))
-            "candidate" -> replaceRuneCharacter(
-                action.optInt("line"),
-                action.optInt("char"),
-                action.optString("candidate"),
-            )
-            "manual" -> replaceRuneCharacter(
-                action.optInt("line"),
-                action.optInt("char"),
-                action.optString("text"),
-            )
-            "bookmark" -> toggleRuneBookmark(action.optString("term"))
-            "copy" -> copyRuneText(action.optString("text"))
-            "debug" -> Log.e(TAG, "rune debug: ${action.optString("error")}")
-            else -> Log.d(TAG, "rune action ignored: ${action.optString("action")}")
-        }
-    }
-
-    private fun tapAwayRune() {
-        when (runePanel) {
-            "alternatives" -> runePanel = "lookup"
-            "lookup" -> {
-                runePanel = null
-                runeLookup = null
-                runeLookupJob?.cancel()
-                runeLoading = false
-            }
-            else -> {
-                closeOverlay("tap away")
-                return
-            }
-        }
-        runeAltLine = -1
-        runeAltChar = -1
-        pushRuneState()
-    }
-
-    private fun lookupRune(line: Int, char: Int) {
-        if (runeLines.none { it.first == line } || char < 0) return
-        val active = controller.activeLineResults
-        Log.d(
-            TAG,
-            "rune lookup line=$line char=$char active=${active.size} nonNull=${active.count { it != null }} " +
-                "text=${active.getOrNull(line)?.text} allChars=${controller.activeAllChars.size}",
-        )
-        if (controller.isBlankAt(line, char)) {
-            openRuneAlternatives(line, char)
-            return
-        }
-        runeLookupLine = line
-        runeLookupChar = char
-        runeLoading = true
-        if (runePanel == null) runePanel = "lookup"
-        runeStatus = ""
-        pushRuneState()
-
-        runeLookupJob?.cancel()
-        // A cache hit is the whole point of caching: publish it without the
-        // settle delay and without going near the database.
-        val cached = controller.cachedLookup(line, char)
-        if (cached != null) {
-            Log.d(TAG, "rune lookup cache hit line=$line char=$char matches=${cached.matches.size}")
-            applyRuneLookup(line, char, cached)
-            return
-        }
-        runeLookupJob = serviceScope.launch {
-            // The old overlay waited for the finger to settle before touching the
-            // database; this is also what stops a tap on every character in a fast
-            // sweep from replacing the panel over and over.
-            kotlinx.coroutines.delay(200)
-            val result = controller.lookup(line, char)
-            Log.d(TAG, "rune lookup result matches=${result?.matches?.size} maxLen=${result?.maxLen}")
-            if (runeOverlay == null) return@launch
-            applyRuneLookup(line, char, result)
-        }
-    }
-
-    private fun applyRuneLookup(line: Int, char: Int, result: OcrOverlayStateController.Result?) {
-        runeLoading = false
-        if (result == null || result.matches.isEmpty()) {
-            runeLookup = null
-            runePanel = "lookup"
-            runeStatus = ""
-            pushRuneState()
-            return
-        }
-        runeLookup = result
-        runeLookupLine = line
-        runeLookupChar = char
-        runePanel = "lookup"
-        runeStatus = ""
-        pushRuneState()
-    }
-
-    private fun openRuneAlternatives(line: Int, char: Int) {
-        if (runeLines.none { it.first == line } || char < 0) return
-        runeLookupJob?.cancel()
-        runeLoading = false
-        if (controller.isBlankAt(line, char)) {
-            controller.selectBlankPosition(line, char)
-        }
-        runeLookupLine = line
-        runeLookupChar = char
-        runeAltLine = line
-        runeAltChar = char
-        runePanel = "alternatives"
-        runeStatus = ""
-        pushRuneState()
-        updateRunePreview(line, char)
+        controller.handleAction(action)
     }
 
     /**
@@ -1012,7 +891,7 @@ class OcrAccessibilityService : AccessibilityService() {
     private fun updateRunePreview(line: Int, char: Int) {
         val host = runeOverlay ?: return
         val image = runeImage ?: return
-        val source = controller.activeLineResults.getOrNull(line) ?: return
+        val source = controller.previewLine(line) ?: return
         runePreviewJob?.cancel()
         runePreviewJob = serviceScope.launch {
             withContext(Dispatchers.IO) {
@@ -1035,73 +914,26 @@ class OcrAccessibilityService : AccessibilityService() {
                         crop.recycle()
                     }
                 }
-                // Decode/upload off the main thread: the alternatives frame must
-                // not wait behind a preview upload, and the host schedules its own
-                // redraw once the pixels are in.
                 host.setPreview(line, char, bytes)
             }
         }
     }
 
-    private fun replaceRuneCharacter(line: Int, char: Int, replacement: String) {
-        val newChar = replacement.firstOrNull() ?: return
-        controller.updateCharacter(line, char, newChar)
-        runeLines = controller.activeLineResults.mapIndexedNotNull { index, item ->
-            item?.let { index to it }
-        }
-        runeAltLine = -1
-        runeAltChar = -1
-        lookupRune(line, char)
-    }
-
-    private fun toggleRuneBookmark(term: String) {
-        val candidate = runeLookup?.matches?.firstOrNull { it.term == term }?.bookmark
-        if (candidate == null) {
-            showRuneToast("Cannot bookmark $term")
-            return
-        }
-        serviceScope.launch {
-            val saved = try {
-                BookmarkStore.toggle(this@OcrAccessibilityService, candidate)
-            } catch (t: Throwable) {
-                Log.e(TAG, "bookmark toggle failed", t)
-                false
-            }
-            // The cached formatting carries the bookmark candidate, so the next
-            // lookup must rebuild rather than show the old bookmark state.
-            controller.clearLookupCache()
-            showRuneToast(if (saved) "Bookmarked ${candidate.kanji}" else "Removed ${candidate.kanji}")
-        }
-    }
-
-    private fun copyRuneText(text: String) {
-        if (text.isEmpty()) return
+    private fun copyToClipboard(value: String, label: String) {
+        if (value.isEmpty()) return
         try {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
             clipboard.setPrimaryClip(
-                android.content.ClipData.newPlainText("InstantJPDict", text),
+                android.content.ClipData.newPlainText(label.ifBlank { "InstantJPDict" }, value),
             )
-            showRuneToast("$text copied")
         } catch (t: Throwable) {
             Log.e(TAG, "copy failed", t)
         }
     }
 
-    private fun showRuneToast(text: String) {
-        runeToast = text
-        pushRuneState()
-        serviceScope.launch {
-            kotlinx.coroutines.delay(2100)
-            if (runeToast == text) {
-                runeToast = null
-                pushRuneState()
-            }
-        }
-    }
-
     private fun pushRuneState() {
         val host = runeOverlay ?: return
-        host.setState(buildRuneState())
+        host.setStateJson(controller.snapshotJson())
     }
 
     private fun statusBarHeightPx(): Int {
@@ -1113,168 +945,22 @@ class OcrAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun buildRuneState(): RuneUiState {
-        val line = runeLookupLine.takeIf { it >= 0 && runeLines.any { item -> item.first == it } }
-        val selection = if (line != null) {
-            RuneSelection(
-                line = line,
-                char = runeLookupChar.coerceAtLeast(0),
-                length = (runeLookup?.maxLen ?: 1).coerceAtLeast(1),
-            )
-        } else {
-            null
-        }
-        val lookup = runeLookup?.let { result ->
-            RuneLookup(
-                line = runeLookupLine,
-                char = runeLookupChar,
-                word = result.cacheKey.take(result.maxLen).ifEmpty {
-                    result.matches.firstOrNull()?.term.orEmpty()
-                },
-                entries = result.matches.map(::runeEntry),
-            )
-        }
-        val alternatives = if (runePanel == "alternatives" && runeAltLine >= 0) {
-            controller.getAlternativesUiState(runeAltLine, runeAltChar)?.let { ui ->
-                RuneAlternatives(
-                    line = runeAltLine,
-                    char = runeAltChar,
-                    manual = ui.showManualInput,
-                    candidates = ui.candidates.map { candidate ->
-                        RuneCandidate(
-                            char = candidate.char.toString(),
-                            selected = candidate.isSelected,
-                            source = candidate.source.name.lowercase(),
-                        )
-                    },
-                )
-            }
-        } else {
-            null
-        }
-        val neighborLine = runeLookupLine.takeIf { it >= 0 }
-            ?: runeAltLine.takeIf { it >= 0 }
-        val neighborLines = controller.getNeighborUiState().mapNotNull { state ->
-            if (state.chars.isEmpty()) {
-                null
-            } else {
-                RuneNeighborLine(state.lineIdx, state.chars.map { it.text })
-            }
-        }
-        val selectedChar = if (runePanel == "alternatives") runeAltChar else runeLookupChar
-        val orderedNeighbors = neighborLine?.let { line ->
-            val start = neighborLines.indexOfFirst { it.line == line }
-            if (start > 0) neighborLines.drop(start) + neighborLines.take(start) else neighborLines
-        } ?: neighborLines
-        val neighbors = neighborLine
-            ?.takeIf { line -> neighborLines.any { it.line == line } }
-            ?.let { line ->
-                RuneNeighbors(
-                    lines = orderedNeighbors,
-                    selectedLine = line,
-                    selectedChar = selectedChar.coerceAtLeast(0),
-                )
-            }
-        return RuneUiState(
-            generation = runeGeneration,
-            status = runeStatus,
-            progress = -1f,
-            loading = runeLoading,
-            density = resources.displayMetrics.density,
-            statusBarHeight = statusBarHeightPx() / resources.displayMetrics.density,
-            imageWidth = runeImageWidth,
-            imageHeight = runeImageHeight,
-            lines = runeLines.map { (index, item) -> runeLine(index, item) },
-            selection = selection,
-            lookup = lookup,
-            alternatives = alternatives,
-            neighbors = neighbors,
-            toast = runeToast,
-            panel = runePanel,
-            showBack = false,
-            showDiff = OverlayDiff.showButton(this),
-        )
-    }
-
-    private fun runeLine(index: Int, line: LineResult): RuneLine {
-        val chars = line.text.map { it.toString() }
-        return RuneLine(
-            index = index,
-            text = line.text,
-            chars = chars,
-            boxes = line.charBoxes.map {
-                floatArrayOf(
-                    it.left.toFloat(),
-                    it.top.toFloat(),
-                    it.right.toFloat(),
-                    it.bottom.toFloat(),
-                )
-            },
-            tilt = line.tiltDeg,
-            vertical = line.isVertical,
-            screenText = line.fromScreenText,
-            glyphScale = line.glyphScale,
-            charScales = line.charScales ?: FloatArray(0),
-            halfWidth = BooleanArray(line.text.length) { OcrEngine.isHalfWidth(line.text[it]) },
-        )
-    }
-
-    private fun runeEntry(entry: FormattedEntry): RuneEntry {
-        val groups = entry.readingGroups.map { group ->
-            val senses = if (group.renderSenses) {
-                group.senseGroups
-                    .flatMap { it.senses }
-                    .mapNotNull { sense -> runeNodes(sense.nodes) }
-                    .filter { it.isNotBlank() }
-            } else {
-                emptyList()
-            }
-            val examples = group.senseGroups
-                .flatMap { it.senses }
-                .flatMap { it.nodes }
-                .flatMap(::runeExamples)
-                .distinct()
-            RuneReadingGroup(
-                reading = group.reading,
-                tags = group.senseGroups.flatMap { it.tags }.distinct().take(8),
-                senses = senses,
-                examples = examples,
-            )
-        }
-        return RuneEntry(
-            term = entry.term,
-            dictionary = entry.dictionaryName,
-            deinflection = entry.deinflection?.label(entry.term),
-            bookmarkKey = entry.bookmark?.let { "${it.kanji}｜${it.reading}｜${it.dictionaryName}" },
-            groups = groups,
-        )
-    }
-
-    private fun runeNodes(nodes: List<DefinitionNode>): String =
-        nodes.joinToString("") { node ->
-            when (node) {
-                is DefinitionNode.Text -> node.text
-                is DefinitionNode.Ruby -> "${node.term}（${node.reading}）"
-                is DefinitionNode.Tag -> "［${node.text}］"
-                is DefinitionNode.Example -> listOfNotNull(node.japanese, node.english).joinToString(" / ")
-                is DefinitionNode.ListBlock -> node.items.joinToString(" / ") { runeNodes(it) }
-                is DefinitionNode.Table -> node.rows.joinToString(" / ") { row ->
-                    row.joinToString(" | ") { cell -> runeNodes(cell) }
-                }
-                is DefinitionNode.Group -> runeNodes(node.nodes)
-                is DefinitionNode.Citation -> node.text
-            }
-        }.replace(Regex("\\s+"), " ").trim()
-
-    private fun runeExamples(node: DefinitionNode): List<String> = when (node) {
-        is DefinitionNode.Example -> listOfNotNull(
-            node.japanese?.takeIf { it.isNotBlank() },
-            node.english?.takeIf { it.isNotBlank() },
-        ).joinToString(" / ").takeIf { it.isNotBlank() }?.let { listOf(it) } ?: emptyList()
-        is DefinitionNode.ListBlock -> node.items.flatten().flatMap(::runeExamples)
-        is DefinitionNode.Table -> node.rows.flatten().flatten().flatMap(::runeExamples)
-        is DefinitionNode.Group -> node.nodes.flatMap(::runeExamples)
-        else -> emptyList()
+    private fun androidKeyName(keyCode: Int): String? = when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> "KEYCODE_DPAD_LEFT"
+        KeyEvent.KEYCODE_DPAD_RIGHT -> "KEYCODE_DPAD_RIGHT"
+        KeyEvent.KEYCODE_DPAD_UP -> "KEYCODE_DPAD_UP"
+        KeyEvent.KEYCODE_DPAD_DOWN -> "KEYCODE_DPAD_DOWN"
+        KeyEvent.KEYCODE_ENTER -> "KEYCODE_ENTER"
+        KeyEvent.KEYCODE_DPAD_CENTER -> "KEYCODE_DPAD_CENTER"
+        KeyEvent.KEYCODE_BACK -> "KEYCODE_BACK"
+        KeyEvent.KEYCODE_ESCAPE -> "KEYCODE_ESCAPE"
+        KeyEvent.KEYCODE_BUTTON_A -> "KEYCODE_BUTTON_A"
+        KeyEvent.KEYCODE_BUTTON_B -> "KEYCODE_BUTTON_B"
+        KeyEvent.KEYCODE_BUTTON_L1 -> "KEYCODE_BUTTON_L1"
+        KeyEvent.KEYCODE_BUTTON_L2 -> "KEYCODE_BUTTON_L2"
+        KeyEvent.KEYCODE_BUTTON_R1 -> "KEYCODE_BUTTON_R1"
+        KeyEvent.KEYCODE_BUTTON_R2 -> "KEYCODE_BUTTON_R2"
+        else -> null
     }
 
     override fun onKeyEvent(event: KeyEvent?): Boolean {
@@ -1284,7 +970,7 @@ class OcrAccessibilityService : AccessibilityService() {
         // Handle the global shortcut only when no overlay is showing.
         if (!overlayActive) {
             val globalShortcutEnabled = SettingsStore.get(this).globalShortcutEnabled()
-            
+
             if (!globalShortcutEnabled) {
                 pressedKeys.clear()
                 return super.onKeyEvent(event)
@@ -1297,14 +983,7 @@ class OcrAccessibilityService : AccessibilityService() {
                         val now = System.currentTimeMillis()
                         if (now - lastGlobalTriggerTime > 1500) { // 1.5s cooldown
                             lastGlobalTriggerTime = now
-                            // Clear keys to prevent immediate repeat and consume the event
                             pressedKeys.clear()
-                            
-                            // Trigger OCR. #105: the old code hid the floating
-                            // button and posted 50 ms off it before capturing, both
-                            // so the button would not be in the screenshot. There is
-                            // no trigger to keep out of frame, so this is a direct
-                            // capture — the same one the service activations make.
                             triggerCapture(onSuccessAction = { bitmap ->
                                 showScreenshotOverlay(bitmap)
                             })
@@ -1320,17 +999,97 @@ class OcrAccessibilityService : AccessibilityService() {
             return super.onKeyEvent(event)
         }
 
-        return super.onKeyEvent(keyEvent)
+        val keyName = androidKeyName(keyEvent.keyCode)
+        if (keyName == null || !controller.isHandledKey(keyName)) {
+            return super.onKeyEvent(keyEvent)
+        }
+        val settings = SettingsStore.get(this).gamepad()
+        val action = controller.resolveGamepadAction(keyName, settings.layoutSwap) ?: return false
+        when (keyEvent.action) {
+            KeyEvent.ACTION_UP -> {
+                if (keyEvent.keyCode == gamepadRepeatKeyCode) stopGamepadRepeat()
+                return true
+            }
+            KeyEvent.ACTION_DOWN -> {
+                if (keyEvent.repeatCount > 0 && keyEvent.keyCode == gamepadRepeatKeyCode) return true
+                if (keyEvent.keyCode != gamepadRepeatKeyCode) {
+                    startGamepadRepeat(keyEvent.keyCode, action, settings.delayMs, settings.rateHz)
+                    performGamepadAction(action)
+                }
+                return true
+            }
+            else -> return true
+        }
+    }
+
+    private fun startGamepadRepeat(
+        keyCode: Int,
+        action: uniffi.nav_graph_core.OverlayGamepadAction,
+        delayMs: Int,
+        rateHz: Int,
+    ) {
+        stopGamepadRepeat()
+        gamepadRepeatKeyCode = keyCode
+        gamepadRepeatAction = action
+        val interval = controller.repeatIntervalMs(rateHz)
+        gamepadRepeatJob = serviceScope.launch {
+            kotlinx.coroutines.delay(delayMs.toLong())
+            while (isActive && gamepadRepeatKeyCode == keyCode) {
+                if (!overlayActive) break
+                performGamepadAction(action)
+                kotlinx.coroutines.delay(interval)
+            }
+        }
+    }
+
+    private fun stopGamepadRepeat() {
+        gamepadRepeatJob?.cancel()
+        gamepadRepeatJob = null
+        gamepadRepeatKeyCode = 0
+        gamepadRepeatAction = null
+    }
+
+    private fun performGamepadAction(action: uniffi.nav_graph_core.OverlayGamepadAction) {
+        if (!overlayActive) return
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        when (action) {
+            uniffi.nav_graph_core.OverlayGamepadAction.NAVIGATE_LEFT,
+            uniffi.nav_graph_core.OverlayGamepadAction.NAVIGATE_RIGHT,
+            uniffi.nav_graph_core.OverlayGamepadAction.NAVIGATE_UP,
+            uniffi.nav_graph_core.OverlayGamepadAction.NAVIGATE_DOWN -> {
+                if (controller.panelName() == "alternatives") {
+                    controller.navigateAlternativesApply(action, isLandscape)
+                } else if (controller.navigate(action)) {
+                    val cursor = controller.currentCursor()
+                    if (cursor != null) controller.tapGlyph(cursor.lineIdx, cursor.charIdx)
+                }
+            }
+            uniffi.nav_graph_core.OverlayGamepadAction.CONFIRM -> {
+                when (controller.panelName()) {
+                    "alternatives" -> controller.dispatch(controller.session.closePanel())
+                    "lookup" -> {
+                        val cursor = controller.currentCursor()
+                        if (cursor != null) controller.openAlternatives(cursor.lineIdx, cursor.charIdx)
+                    }
+                    else -> {
+                        controller.ensureCursorPosition()
+                        val cursor = controller.currentCursor()
+                        if (cursor != null) controller.tapGlyph(cursor.lineIdx, cursor.charIdx)
+                    }
+                }
+            }
+            uniffi.nav_graph_core.OverlayGamepadAction.BACK -> controller.closeLayer()
+            uniffi.nav_graph_core.OverlayGamepadAction.SCROLL_UP -> runeOverlay?.scroll(-1)
+            uniffi.nav_graph_core.OverlayGamepadAction.SCROLL_DOWN -> runeOverlay?.scroll(1)
+        }
     }
 
 
     private fun hideScreenshotOverlay() {
-        runeLookupJob?.cancel()
-        runeLookupJob = null
+        stopGamepadRepeat()
         runePreviewJob?.cancel()
         runePreviewJob = null
         runeImage = null
-        runeLoading = false
         discardPreparedRuneHost()
         runeOverlay?.let { host ->
             runeOverlay = null

@@ -10,8 +10,9 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import com.google.gson.Gson
+import android.widget.PopupMenu
 import dev.rune.RuneView
+import uniffi.nav_graph_core.CopyTargetRecord
 import java.nio.ByteBuffer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,9 @@ object RuneOverlayBridge {
     fun setPreview(epoch: Long, line: Int, char: Int, png: ByteArray) =
         nativeSetPreview(epoch, line, char, png)
 
+    /** Gamepad dictionary scroll: +1 down, -1 up. */
+    fun scroll(epoch: Long, direction: Int) = nativeScroll(epoch, direction)
+
     /**
      * Load the cdylib before the first activation. The object's initializer is
      * only `System.loadLibrary`; touching it from the service connect keeps that
@@ -67,6 +71,7 @@ object RuneOverlayBridge {
     private external fun nativeTakeAction(epoch: Long): String?
     private external fun nativeReset()
     private external fun nativeSetPreview(epoch: Long, line: Int, char: Int, png: ByteArray)
+    private external fun nativeScroll(epoch: Long, direction: Int)
 }
 
 class RuneOverlayHost(
@@ -76,7 +81,6 @@ class RuneOverlayHost(
     private val onImageFailed: () -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
-    private val gson = Gson()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The host slot this view took; released with [RuneSurfaceEpoch.viewReleased]. */
@@ -244,15 +248,44 @@ class RuneOverlayHost(
         onImageFailed()
     }
 
-    internal fun setState(state: RuneUiState) {
+    /** Push the shared `OverlaySession::view_snapshot_json()` frame directly. */
+    internal fun setStateJson(json: String) {
         if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
         try {
-            RuneOverlayBridge.setState(epoch, gson.toJson(state))
+            RuneOverlayBridge.setState(epoch, json)
             // Rune commits the update on its own thread; asking for a vsync here
             // as well keeps a state change from sitting behind a lost frame.
             view.scheduleFrame()
         } catch (t: Throwable) {
             Log.e(TAG, "state upload failed", t)
+        }
+    }
+
+    /** Scroll the lookup sheet (gamepad L1/R1). */
+    fun scroll(direction: Int) {
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
+        try {
+            RuneOverlayBridge.scroll(epoch, direction)
+        } catch (t: Throwable) {
+            Log.e(TAG, "scroll request failed", t)
+        }
+    }
+
+    /** Long-press copy menu anchored to the overlay surface. */
+    fun showCopyMenu(targets: List<CopyTargetRecord>, onPick: (CopyTargetRecord) -> Unit) {
+        if (closed || RuneSurfaceEpoch.liveHost() != epoch) return
+        try {
+            val menu = PopupMenu(context, view)
+            targets.forEachIndexed { index, target ->
+                menu.menu.add(0, index, index, target.label)
+            }
+            menu.setOnMenuItemClickListener { item ->
+                targets.getOrNull(item.itemId)?.let(onPick)
+                true
+            }
+            menu.show()
+        } catch (t: Throwable) {
+            Log.e(TAG, "copy menu failed", t)
         }
     }
 
