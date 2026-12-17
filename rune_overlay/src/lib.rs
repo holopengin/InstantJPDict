@@ -164,6 +164,13 @@ impl Default for Camera {
 struct State {
     ui: UiState,
     image: Option<Pixels>,
+    /// Raw RGBA of the uploaded screenshot, kept so the diff view can build a
+    /// blue-tinted copy without another Kotlin upload.
+    source_rgba: Option<(u32, u32, Vec<u8>)>,
+    /// Blue-ink-on-white copy of the screenshot for the OCR error-spotting
+    /// view; built lazily the first time the mode is switched on.
+    diff_image: Option<Pixels>,
+    diff: bool,
     /// The crop of the character under correction, keyed by the (line, char) it
     /// belongs to. Stored keyed so a late crop from an earlier tap is ignored by
     /// the panel rather than overwriting the current character's preview.
@@ -198,6 +205,9 @@ impl State {
         Self {
             ui,
             image,
+            source_rgba: None,
+            diff_image: None,
+            diff: false,
             preview,
             camera: Camera::default(),
             manual: TextEdit::new(""),
@@ -236,6 +246,26 @@ impl State {
         }
         if alternatives_changed {
             self.manual = TextEdit::new("");
+        }
+    }
+
+    fn ensure_diff_image(&mut self) {
+        if self.diff_image.is_some() {
+            return;
+        }
+        let Some((w, h, rgba)) = &self.source_rgba else {
+            return;
+        };
+        let tinted = blue_scan(rgba);
+        let pixels = Pixels::new();
+        pixels.set(*w, *h, tinted);
+        self.diff_image = Some(pixels);
+    }
+
+    fn toggle_diff(&mut self) {
+        self.diff = !self.diff;
+        if self.diff {
+            self.ensure_diff_image();
         }
     }
 
@@ -357,6 +387,40 @@ fn screen_text_color() -> rune::Color {
 }
 fn highlight_color() -> rune::Color {
     rune::oklch(0.92, 0.17, HIGHLIGHT_YELLOW)
+}
+/// Pure red for the OCR transcription in the diff view: multiplied over the
+/// blue scan it cancels to black where the two agree, leaving only mismatches.
+fn diff_red() -> rune::Color {
+    rune::Color::srgb_u8(255, 0, 0)
+}
+
+/// Turn a screenshot into the "scan" half of the OCR diff view: blue ink on
+/// white paper. A light page keeps its dark ink blue; a dark screen (light
+/// text on a dark background) is inverted so its text becomes the blue ink.
+/// Output is white where there is no ink and (0, 0, 255) at full ink, so pure
+/// red OCR glyphs multiplied over it go black on agreement and show pure red
+/// (only OCR ink) or blue (only scan ink) where the two differ.
+fn blue_scan(rgba: &[u8]) -> Vec<u8> {
+    let pixels = rgba.len() / 4;
+    if pixels == 0 {
+        return Vec::new();
+    }
+    let luma = |p: &[u8]| -> f32 {
+        (0.2126 * p[0] as f32 + 0.7152 * p[1] as f32 + 0.0722 * p[2] as f32) / 255.0
+    };
+    let mut sum = 0.0f64;
+    for px in rgba.chunks_exact(4) {
+        sum += luma(px) as f64;
+    }
+    let light_page = sum / pixels as f64 >= 0.5;
+    let mut out = Vec::with_capacity(pixels * 4);
+    for px in rgba.chunks_exact(4) {
+        let l = luma(px).clamp(0.0, 1.0);
+        let ink = if light_page { 1.0 - l } else { l };
+        let paper = ((1.0 - ink) * 255.0).round() as u8;
+        out.extend_from_slice(&[paper, paper, 255, 255]);
+    }
+    out
 }
 
 fn pan_camera(s: &mut State, d: &mut Drag) {
@@ -528,6 +592,28 @@ mod tests {
     }
 
     #[test]
+    fn blue_scan_tints_ink_blue_on_white_paper() {
+        // Light page: white paper stays white, black ink becomes blue.
+        let mut page = Vec::new();
+        for _ in 0..3 {
+            page.extend_from_slice(&[255, 255, 255, 255]);
+        }
+        page.extend_from_slice(&[0, 0, 0, 255]);
+        let out = blue_scan(&page);
+        assert_eq!(&out[0..4], &[255, 255, 255, 255]);
+        assert_eq!(&out[12..16], &[0, 0, 255, 255]);
+        // Dark screen: the light text is the ink, the dark background the paper.
+        let mut screen = Vec::new();
+        for _ in 0..3 {
+            screen.extend_from_slice(&[0, 0, 0, 255]);
+        }
+        screen.extend_from_slice(&[255, 255, 255, 255]);
+        let out = blue_scan(&screen);
+        assert_eq!(&out[0..4], &[255, 255, 255, 255]);
+        assert_eq!(&out[12..16], &[0, 0, 255, 255]);
+    }
+
+    #[test]
     fn parse_glyph_key_round_trips() {
         assert_eq!(parse_glyph_key("glyph-3-17"), Some((3, 17)));
         assert_eq!(parse_glyph_key("glyph-3"), None);
@@ -550,8 +636,12 @@ fn glyph(
     let (x, y, w, h) = glyph_rect(b, pp);
     let size = glyph_font_size(line, char_idx, box_h);
     let selected = s.selected(line.index, char_idx);
-    let style = TextStyle::new(size, if selected { 700.0 } else { 400.0 });
-    let color = if selected {
+    // In the diff view every transcribed glyph is plain red ink of normal
+    // weight so the multiplied overlap with the blue scan cancels cleanly.
+    let style = TextStyle::new(size, if selected && !s.diff { 700.0 } else { 400.0 });
+    let color = if s.diff {
+        diff_red()
+    } else if selected {
         highlight_color()
     } else if line.screen_text {
         screen_text_color()
@@ -604,7 +694,23 @@ fn glyph_layer(s: &State) -> El {
         .clip_soft(0.0);
 
     let mut image_layer = transform(el().absolute(0.0, 0.0).size(iw, ih));
-    if let Some(img) = &s.image {
+    if s.diff {
+        if let Some(img) = s.diff_image.as_ref().or(s.image.as_ref()) {
+            image_layer = image_layer.child(
+                el()
+                    .absolute(0.0, 0.0)
+                    .size(iw, ih)
+                    .pixels_fit(img, SurfaceFit::Fill),
+            );
+        } else {
+            image_layer = image_layer.child(
+                el()
+                    .absolute(0.0, 0.0)
+                    .size(iw, ih)
+                    .fill(rune::Color::WHITE),
+            );
+        }
+    } else if let Some(img) = &s.image {
         image_layer = image_layer.child(
             el()
                 .absolute(0.0, 0.0)
@@ -649,6 +755,12 @@ fn glyph_layer(s: &State) -> El {
     );
 
     let mut glyphs = transform(el().absolute(0.0, 0.0).size(iw, ih));
+    if s.diff {
+        // Red OCR ink multiplied over the blue scan cancels to black where the
+        // two agree; transparent glyph gaps leave the scan untouched, so a
+        // missed character stays blue and a wrong one shows red beside blue.
+        glyphs = glyphs.blend_mode(rune::BlendMode::Multiply);
+    }
     for line in s.ui.lines.iter() {
         if line.text.is_empty() || line.boxes.is_empty() {
             continue;
@@ -1402,6 +1514,34 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         );
     }
 
+    // OCR error-spotting view: the scan in blue ink with the red transcription
+    // multiplied over it, so where they agree the colour cancels to black and
+    // a disagreement stands out as red (OCR) or blue (scan).
+    root = root.child(
+        el()
+            .role("button")
+            .label("Toggle OCR diff view")
+            .pin(
+                None,
+                Some(top + 6.0),
+                Some(12.0 + safe[1].max(0.0)),
+                None,
+            )
+            .size(58.0, 40.0)
+            .radius(20.0)
+            .fill(if s.diff { t.indicator } else { t.card })
+            .center()
+            .on_press(|s: &mut State, tx: &mut rune::Tx| {
+                s.toggle_diff();
+                tx.wake_after(Duration::ZERO);
+            })
+            .child(
+                text("Diff")
+                    .font(TextStyle::new(13.0, 600.0))
+                    .color(if s.diff { rune::Color::WHITE } else { t.text }),
+            ),
+    );
+
     if !s.ui.status.is_empty() {
         let status_y = if at_top {
             (ih - bottom - 34.0).max(top + 52.0)
@@ -1673,6 +1813,7 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
         return;
     }
     let bytes = unsafe { std::slice::from_raw_parts(address as *const u8, need) }.to_vec();
+    let source = bytes.clone();
     let pixels = Pixels::new();
     pixels.set(w, h, bytes);
     {
@@ -1687,6 +1828,11 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneOverlayBridg
     if let Some(handle) = handle {
         handle.update(move |s, _tx| {
             s.image = Some(pixels);
+            s.source_rgba = Some((w, h, source));
+            s.diff_image = None;
+            if s.diff {
+                s.ensure_diff_image();
+            }
         });
     }
 }
