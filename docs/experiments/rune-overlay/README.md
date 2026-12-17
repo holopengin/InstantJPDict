@@ -12,97 +12,75 @@ normal tagged/dev identity logic.
 
 ## Current state
 
-Both overlay hosts are Rune. `OcrAccessibilityService` and
-`ShareImageActivity` create a full-screen `dev.rune.RuneView`; the screenshot,
-recognised glyphs, gestures and dictionary/alternatives panels are Rune. Kotlin
-still owns OCR, the dictionary and `OcrOverlayStateController`.
-`OcrOverlayView` and `LineOverlayView` are deleted.
+Both overlay hosts and the app screens are Rune. `OcrAccessibilityService`,
+`ShareImageActivity`, `MainActivity` and `ManualLookupActivity` create
+`dev.rune.RuneView`; every visible pixel and gesture is rendered by the shared
+`jpdict-ui` crate. Kotlin is a thin platform host: capture, IME/insets, Android
+keycodes, preview crops and the Rune surface lifecycle.
 
 ```
-capture/share → OCR / #106 route → controller
-             → JSON UI state + PNG screenshot → rune_overlay (Rust)
-             → Rune draws screenshot, glyphs, cards, alternatives
-             → action queue → host → lookup/close/bookmark/copy/replace
+capture/share → OCR (#106 route)
+             → shared OverlaySession (nav_graph_core UniFFI)
+             → ViewSnapshot JSON + PNG screenshot → rune_overlay (JNI)
+             → jpdict-ui draws screenshot, glyphs, cards, panels
+             → action queue → host → session effects → lookup/core
 ```
 
-The accessibility service uses `RuneOverlayHost` (WindowManager window); the
-share activity uses `RuneShareModel` + a RuneView in its own content container.
-The share activity's rotate controls recompose the image and re-run OCR.
+Data, settings, lookup/formatting, gloss search, bookmarks, catalogue
+verification, the overlay state machine and pure geometry/screen-text layout
+all live in `jpdict-core` (PC repo) and are exposed to Android through
+`nav_graph_core`'s UniFFI API. Room, the Kotlin importer/gloss/bookmark
+implementations, the old SharedPreferences schema and the legacy native
+result/dialog views are deleted. Both hosts register the canonical sans/serif
+fonts from the shared `fonts/` assets and use the shared licence bundle
+(including Rune MIT and transitive notices).
 
-Implemented in Rune:
+Implemented through the shared core/UI:
 
-- full-screen screenshot background with the recognised glyph overlay at the
-  per-character boxes (red for OCR, orange for tree text, yellow selection);
-  the displayed copy is sent at the screenshot's own resolution (Rune's image
-  atlas grows pages past 1024 for large images), and the window is shown before
-  the OCR engine has finished loading (the recognition pass joins it), so the
-  first activation is not a blank wait;
-- tap a glyph to look up, per-glyph press targets;
-- pan (drag/two-finger wheel) from the fit view as well as when zoomed, and
-  pinch zoom over the old overlay's 0.5x–5x range. The screenshot and the glyph
-  layer use visual scale/offset transforms with an instant curve, so a pinch
-  moves a composited layer instead of re-laying out and re-rasterising every
-  glyph on each event; glyph hit testing follows the drawn rect;
-- results cards with headword, reading, tags, senses, examples, dictionary,
-  deinflection, bookmark, copy and close;
-- neighbour character strip and alternative-character grid, with the actual
-  screenshot crop of the character under correction in the alternatives header;
-- manual correction text field above the candidate grid (the panel follows the
-  IME inset, so the field and preview stay visible over the keyboard) and Apply;
-  the accessibility service ignores the IME's own full-screen window event, so
-  opening the keyboard does not close the overlay;
-- back button that closes one layer, Escape/arrow keys, status and toasts;
-- OCR error-spotting view (off by default; `Settings -> Overlay diff button` shows the
-  `Diff` button at the top-right): the captured page is
-  tinted to blue ink on white paper and the recognised transcription is drawn
-  over it in pure red with multiply blending. Where the two agree the colour
-  cancels to black; a missed character stays blue and a wrong one shows red
-  (or red beside blue), so transcription errors stand out at a glance. The
-  transcription uses Rune's own font, not the scanned book's face, so matching
-  glyphs still carry small shape fringes; the mode is per overlay session and
-  also hides the selection highlight. The button's visibility is the only persisted
-  part; diff mode itself is per overlay session.
+- full-screen screenshot with per-character glyph boxes (`ScreenTextPlan`
+  per-char boxes/ink fit via shared exports), exact OCR/tree/highlight colours,
+  diff view (opt-in `Settings -> Overlay diff button`), vertical text forms and
+  per-glyph press targets;
+- shared lookup session with filtered-window LRU(24) cache, two-phase
+  prepare/apply lookup, redirects/deinflection/kanji pass and bookmark state;
+  rich entry cards with headword/ruby, pitch line, tags, senses, examples,
+  tables and citations;
+- alternatives panel with preview crop, source tint, shared OOV/variant/LM
+  candidates and manual correction; neighbour strip with long-press copy menu
+  and card headword copy;
+- double-tap zoom (shared math + setting), gamepad navigation/confirm/back/
+  scroll with layout swap and repeat delay/rate, hardware key handling;
+- share activity refits boxes and panel anchor on device turn/container resize
+  without re-OCR; explicit rotate re-OCR keeps a loading state;
+- app screens (home, settings, catalog, dictionary manager, bookmarks,
+  licences, gamepad, debug, manual JP/EN lookup) driven by shared
+  `CoreDatabase`/`SettingsStore` and the shared `jpdict-ui` app node renderer;
+  serif/sans face setting applies to overlay and app UI; bookmarks show saved
+  state and export via shared CSV helpers.
 
-- `#106` tree routing: node-backed lines are installed as glyph lines
-  (`fromScreenText = true`), with an approximate per-character box split.
+Known follow-ups / seams:
 
-The tap lookup is cached by its 20-character window, so revisiting a character
-(or its neighbours) on the same page answers without another database pass. The
-cache is dropped at the start of a new overlay and after a bookmark toggle.
-
-Remaining old UI: none. The separate manual-lookup screen is a Rune app screen
-too; `DictionaryResultView` is no longer reached and is kept only as the
-behavioural reference for the card content.
-
-Known gaps / next (see ADR 0002/0003 for the shared-core/shared-UI target):
-
-- the shared overlay session state machine and shared `jpdict-ui` Rune UI
-  crate are replacing the per-host Kotlin/Rust state and rendering copies;
-- exact `#106` paragraph row layout (the Rune path currently splits a node's
-  boxes across the union rect);
-- gamepad/volume navigation and double-tap zoom parity;
-- the share host re-runs OCR after a rotate (the old refit reused kept results).
+- dictionary manager rename uses a small native `AlertDialog` edit field
+  because the shared app renderer has no text-field node yet;
+- manual-lookup result cards in the app node tree summarize structured
+  definition nodes (the overlay uses the full rich entry renderer);
+- app-screen node builders remain in Kotlin over the shared renderer/theme;
+- indeterminate OCR progress renders as a static indeterminate bar;
+- the software-rendered emulator was not rerun for this migration (host JVM
+  suite, Rust core/UI tests and the R8 release build were verified).
 
 Rune MIT attribution is in the licence bundle: the generator scans both
 `nav_graph_core/Cargo.lock` and `rune_overlay/Cargo.lock`, and the shared
 licence tree (including `notices/rune.txt`) is mirrored to PC.
-
-Verified on the Android 15 x86_64 emulator (1080x2400, 420 dpi): full-screen
-overlay appearing immediately on activation, glyph taps, lookup cards, the
-alternatives panel with the character crop, panning at fit, the manual field
-opening the IME above the panel with typed text retained, back-layer close,
-share-image display, rotate + re-OCR, the lookup-cache unit tests, and the
-R8/release build. The Pixel 7a was offline for this work; the software-rendered
-emulator paints a state update only after a few seconds, which is why the
-emulator checks wait before judging a panel.
 
 [glyph overlay](glyphs.png) · [lookup cards](lookup.png) ·
 [alternatives](alternatives.png)
 
 ## Host pin and surface ownership
 
-The cdylib builds against Rune `dev` at `da556304` (445 commits past
-`10309b04`). Every `dev.rune` Kotlin file is vendored from that exact checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
+`nav_graph_core` and `rune_overlay` pin the PC repo's `jpdict-core`/`jpdict-ui`
+at commit `45db717` (shared core + UI surface); bump the rev when a PC change
+lands. Both run on Rune `dev` at `da556304` (445 commits past `10309b04`). Every `dev.rune` Kotlin file is vendored from that exact checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
 match the Rust rev or `RegisterNatives` fails as a whole. Re-copy
 `crates/rune/android/src/main/java/dev/rune/*.kt` from the pinned checkout when
 the pin moves; `RuneView` now pulls in `RuneCredentials`, `RuneMediaPlayer` and

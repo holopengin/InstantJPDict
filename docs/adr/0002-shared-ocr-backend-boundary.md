@@ -23,9 +23,11 @@ seams.** The old three-layer split is replaced by:
    reading order, char boxes/char placement, CTC decode, kana-size correction,
    blank-gap detection, furigana/ruby rules, OOV candidates, nav-graph
    construction, pitch/ruby formatting, lookup/deinflection and dictionary
-   formatting; the SQLite data layer (Yomitan import, catalog, bookmarks);
-   app settings; bundled-asset install rules; and the shared overlay session
-   state machine and pure screen-text layout. The crate has no UI, capture,
+   formatting, gloss search and bookmarks; the SQLite data layer (Yomitan
+   import, catalog, bookmarks);
+   app settings; bundled-asset install rules; the shared overlay session
+   state machine, pure screen-text layout and share-refit/double-tap/gamepad/
+   copy-target helpers. The crate has no UI, capture,
    Rune or platform types. Its C++ `native` feature binds the shared PP-OCRv6
    and kana ncnn kernels; its `db`/`download` features own the dictionary
    store and verified catalog downloads.

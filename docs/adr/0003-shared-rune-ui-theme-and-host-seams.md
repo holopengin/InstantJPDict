@@ -34,9 +34,11 @@ seams.**
    - the overlay composition: glyph world/hit testing, diff view, lookup
      and alternatives sheets/columns, neighbour strip, status/progress/toast,
      manual-correction field and panel placement seam styles
-   - the app-screen node tree/builders for catalog, manager, home/settings,
-     bookmarks, licences, gamepad, debug and manual lookup (platform-specific
-     rows are injected by the host)
+   - the generic app-screen node renderer and models used by home/settings,
+     catalog, manager, bookmarks, licences, gamepad, debug and manual lookup;
+     platform hosts build the node trees over shared data/settings and inject
+     platform-specific rows (moving the builders into Rust remains a
+     follow-up)
 2. **Shared data and state.** All displayed state comes from `jpdict-core`
    (ADR 0002): the shared overlay session state machine owns lookup/selection/
    panels/cache/navigation updates; hosts translate input events into core
