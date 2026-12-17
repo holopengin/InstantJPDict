@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Build the Rune overlay cdylib for Android aarch64 and copy it into jniLibs.
+# Build the Rune overlay cdylib for Android and copy the stripped .so into jniLibs.
 #
-# The stripped .so is committed (like libnav_graph_core.so); this script is how
-# it is reproduced. The normal Gradle build does not run this, so a checkout
-# without a Rust toolchain still assembles. Run it after changing lib.rs or the
-# Rune pin, and commit the resulting app/src/main/jniLibs/arm64-v8a/librune_overlay.so.
+# Usage: build_rune_overlay.sh [arm64|x86_64|all]   (default: arm64)
+#
+# The stripped libraries are committed (like libnav_graph_core.so); this script
+# is how they are reproduced. The normal Gradle build does not run this, so a
+# checkout without a Rust toolchain still assembles. Run it after changing
+# lib.rs, its dependencies or the Rune pin, and commit the resulting
+# app/src/main/jniLibs/<abi>/librune_overlay.so.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-JNILIBS_DIR="$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a"
-SO="$SCRIPT_DIR/target/aarch64-linux-android/release/librune_overlay.so"
 
 PINNED_NDK="28.2.13676358"
 if [ -z "${ANDROID_NDK_HOME:-}" ]; then
@@ -34,29 +35,53 @@ if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
 fi
 TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
 
-export PATH="$TOOLCHAIN/bin:$PATH"
-export CC_aarch64_linux_android=aarch64-linux-android21-clang
-export CXX_aarch64_linux_android=aarch64-linux-android21-clang++
-export AR_aarch64_linux_android=llvm-ar
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/bin/aarch64-linux-android21-clang"
+build_abi() {
+    local abi="$1"
+    local target="$2"
+    local cc_prefix="$3"
+    local jnilibs="$PROJECT_DIR/app/src/main/jniLibs/$abi"
+    local so="$SCRIPT_DIR/target/$target/release/librune_overlay.so"
 
-cd "$SCRIPT_DIR"
-cargo build --release --target aarch64-linux-android
+    export PATH="$TOOLCHAIN/bin:$PATH"
+    export "CC_${target//-/_}=${cc_prefix}21-clang"
+    export "CXX_${target//-/_}=${cc_prefix}21-clang++"
+    export "AR_${target//-/_}=llvm-ar"
+    export "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=$TOOLCHAIN/bin/${cc_prefix}21-clang"
 
-# 16 KB page alignment: same requirement as libnav_graph_core.so (#86/F1).
-while IFS= read -r align; do
-    case "$align" in
-        0x*) ;;
-        *) echo "ERROR: cannot read a LOAD alignment from llvm-readelf" >&2; exit 1 ;;
-    esac
-    if [ "$((align))" -lt 16384 ]; then
-        echo "ERROR: librune_overlay.so has a LOAD segment at $align bytes; 0x4000 is required." >&2
-        exit 1
-    fi
-done < <("$TOOLCHAIN/bin/llvm-readelf" -lW "$SO" | awk '$1 == "LOAD" { print $NF }')
+    (cd "$SCRIPT_DIR" && cargo build --release --target "$target")
 
-mkdir -p "$JNILIBS_DIR"
-cp "$SO" "$JNILIBS_DIR/librune_overlay.so"
-"$TOOLCHAIN/bin/llvm-strip" --strip-unneeded "$JNILIBS_DIR/librune_overlay.so"
-ls -lh "$JNILIBS_DIR/librune_overlay.so"
-echo "Copied and stripped librune_overlay.so to $JNILIBS_DIR"
+    # 16 KB page alignment: same requirement as libnav_graph_core.so (#86/F1).
+    while IFS= read -r align; do
+        case "$align" in
+            0x*) ;;
+            *) echo "ERROR: cannot read a LOAD alignment from llvm-readelf" >&2; exit 1 ;;
+        esac
+        if [ "$((align))" -lt 16384 ]; then
+            echo "ERROR: librune_overlay.so ($abi) has a LOAD segment at $align bytes; 0x4000 is required." >&2
+            exit 1
+        fi
+    done < <("$TOOLCHAIN/bin/llvm-readelf" -lW "$so" | awk '$1 == "LOAD" { print $NF }')
+
+    mkdir -p "$jnilibs"
+    cp "$so" "$jnilibs/librune_overlay.so"
+    "$TOOLCHAIN/bin/llvm-strip" --strip-unneeded "$jnilibs/librune_overlay.so"
+    ls -lh "$jnilibs/librune_overlay.so"
+    echo "Copied and stripped librune_overlay.so ($abi) to $jnilibs"
+}
+
+case "${1:-arm64}" in
+    arm64)
+        build_abi arm64-v8a aarch64-linux-android aarch64-linux-android
+        ;;
+    x86_64)
+        build_abi x86_64 x86_64-linux-android x86_64-linux-android
+        ;;
+    all)
+        build_abi arm64-v8a aarch64-linux-android aarch64-linux-android
+        build_abi x86_64 x86_64-linux-android x86_64-linux-android
+        ;;
+    *)
+        echo "Usage: $0 [arm64|x86_64|all]" >&2
+        exit 2
+        ;;
+esac

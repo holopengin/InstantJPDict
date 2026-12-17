@@ -62,13 +62,18 @@ pub struct CharLm {
     /// The delegated PC model. `pub(crate)` only so a later shim in this crate
     /// (WP-08 `gap_candidates`) can borrow it; it never crosses the FFI
     /// boundary itself.
-    pub(crate) inner: jpdict_core::util::char_lm::CharLm,
+    pub(crate) inner: Arc<jpdict_core::util::char_lm::CharLm>,
 }
 
 impl CharLm {
     /// Borrow the delegated model (crate-internal; not exported).
     pub(crate) fn inner(&self) -> &jpdict_core::util::char_lm::CharLm {
         &self.inner
+    }
+
+    /// Share the delegated model (crate-internal; not exported).
+    pub(crate) fn inner_arc(&self) -> Arc<jpdict_core::util::char_lm::CharLm> {
+        Arc::clone(&self.inner)
     }
 }
 
@@ -82,7 +87,7 @@ impl CharLm {
 #[uniffi::export]
 pub fn char_lm_from_bytes(data: Vec<u8>) -> Option<Arc<CharLm>> {
     jpdict_core::util::char_lm::CharLm::from_bytes(data)
-        .map(|inner| Arc::new(CharLm { inner }))
+        .map(|inner| Arc::new(CharLm { inner: Arc::new(inner) }))
 }
 
 /// The packed table's n-gram order (mobile `CharLm.MAX_ORDER`), so the Kotlin

@@ -80,13 +80,18 @@ pub struct OovCandidates {
     /// The delegated PC policy. `pub(crate)` only so a later shim in this crate
     /// (WP-10 `oov_suggestions`) can borrow it; it never crosses the FFI
     /// boundary itself.
-    pub(crate) inner: jpdict_core::util::oov_candidates::OovCandidates,
+    pub(crate) inner: Arc<jpdict_core::util::oov_candidates::OovCandidates>,
 }
 
 impl OovCandidates {
     /// Borrow the delegated policy (crate-internal; not exported).
     pub(crate) fn inner(&self) -> &jpdict_core::util::oov_candidates::OovCandidates {
         &self.inner
+    }
+
+    /// Share the delegated policy (crate-internal; not exported).
+    pub(crate) fn inner_arc(&self) -> Arc<jpdict_core::util::oov_candidates::OovCandidates> {
+        Arc::clone(&self.inner)
     }
 }
 
@@ -98,7 +103,9 @@ impl OovCandidates {
     #[uniffi::constructor]
     pub fn new(table: Arc<ComponentTable>) -> Arc<Self> {
         Arc::new(Self {
-            inner: jpdict_core::util::oov_candidates::OovCandidates::from_arc(table.inner_arc()),
+            inner: Arc::new(jpdict_core::util::oov_candidates::OovCandidates::from_arc(
+                table.inner_arc(),
+            )),
         })
     }
 

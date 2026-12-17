@@ -29,6 +29,7 @@ pub struct DictionaryMetaRow {
     pub enabled: bool,
     pub built_in: bool,
     pub catalog_id: Option<String>,
+    pub gloss_indexed: bool,
 }
 
 /// A tag from a dictionary tag bank.
@@ -86,6 +87,7 @@ impl From<jpdict_core::data::models::DictionaryMeta> for DictionaryMetaRow {
             enabled: row.enabled,
             built_in: row.built_in,
             catalog_id: row.catalog_id,
+            gloss_indexed: row.gloss_indexed,
         }
     }
 }
@@ -99,6 +101,7 @@ impl From<DictionaryMetaRow> for jpdict_core::data::models::DictionaryMeta {
             enabled: row.enabled,
             built_in: row.built_in,
             catalog_id: row.catalog_id,
+            gloss_indexed: row.gloss_indexed,
         }
     }
 }
@@ -207,6 +210,7 @@ mod tests {
             enabled: true,
             built_in: false,
             catalog_id: Some("jmdict-english".to_string()),
+            gloss_indexed: true,
         };
 
         let core: jpdict_core::data::models::DictionaryMeta = row.clone().into();
@@ -216,6 +220,7 @@ mod tests {
         assert!(core.enabled);
         assert!(!core.built_in);
         assert_eq!(core.catalog_id.as_deref(), Some("jmdict-english"));
+        assert!(core.gloss_indexed);
 
         let got: DictionaryMetaRow = core.into();
         assert_eq!(got.id, row.id);
@@ -224,6 +229,7 @@ mod tests {
         assert_eq!(got.enabled, row.enabled);
         assert_eq!(got.built_in, row.built_in);
         assert_eq!(got.catalog_id, row.catalog_id);
+        assert_eq!(got.gloss_indexed, row.gloss_indexed);
     }
 
     #[test]

@@ -25,6 +25,8 @@ uniffi::setup_scaffolding!();
 mod blank_gaps;
 mod catalog;
 mod data_models;
+mod shared;
+mod session;
 mod definition_format;
 mod lookup_core;
 mod yomitan_parse;

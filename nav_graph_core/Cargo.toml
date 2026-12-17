@@ -13,6 +13,7 @@ path = "uniffi-bindgen.rs"
 
 [dependencies]
 uniffi = { version = "0.28", features = ["cli"] }
+serde_json = "1"
 # PC upstream jpdict-core lives in the public InstantJPDictPC repo
 # (github.com/holopengin/InstantJPDictPC). Pinned to a master rev so the
 # Android build is self-contained and reproducible — no side-by-side PC
@@ -20,14 +21,14 @@ uniffi = { version = "0.28", features = ["cli"] }
 # consumes (the shim's tests fail first if the pinned rev drifts).
 # Nav-only surface: no native inference stack, no C++ toolchain, no install
 # prefix.
-jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "dd50c97b8f5a7e3b1aee9d5e2b61a1e253631d00", default-features = false }
+jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "dc07979e7ec86943d48528614c19bd92144b796f", default-features = false, features = ["db"] }
 
 # The unified page OCR path compiles the shared ncnn core into this shim on
 # Android. The host build stays nav-only: JVM unit tests cannot load an Android
 # `.so` and do not need the model stack, so `PageRecognizer` reports a clear
 # "not built for host" error there.
 [target.'cfg(target_os = "android")'.dependencies]
-jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "dd50c97b8f5a7e3b1aee9d5e2b61a1e253631d00", default-features = false, features = ["native"] }
+jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "dc07979e7ec86943d48528614c19bd92144b796f", default-features = false, features = ["native", "db"] }
 # PageRecognizer builds a DynamicImage from the app's ARGB pixels.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 

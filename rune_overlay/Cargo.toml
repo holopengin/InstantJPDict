@@ -12,6 +12,10 @@ name = "rune_overlay"
 # revision the PC app builds against so both frontends use the same host code.
 rune = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
 jni-sys = "0.3"
+# Shared Rune UI crate (theme + overlay/app components) from the PC repo.
+jpdict-ui = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "dc07979e7ec86943d48528614c19bd92144b796f" }
+# Core models used for JSON adaptation (no native/db features).
+jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "dc07979e7ec86943d48528614c19bd92144b796f", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -654,8 +654,36 @@ internal open class UniffiForeignFutureStructVoid(
 internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
     fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructVoid.UniffiByValue,)
 }
+internal interface UniffiCallbackInterfaceImportProgressCallbackMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`progress`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfaceKanaSizeScorerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`windows`: RustBuffer.ByValue,`bases`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceScreenTextInkSamplerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`nodeRect`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceScreenTextMeasurerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`ch`: Int,`uniffiOutReturn`: FloatByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceScreenTextMeasurerMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`uniffiOutReturn`: FloatByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("onProgress", "uniffiFree")
+internal open class UniffiVTableCallbackInterfaceImportProgressCallback(
+    @JvmField internal var `onProgress`: UniffiCallbackInterfaceImportProgressCallbackMethod0? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `onProgress`: UniffiCallbackInterfaceImportProgressCallbackMethod0? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfaceImportProgressCallback(`onProgress`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceImportProgressCallback) {
+        `onProgress` = other.`onProgress`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
 }
 @Structure.FieldOrder("score", "uniffiFree")
 internal open class UniffiVTableCallbackInterfaceKanaSizeScorer(
@@ -673,6 +701,394 @@ internal open class UniffiVTableCallbackInterfaceKanaSizeScorer(
     }
 
 }
+@Structure.FieldOrder("hasInk", "uniffiFree")
+internal open class UniffiVTableCallbackInterfaceScreenTextInkSampler(
+    @JvmField internal var `hasInk`: UniffiCallbackInterfaceScreenTextInkSamplerMethod0? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `hasInk`: UniffiCallbackInterfaceScreenTextInkSamplerMethod0? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfaceScreenTextInkSampler(`hasInk`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceScreenTextInkSampler) {
+        `hasInk` = other.`hasInk`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
+}
+@Structure.FieldOrder("advanceOf", "inkHeightOf", "uniffiFree")
+internal open class UniffiVTableCallbackInterfaceScreenTextMeasurer(
+    @JvmField internal var `advanceOf`: UniffiCallbackInterfaceScreenTextMeasurerMethod0? = null,
+    @JvmField internal var `inkHeightOf`: UniffiCallbackInterfaceScreenTextMeasurerMethod1? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `advanceOf`: UniffiCallbackInterfaceScreenTextMeasurerMethod0? = null,
+        `inkHeightOf`: UniffiCallbackInterfaceScreenTextMeasurerMethod1? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfaceScreenTextMeasurer(`advanceOf`,`inkHeightOf`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceScreenTextMeasurer) {
+        `advanceOf` = other.`advanceOf`
+        `inkHeightOf` = other.`inkHeightOf`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1076,7 +1492,10 @@ internal interface UniffiLib : Library {
             .also { lib: UniffiLib ->
                 uniffiCheckContractApiVersion(lib)
                 uniffiCheckApiChecksums(lib)
+                uniffiCallbackInterfaceImportProgressCallback.register(lib)
                 uniffiCallbackInterfaceKanaSizeScorer.register(lib)
+                uniffiCallbackInterfaceScreenTextInkSampler.register(lib)
+                uniffiCallbackInterfaceScreenTextMeasurer.register(lib)
                 }
         }
         
@@ -1142,6 +1561,86 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_method_deinflector_rule_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    fun uniffi_nav_graph_core_fn_clone_dictionaryhandle(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_free_dictionaryhandle(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_constructor_dictionaryhandle_open(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_constructor_dictionaryhandle_open_in_memory(uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_all_dictionaries(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_bookmarks_csv(`ptr`: Pointer,`newestFirst`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_delete_dictionary(`ptr`: Pointer,`dictionaryId`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_delete_dictionary_by_name(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_dictionary_names(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_ensure_bundled_dictionaries(`ptr`: Pointer,`dictionariesDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_ensure_gloss_indexed(`ptr`: Pointer,`progress`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_entry_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_find_by_texts(`ptr`: Pointer,`texts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_find_dictionary_by_name(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_get_max_priority(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_gloss_index_pending(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_has_built_in(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_import_zip(`ptr`: Pointer,`path`: RustBuffer.ByValue,`builtIn`: Byte,`catalogId`: RustBuffer.ByValue,`progress`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_insert_dictionary(`ptr`: Pointer,`name`: RustBuffer.ByValue,`priority`: Int,`builtIn`: Byte,`catalogId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_is_bookmarked(`ptr`: Pointer,`kanji`: RustBuffer.ByValue,`reading`: RustBuffer.ByValue,`dictionaryName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_list_bookmarks(`ptr`: Pointer,`newestFirst`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_definition_text(`ptr`: Pointer,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_for_session(`ptr`: Pointer,`activeAllChars`: RustBuffer.ByValue,`globalIdx`: Long,`window`: RustBuffer.ByValue,`deinflector`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_japanese_text(`ptr`: Pointer,`deinflector`: Pointer,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_term(`ptr`: Pointer,`activeAllChars`: RustBuffer.ByValue,`globalIdx`: Long,`followingText`: RustBuffer.ByValue,`deinflector`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_term_with_kanji(`ptr`: Pointer,`activeAllChars`: RustBuffer.ByValue,`globalIdx`: Long,`followingText`: RustBuffer.ByValue,`deinflector`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_text(`ptr`: Pointer,`deinflector`: Pointer,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_rebuild_gloss_index(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_remove_bookmark(`ptr`: Pointer,`kanji`: RustBuffer.ByValue,`reading`: RustBuffer.ByValue,`dictionaryName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_search_definitions(`ptr`: Pointer,`query`: RustBuffer.ByValue,`limit`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_set_dictionary_built_in(`ptr`: Pointer,`dictionaryId`: Long,`builtIn`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_set_dictionary_enabled(`ptr`: Pointer,`dictionaryId`: Long,`enabled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_set_dictionary_gloss_indexed(`ptr`: Pointer,`dictionaryId`: Long,`indexed`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_toggle_bookmark(`ptr`: Pointer,`candidate`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_update_dictionary_name(`ptr`: Pointer,`dictionaryId`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_dictionaryhandle_update_dictionary_priority(`ptr`: Pointer,`dictionaryId`: Long,`priority`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_clone_importprogresscallback(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_free_importprogresscallback(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_init_callback_vtable_importprogresscallback(`vtable`: UniffiVTableCallbackInterfaceImportProgressCallback,
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_importprogresscallback_on_progress(`ptr`: Pointer,`progress`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     fun uniffi_nav_graph_core_fn_clone_kanaorthographytable(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Pointer
     fun uniffi_nav_graph_core_fn_free_kanaorthographytable(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1214,6 +1713,142 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_method_oovcandidates_neighbours_of(`ptr`: Pointer,`emitted`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_clone_overlaysessionhandle(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_free_overlaysessionhandle(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_constructor_overlaysessionhandle_new(`imgW`: Int,`imgH`: Int,`windowW`: Float,`windowH`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_active_chars(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_active_gravity(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_alternatives_ui_state(`ptr`: Pointer,`lineIdx`: RustBuffer.ByValue,`charIdx`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_apply_lookup(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,`token`: Long,`outcome`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_close_layer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_close_manual(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_close_panel(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_copy_targets(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_current_cursor(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_dictionary_top_inset(`ptr`: Pointer,`gravity`: RustBuffer.ByValue,`statusBarPx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_ensure_cursor_position(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_get_coords_from_global_idx(`ptr`: Pointer,`globalIdx`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_get_global_idx(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_highlight_coords(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_image_fit(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_image_from_screen(`ptr`: Pointer,`x`: Float,`y`: Float,`camera`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_char_lm(`ptr`: Pointer,`lm`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_deinflector(`ptr`: Pointer,`deinflector`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_kanji_variants(`ptr`: Pointer,`variants`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_oov_candidates(`ptr`: Pointer,`oov`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_invalidate_lookup_cache(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_is_blank_at(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_cache_len(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_cache_peek(`ptr`: Pointer,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_cache_put(`ptr`: Pointer,`window`: RustBuffer.ByValue,`outcome`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_failed(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,`token`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_now(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,`db`: Pointer,`deinflector`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_mark_nav_dirty(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_move_selection(`ptr`: Pointer,`dx`: Int,`dy`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_navigate(`ptr`: Pointer,`action`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_navigate_alternatives(`ptr`: Pointer,`dir`: RustBuffer.ByValue,`landscape`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_navigate_alternatives_apply(`ptr`: Pointer,`dir`: RustBuffer.ByValue,`landscape`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_nearest_glyph(`ptr`: Pointer,`imgX`: Float,`imgY`: Float,`density`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_neighbor_ui_state(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_neighbour_copy_menu(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_open_alternatives(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_open_manual(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_prepare_lookup(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_rebuild_nav_if_dirty(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_refit(`ptr`: Pointer,`refit`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_screen_from_image(`ptr`: Pointer,`x`: Float,`y`: Float,`camera`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_select_alternative(`ptr`: Pointer,`ch`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_cursor(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_density(`ptr`: Pointer,`density`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_face(`ptr`: Pointer,`face`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_image_size(`ptr`: Pointer,`width`: Int,`height`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_lines(`ptr`: Pointer,`lines`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_loading(`ptr`: Pointer,`loading`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_manual_active(`ptr`: Pointer,`active`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_progress(`ptr`: Pointer,`progress`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_show_back(`ptr`: Pointer,`showBack`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_show_diff(`ptr`: Pointer,`showDiff`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_show_pitch(`ptr`: Pointer,`showPitch`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_status(`ptr`: Pointer,`status`: RustBuffer.ByValue,`progress`: RustBuffer.ByValue,`loading`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_status_bar_height(`ptr`: Pointer,`height`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_toast(`ptr`: Pointer,`toast`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_window(`ptr`: Pointer,`width`: Float,`height`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_tap_glyph(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_tap_outside(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_toggle_bookmark(`ptr`: Pointer,`termOrKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_toggle_bookmark_effects(`ptr`: Pointer,`termOrKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_update_character(`ptr`: Pointer,`lineIdx`: Int,`charIdx`: Int,`ch`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_update_global_data(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_update_gravity(`ptr`: Pointer,`tappedBox`: RustBuffer.ByValue,`camera`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_method_overlaysessionhandle_view_snapshot_json(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_clone_pagerecognizer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Pointer
     fun uniffi_nav_graph_core_fn_free_pagerecognizer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1223,6 +1858,38 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_fn_method_pagerecognizer_cancel(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_nav_graph_core_fn_method_pagerecognizer_recognize(`ptr`: Pointer,`rgba`: RustBuffer.ByValue,`width`: Int,`height`: Int,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_clone_screentextinksampler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_free_screentextinksampler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_init_callback_vtable_screentextinksampler(`vtable`: UniffiVTableCallbackInterfaceScreenTextInkSampler,
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_screentextinksampler_has_ink(`ptr`: Pointer,`nodeRect`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_clone_screentextmeasurer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nav_graph_core_fn_free_screentextmeasurer(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_init_callback_vtable_screentextmeasurer(`vtable`: UniffiVTableCallbackInterfaceScreenTextMeasurer,
+    ): Unit
+    fun uniffi_nav_graph_core_fn_method_screentextmeasurer_advance_of(`ptr`: Pointer,`ch`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Float
+    fun uniffi_nav_graph_core_fn_method_screentextmeasurer_ink_height_of(`ptr`: Pointer,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Float
+    fun uniffi_nav_graph_core_fn_func_app_settings_default(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_app_settings_from_json(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_app_settings_load(`dataDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_app_settings_load_json(`dataDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_app_settings_save(`dataDir`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_func_app_settings_save_json(`dataDir`: RustBuffer.ByValue,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_func_app_settings_to_json(`settings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_blank_gap_default_horizontal_ratio(uniffi_out_err: UniffiRustCallStatus, 
     ): Float
@@ -1245,6 +1912,14 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_fn_func_blank_gaps_plan(`line`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_blank_gaps_with_gap_char_at(`line`: RustBuffer.ByValue,`index`: Long,`column`: Float,`gapAlternatives`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_bookmark_csv_escape(`field`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_bookmark_csv_file_name(`epochMillis`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_bookmark_csv_render(`rows`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_bookmark_csv_timestamp(`epochMillis`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_build_nav_graph(`boxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1278,6 +1953,12 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_char_placement_trailing_punct(`text`: RustBuffer.ByValue,`boxes`: RustBuffer.ByValue,`vertical`: Byte,`cropW`: Int,`cropH`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_chip_text(`text`: RustBuffer.ByValue,`isLandscape`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_copy_confirmation(`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_copy_targets_for_entries(`surfaceRun`: RustBuffer.ByValue,`maxLen`: Long,`entriesJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_definition_format_parse(`glossaryJson`: RustBuffer.ByValue,`separator`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_definition_format_parse_glossary(`glossaryJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1292,12 +1973,32 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_deinflector_from_json_str(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_double_tap_zoom_config(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_double_tap_zoom_toggle(`currentScale`: Float,`currentTransX`: Float,`currentTransY`: Float,`focusX`: Float,`focusY`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_double_tap_zoom_toggle_to(`currentScale`: Float,`currentTransX`: Float,`currentTransY`: Float,`focusX`: Float,`focusY`: Float,`zoomedScale`: Float,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_exif_orientation_correction(`orientation`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_furigana_filter(`raw`: RustBuffer.ByValue,`uncl`: RustBuffer.ByValue,`imgW`: Int,`imgH`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_furigana_is_ruby_horizontal(`sRaw`: RustBuffer.ByValue,`bRaw`: RustBuffer.ByValue,`sUn`: RustBuffer.ByValue,`bUn`: RustBuffer.ByValue,`imgW`: Int,`imgH`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
     fun uniffi_nav_graph_core_fn_func_furigana_is_ruby_vertical(`sRaw`: RustBuffer.ByValue,`bRaw`: RustBuffer.ByValue,`sUn`: RustBuffer.ByValue,`bUn`: RustBuffer.ByValue,`imgH`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    fun uniffi_nav_graph_core_fn_func_gamepad_alternatives_delta(`action`: RustBuffer.ByValue,`landscape`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nav_graph_core_fn_func_gamepad_is_handled_key(`keyName`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_func_gamepad_navigate_direction(`action`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_gamepad_repeat_interval_ms(`rateHz`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nav_graph_core_fn_func_gamepad_resolve_action(`keyName`: RustBuffer.ByValue,`layoutSwap`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_gamepad_settings_repeat_interval_ms(`gamepad`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
     fun uniffi_nav_graph_core_fn_func_gap_candidates_max(uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     fun uniffi_nav_graph_core_fn_func_gap_context_before(`text`: RustBuffer.ByValue,`index`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1314,6 +2015,26 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_gutter_trim_find_ruby_gutter_cut(`bboxInCrop`: RustBuffer.ByValue,`pixels`: RustBuffer.ByValue,`cropWidth`: Int,`cropHeight`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_headword_target_for_entries(`entriesJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_image_refit_is_identity(`refit`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_func_image_rotation_degrees(`turns`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Float
+    fun uniffi_nav_graph_core_fn_func_image_rotation_fit_rotated(`srcW`: Int,`srcH`: Int,`targetW`: Int,`targetH`: Int,`turns`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_image_rotation_rotated_size(`width`: Int,`height`: Int,`turns`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_image_rotation_turn(`currentTurns`: Int,`clockwise`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nav_graph_core_fn_func_image_share_fit_fit_center(`srcW`: Int,`srcH`: Int,`targetW`: Int,`targetH`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_image_share_fit_refit(`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_image_share_fit_sample_size(`width`: Int,`height`: Int,`maxSide`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nav_graph_core_fn_func_is_half_width_char(`ch`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
     fun uniffi_nav_graph_core_fn_func_japanese_align_furigana(`term`: RustBuffer.ByValue,`reading`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_japanese_collapse_emphatic(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1364,11 +2085,21 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_lookup_process_results(`rows`: RustBuffer.ByValue,`prepared`: RustBuffer.ByValue,`followingText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_manual_lookup_has_japanese(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_func_manual_lookup_input_scope(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_manual_lookup_katakana_fallbacks(`primary`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_manual_lookup_primary_query(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_merge_boxes_merge(`boxes`: RustBuffer.ByValue,`xOverlapThresh`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_merge_boxes_should_merge(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,`xOverlapThresh`: Float,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
     fun uniffi_nav_graph_core_fn_func_navigate(`graph`: RustBuffer.ByValue,`idx`: Int,`dir`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_neighbour_copy_menu_for_entries(`surfaceRun`: RustBuffer.ByValue,`maxLen`: Long,`character`: RustBuffer.ByValue,`entriesJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_ocr_engine_compute_char_boxes(`text`: RustBuffer.ByValue,`charCols`: RustBuffer.ByValue,`seqLenTotal`: Long,`cropX`: Int,`cropY`: Int,`cropW`: Int,`cropH`: Int,`isVertical`: Byte,`pixels`: RustBuffer.ByValue,`pixW`: Int,`pixH`: Int,`snap`: Byte,`uniform`: Byte,`inkHalfWidths`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1390,6 +2121,18 @@ internal interface UniffiLib : Library {
     ): Long
     fun uniffi_nav_graph_core_fn_func_oov_suggestions_max_variant_candidates(uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    fun uniffi_nav_graph_core_fn_func_overlay_copy_target_effects(`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_overlay_effect_to_record(`effect`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_overlay_effects_to_records(`effects`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_overlay_font_asset_name(`face`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_overlay_font_face_normalize(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_overlay_font_family(`face`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_pitch_falls_beyond_word(`moraCount`: Long,`position`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
     fun uniffi_nav_graph_core_fn_func_pitch_morae_of(`reading`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1429,6 +2172,48 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_fn_func_rotated_geometry_vertical_min_aspect(uniffi_out_err: UniffiRustCallStatus, 
     ): Float
     fun uniffi_nav_graph_core_fn_func_ruby_style_for_mini(`isMini`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_char_boxes(`text`: RustBuffer.ByValue,`nodeRect`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_char_boxes_at(`text`: RustBuffer.ByValue,`nodeRect`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,`measurer`: RustBuffer.ByValue,`lineRanges`: RustBuffer.ByValue,`charScales`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_fits(`text`: RustBuffer.ByValue,`nodeRect`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_func_screen_text_ink_constants(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_ink_has_ink(`luminances`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_func_screen_text_ink_height_fit(`text`: RustBuffer.ByValue,`rows`: RustBuffer.ByValue,`measurer`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Float
+    fun uniffi_nav_graph_core_fn_func_screen_text_ink_larger_runs(`profile`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`measurer`: Pointer,`rowHeight`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_ink_scales(`profile`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`measurer`: Pointer,`rowHeight`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_is_full_width(`ch`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nav_graph_core_fn_func_screen_text_measured_scale(`text`: RustBuffer.ByValue,`rows`: RustBuffer.ByValue,`measurer`: Pointer,`lineRanges`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Float
+    fun uniffi_nav_graph_core_fn_func_screen_text_overlap_share(`box`: RustBuffer.ByValue,`rect`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Float
+    fun uniffi_nav_graph_core_fn_func_screen_text_plan(`boxes`: RustBuffer.ByValue,`nodes`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_route(`boxes`: RustBuffer.ByValue,`nodes`: RustBuffer.ByValue,`window`: RustBuffer.ByValue,`recogniseBoxes`: Byte,`inkSampler`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_route_char_boxes(`text`: RustBuffer.ByValue,`nodeRect`: RustBuffer.ByValue,`boxes`: RustBuffer.ByValue,`measurer`: RustBuffer.ByValue,`lineRanges`: RustBuffer.ByValue,`charScales`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_text_rows(`nodeRect`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_visible_prefix(`text`: RustBuffer.ByValue,`nodeRect`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_visual_rows(`nodeRect`: RustBuffer.ByValue,`lineBoxes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_screen_text_well_formed(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nav_graph_core_fn_func_verify_file(`path`: RustBuffer.ByValue,`expectedBytes`: Long,`expectedSha256`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nav_graph_core_fn_func_vertical_glyph(`ch`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nav_graph_core_fn_func_vertical_text(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nav_graph_core_fn_func_yomitan_bank_number(`filename`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1554,6 +2339,20 @@ internal interface UniffiLib : Library {
     ): Unit
     fun ffi_nav_graph_core_rust_future_complete_void(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    fun uniffi_nav_graph_core_checksum_func_app_settings_default(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_app_settings_from_json(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_app_settings_load(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_app_settings_load_json(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_app_settings_save(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_app_settings_save_json(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_app_settings_to_json(
+    ): Short
     fun uniffi_nav_graph_core_checksum_func_blank_gap_default_horizontal_ratio(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_blank_gap_default_timestep_stride_px(
@@ -1575,6 +2374,14 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_checksum_func_blank_gaps_plan(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_blank_gaps_with_gap_char_at(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_bookmark_csv_escape(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_bookmark_csv_file_name(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_bookmark_csv_render(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_bookmark_csv_timestamp(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_build_nav_graph(
     ): Short
@@ -1608,6 +2415,12 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nav_graph_core_checksum_func_char_placement_trailing_punct(
     ): Short
+    fun uniffi_nav_graph_core_checksum_func_chip_text(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_copy_confirmation(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_copy_targets_for_entries(
+    ): Short
     fun uniffi_nav_graph_core_checksum_func_definition_format_parse(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_definition_format_parse_glossary(
@@ -1622,11 +2435,31 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nav_graph_core_checksum_func_deinflector_from_json_str(
     ): Short
+    fun uniffi_nav_graph_core_checksum_func_double_tap_zoom_config(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_double_tap_zoom_toggle(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_double_tap_zoom_toggle_to(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_exif_orientation_correction(
+    ): Short
     fun uniffi_nav_graph_core_checksum_func_furigana_filter(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_furigana_is_ruby_horizontal(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_furigana_is_ruby_vertical(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_gamepad_alternatives_delta(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_gamepad_is_handled_key(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_gamepad_navigate_direction(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_gamepad_repeat_interval_ms(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_gamepad_resolve_action(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_gamepad_settings_repeat_interval_ms(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_gap_candidates_max(
     ): Short
@@ -1643,6 +2476,26 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_checksum_func_gap_punct_defaults(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_gutter_trim_find_ruby_gutter_cut(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_headword_target_for_entries(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_refit_is_identity(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_rotation_degrees(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_rotation_fit_rotated(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_rotation_rotated_size(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_rotation_turn(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_share_fit_fit_center(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_share_fit_refit(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_image_share_fit_sample_size(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_is_half_width_char(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_japanese_align_furigana(
     ): Short
@@ -1694,11 +2547,21 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nav_graph_core_checksum_func_lookup_process_results(
     ): Short
+    fun uniffi_nav_graph_core_checksum_func_manual_lookup_has_japanese(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_manual_lookup_input_scope(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_manual_lookup_katakana_fallbacks(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_manual_lookup_primary_query(
+    ): Short
     fun uniffi_nav_graph_core_checksum_func_merge_boxes_merge(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_merge_boxes_should_merge(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_navigate(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_neighbour_copy_menu_for_entries(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_ocr_engine_compute_char_boxes(
     ): Short
@@ -1719,6 +2582,18 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_checksum_func_oov_suggestions_max_component_candidates(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_oov_suggestions_max_variant_candidates(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_overlay_copy_target_effects(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_overlay_effect_to_record(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_overlay_effects_to_records(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_overlay_font_asset_name(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_overlay_font_face_normalize(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_overlay_font_family(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_pitch_falls_beyond_word(
     ): Short
@@ -1759,6 +2634,48 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_checksum_func_rotated_geometry_vertical_min_aspect(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_ruby_style_for_mini(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_char_boxes(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_char_boxes_at(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_fits(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_ink_constants(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_ink_has_ink(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_ink_height_fit(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_ink_larger_runs(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_ink_scales(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_is_full_width(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_measured_scale(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_overlap_share(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_plan(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_route(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_route_char_boxes(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_text_rows(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_visible_prefix(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_visual_rows(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_screen_text_well_formed(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_verify_file(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_vertical_glyph(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_func_vertical_text(
     ): Short
     fun uniffi_nav_graph_core_checksum_func_yomitan_bank_number(
     ): Short
@@ -1806,6 +2723,72 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nav_graph_core_checksum_method_deinflector_rule_count(
     ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_all_dictionaries(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_bookmarks_csv(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_delete_dictionary(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_delete_dictionary_by_name(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_dictionary_names(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_ensure_bundled_dictionaries(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_ensure_gloss_indexed(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_entry_count(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_find_by_texts(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_find_dictionary_by_name(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_get_max_priority(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_gloss_index_pending(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_has_built_in(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_import_zip(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_insert_dictionary(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_is_bookmarked(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_list_bookmarks(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_definition_text(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_for_session(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_japanese_text(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_term(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_term_with_kanji(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_text(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_rebuild_gloss_index(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_remove_bookmark(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_search_definitions(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_set_dictionary_built_in(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_set_dictionary_enabled(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_set_dictionary_gloss_indexed(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_toggle_bookmark(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_update_dictionary_name(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_dictionaryhandle_update_dictionary_priority(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_importprogresscallback_on_progress(
+    ): Short
     fun uniffi_nav_graph_core_checksum_method_kanaorthographytable_canonical(
     ): Short
     fun uniffi_nav_graph_core_checksum_method_kanaorthographytable_entry_count(
@@ -1838,15 +2821,155 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nav_graph_core_checksum_method_oovcandidates_neighbours_of(
     ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_active_chars(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_active_gravity(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_alternatives_ui_state(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_apply_lookup(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_close_layer(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_close_manual(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_close_panel(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_copy_targets(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_current_cursor(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_dictionary_top_inset(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_ensure_cursor_position(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_get_coords_from_global_idx(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_get_global_idx(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_highlight_coords(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_image_fit(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_image_from_screen(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_char_lm(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_deinflector(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_kanji_variants(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_oov_candidates(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_invalidate_lookup_cache(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_is_blank_at(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_cache_len(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_cache_peek(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_cache_put(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_failed(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_now(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_mark_nav_dirty(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_move_selection(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_navigate(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_navigate_alternatives(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_navigate_alternatives_apply(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_nearest_glyph(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_neighbor_ui_state(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_neighbour_copy_menu(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_open_alternatives(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_open_manual(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_prepare_lookup(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_rebuild_nav_if_dirty(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_refit(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_screen_from_image(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_select_alternative(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_cursor(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_density(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_face(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_image_size(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_lines(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_loading(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_manual_active(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_progress(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_show_back(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_show_diff(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_show_pitch(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_status(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_status_bar_height(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_toast(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_window(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_tap_glyph(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_tap_outside(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_toggle_bookmark(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_toggle_bookmark_effects(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_update_character(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_update_global_data(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_update_gravity(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_overlaysessionhandle_view_snapshot_json(
+    ): Short
     fun uniffi_nav_graph_core_checksum_method_pagerecognizer_cancel(
     ): Short
     fun uniffi_nav_graph_core_checksum_method_pagerecognizer_recognize(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_screentextinksampler_has_ink(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_screentextmeasurer_advance_of(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_method_screentextmeasurer_ink_height_of(
     ): Short
     fun uniffi_nav_graph_core_checksum_constructor_componenttable_parse(
     ): Short
     fun uniffi_nav_graph_core_checksum_constructor_ctcdecode_new(
     ): Short
     fun uniffi_nav_graph_core_checksum_constructor_deinflector_empty(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_constructor_dictionaryhandle_open(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_constructor_dictionaryhandle_open_in_memory(
     ): Short
     fun uniffi_nav_graph_core_checksum_constructor_kanaorthographytable_builtin(
     ): Short
@@ -1865,6 +2988,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nav_graph_core_checksum_constructor_kanjivarianttable_parse(
     ): Short
     fun uniffi_nav_graph_core_checksum_constructor_oovcandidates_new(
+    ): Short
+    fun uniffi_nav_graph_core_checksum_constructor_overlaysessionhandle_new(
     ): Short
     fun uniffi_nav_graph_core_checksum_constructor_pagerecognizer_new(
     ): Short
@@ -1885,6 +3010,27 @@ private fun uniffiCheckContractApiVersion(lib: UniffiLib) {
 
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: UniffiLib) {
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_default() != 27374.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_from_json() != 27205.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_load() != 45315.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_load_json() != 6436.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_save() != 35848.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_save_json() != 47182.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_app_settings_to_json() != 3076.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nav_graph_core_checksum_func_blank_gap_default_horizontal_ratio() != 16164.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1916,6 +3062,18 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_blank_gaps_with_gap_char_at() != 26886.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_bookmark_csv_escape() != 3663.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_bookmark_csv_file_name() != 41260.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_bookmark_csv_render() != 5721.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_bookmark_csv_timestamp() != 18218.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_build_nav_graph() != 17870.toShort()) {
@@ -1966,6 +3124,15 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nav_graph_core_checksum_func_char_placement_trailing_punct() != 34948.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nav_graph_core_checksum_func_chip_text() != 1044.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_copy_confirmation() != 30578.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_copy_targets_for_entries() != 27816.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nav_graph_core_checksum_func_definition_format_parse() != 30188.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1987,6 +3154,18 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nav_graph_core_checksum_func_deinflector_from_json_str() != 27511.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nav_graph_core_checksum_func_double_tap_zoom_config() != 62386.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_double_tap_zoom_toggle() != 18890.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_double_tap_zoom_toggle_to() != 21087.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_exif_orientation_correction() != 29415.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nav_graph_core_checksum_func_furigana_filter() != 35628.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1994,6 +3173,24 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_furigana_is_ruby_vertical() != 15884.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_gamepad_alternatives_delta() != 25331.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_gamepad_is_handled_key() != 57279.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_gamepad_navigate_direction() != 65057.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_gamepad_repeat_interval_ms() != 60306.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_gamepad_resolve_action() != 20090.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_gamepad_settings_repeat_interval_ms() != 47032.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_gap_candidates_max() != 24052.toShort()) {
@@ -2018,6 +3215,36 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_gutter_trim_find_ruby_gutter_cut() != 47911.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_headword_target_for_entries() != 61089.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_refit_is_identity() != 7175.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_rotation_degrees() != 35470.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_rotation_fit_rotated() != 43497.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_rotation_rotated_size() != 60284.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_rotation_turn() != 28323.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_share_fit_fit_center() != 23644.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_share_fit_refit() != 42033.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_image_share_fit_sample_size() != 46871.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_is_half_width_char() != 39056.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_japanese_align_furigana() != 10450.toShort()) {
@@ -2095,6 +3322,18 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nav_graph_core_checksum_func_lookup_process_results() != 45133.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nav_graph_core_checksum_func_manual_lookup_has_japanese() != 40414.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_manual_lookup_input_scope() != 45918.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_manual_lookup_katakana_fallbacks() != 21431.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_manual_lookup_primary_query() != 18133.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nav_graph_core_checksum_func_merge_boxes_merge() != 7008.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2102,6 +3341,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_navigate() != 60891.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_neighbour_copy_menu_for_entries() != 9618.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_ocr_engine_compute_char_boxes() != 18671.toShort()) {
@@ -2132,6 +3374,24 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_oov_suggestions_max_variant_candidates() != 7200.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_overlay_copy_target_effects() != 23450.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_overlay_effect_to_record() != 64133.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_overlay_effects_to_records() != 39323.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_overlay_font_asset_name() != 27603.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_overlay_font_face_normalize() != 4272.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_overlay_font_family() != 36543.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_pitch_falls_beyond_word() != 5540.toShort()) {
@@ -2192,6 +3452,69 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_ruby_style_for_mini() != 58587.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_char_boxes() != 36867.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_char_boxes_at() != 29980.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_fits() != 35923.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_ink_constants() != 63518.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_ink_has_ink() != 47143.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_ink_height_fit() != 9397.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_ink_larger_runs() != 8471.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_ink_scales() != 30868.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_is_full_width() != 15217.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_measured_scale() != 31948.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_overlap_share() != 11696.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_plan() != 32356.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_route() != 6807.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_route_char_boxes() != 17306.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_text_rows() != 28066.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_visible_prefix() != 47521.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_visual_rows() != 44590.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_screen_text_well_formed() != 39135.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_verify_file() != 53193.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_vertical_glyph() != 37357.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_func_vertical_text() != 10910.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_func_yomitan_bank_number() != 48631.toShort()) {
@@ -2263,6 +3586,105 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nav_graph_core_checksum_method_deinflector_rule_count() != 62122.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_all_dictionaries() != 39225.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_bookmarks_csv() != 50658.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_delete_dictionary() != 24155.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_delete_dictionary_by_name() != 11968.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_dictionary_names() != 62607.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_ensure_bundled_dictionaries() != 6053.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_ensure_gloss_indexed() != 24445.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_entry_count() != 39445.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_find_by_texts() != 48844.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_find_dictionary_by_name() != 27263.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_get_max_priority() != 10511.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_gloss_index_pending() != 1936.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_has_built_in() != 16990.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_import_zip() != 44312.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_insert_dictionary() != 56446.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_is_bookmarked() != 38898.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_list_bookmarks() != 46418.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_definition_text() != 18963.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_for_session() != 45636.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_japanese_text() != 33484.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_term() != 46715.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_term_with_kanji() != 29538.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_lookup_text() != 60068.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_rebuild_gloss_index() != 26019.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_remove_bookmark() != 59493.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_search_definitions() != 61713.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_set_dictionary_built_in() != 45505.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_set_dictionary_enabled() != 19920.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_set_dictionary_gloss_indexed() != 45791.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_toggle_bookmark() != 52868.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_update_dictionary_name() != 5515.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_dictionaryhandle_update_dictionary_priority() != 4140.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_importprogresscallback_on_progress() != 43938.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nav_graph_core_checksum_method_kanaorthographytable_canonical() != 48854.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2311,10 +3733,214 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nav_graph_core_checksum_method_oovcandidates_neighbours_of() != 53821.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_active_chars() != 34105.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_active_gravity() != 42519.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_alternatives_ui_state() != 48452.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_apply_lookup() != 30135.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_close_layer() != 40086.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_close_manual() != 2516.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_close_panel() != 58856.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_copy_targets() != 46155.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_current_cursor() != 16770.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_dictionary_top_inset() != 55437.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_ensure_cursor_position() != 34255.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_get_coords_from_global_idx() != 56124.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_get_global_idx() != 29505.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_highlight_coords() != 16930.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_image_fit() != 63870.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_image_from_screen() != 10250.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_char_lm() != 31376.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_deinflector() != 55146.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_kanji_variants() != 25925.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_install_oov_candidates() != 24329.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_invalidate_lookup_cache() != 7856.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_is_blank_at() != 32392.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_cache_len() != 15638.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_cache_peek() != 31624.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_cache_put() != 24704.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_failed() != 14706.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_lookup_now() != 53103.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_mark_nav_dirty() != 5477.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_move_selection() != 7972.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_navigate() != 39967.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_navigate_alternatives() != 26617.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_navigate_alternatives_apply() != 34320.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_nearest_glyph() != 4062.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_neighbor_ui_state() != 47720.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_neighbour_copy_menu() != 9448.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_open_alternatives() != 7252.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_open_manual() != 27855.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_prepare_lookup() != 35657.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_rebuild_nav_if_dirty() != 778.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_refit() != 37219.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_screen_from_image() != 49246.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_select_alternative() != 48871.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_cursor() != 17151.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_density() != 25309.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_face() != 8592.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_image_size() != 59772.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_lines() != 8575.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_loading() != 26673.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_manual_active() != 39888.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_progress() != 44811.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_show_back() != 17655.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_show_diff() != 15304.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_show_pitch() != 21610.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_status() != 60410.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_status_bar_height() != 48508.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_toast() != 7100.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_set_window() != 39733.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_tap_glyph() != 14955.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_tap_outside() != 23873.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_toggle_bookmark() != 62603.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_toggle_bookmark_effects() != 61149.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_update_character() != 46973.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_update_global_data() != 52019.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_update_gravity() != 22053.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_overlaysessionhandle_view_snapshot_json() != 57838.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nav_graph_core_checksum_method_pagerecognizer_cancel() != 23607.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_method_pagerecognizer_recognize() != 29141.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_screentextinksampler_has_ink() != 33130.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_screentextmeasurer_advance_of() != 51125.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_method_screentextmeasurer_ink_height_of() != 29950.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_constructor_componenttable_parse() != 18278.toShort()) {
@@ -2324,6 +3950,12 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_constructor_deinflector_empty() != 60206.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_constructor_dictionaryhandle_open() != 41352.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_constructor_dictionaryhandle_open_in_memory() != 162.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_constructor_kanaorthographytable_builtin() != 5683.toShort()) {
@@ -2351,6 +3983,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_constructor_oovcandidates_new() != 27416.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nav_graph_core_checksum_constructor_overlaysessionhandle_new() != 37938.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nav_graph_core_checksum_constructor_pagerecognizer_new() != 7645.toShort()) {
@@ -4213,6 +5848,1122 @@ public object FfiConverterTypeDeinflector: FfiConverter<Deinflector, Pointer> {
 
 
 /**
+ * Shared dictionary database handle (SQLite via `rusqlite` bundled).
+ *
+ * Replaces Android Room + `DictionaryImporter` + `GlossIndexer` +
+ * `BookmarkStore` DB logic. All methods are thread-safe; long imports/gloss
+ * builds should run on a background thread.
+ */
+public interface DictionaryHandleInterface {
+    
+    fun `allDictionaries`(): List<DictionaryMetaRow>
+    
+    fun `bookmarksCsv`(`newestFirst`: kotlin.Boolean): kotlin.String
+    
+    fun `deleteDictionary`(`dictionaryId`: kotlin.Long)
+    
+    fun `deleteDictionaryByName`(`name`: kotlin.String)
+    
+    fun `dictionaryNames`(): List<DictionaryNameRow>
+    
+    /**
+     * Install the bundled dictionaries found in `dictionaries_dir` (the
+     * host materialises the bundled zip files from `assets/dictionaries/` there). Never replaces a
+     * user-installed copy of the same family. Returns the number imported.
+     */
+    fun `ensureBundledDictionaries`(`dictionariesDir`: kotlin.String): kotlin.Long
+    
+    /**
+     * Build gloss rows for every dictionary still waiting. Progress fires at
+     * the start and end of the pass (the core builds dictionary by
+     * dictionary internally; returns the number of pending dictionaries).
+     */
+    fun `ensureGlossIndexed`(`progress`: ImportProgressCallback?): kotlin.Long
+    
+    fun `entryCount`(): kotlin.Long
+    
+    fun `findByTexts`(`texts`: List<kotlin.String>): List<DictionaryEntryRow>
+    
+    fun `findDictionaryByName`(`name`: kotlin.String): DictionaryMetaRow?
+    
+    fun `getMaxPriority`(): kotlin.Int?
+    
+    fun `glossIndexPending`(): kotlin.Boolean
+    
+    fun `hasBuiltIn`(): kotlin.Boolean
+    
+    /**
+     * Import a Yomitan ZIP already copied to a local path (Android copies the
+     * SAF stream to `cacheDir` first). `built_in` is stamped only after all
+     * banks land; `catalog_id` is provenance for catalog installs.
+     */
+    fun `importZip`(`path`: kotlin.String, `builtIn`: kotlin.Boolean, `catalogId`: kotlin.String?, `progress`: ImportProgressCallback?): kotlin.Long
+    
+    fun `insertDictionary`(`name`: kotlin.String, `priority`: kotlin.Int, `builtIn`: kotlin.Boolean, `catalogId`: kotlin.String?): kotlin.Long
+    
+    fun `isBookmarked`(`kanji`: kotlin.String, `reading`: kotlin.String, `dictionaryName`: kotlin.String): kotlin.Boolean
+    
+    fun `listBookmarks`(`newestFirst`: kotlin.Boolean): List<BookmarkRow>
+    
+    /**
+     * Manual EN→JP lookup with the standard result cap (JSON array of
+     * `FormattedEntry`).
+     */
+    fun `lookupDefinitionText`(`query`: kotlin.String): kotlin.String
+    
+    /**
+     * Run the worker lookup for an `OverlaySession::prepare_lookup` plan.
+     */
+    fun `lookupForSession`(`activeAllChars`: List<kotlin.String>, `globalIdx`: kotlin.Long, `window`: kotlin.String, `deinflector`: Deinflector): LookupOutcomeRecord?
+    
+    /**
+     * Manual Japanese-mode lookup (romaji → kana fallbacks included).
+     */
+    fun `lookupJapaneseText`(`deinflector`: Deinflector, `text`: kotlin.String): LookupOutcomeRecord?
+    
+    /**
+     * Tap-path lookup without the per-kanji second pass.
+     */
+    fun `lookupTerm`(`activeAllChars`: List<kotlin.String>, `globalIdx`: kotlin.Long, `followingText`: kotlin.String, `deinflector`: Deinflector): LookupOutcomeRecord?
+    
+    /**
+     * Tap-path lookup with the per-kanji second pass, on a prepared window.
+     */
+    fun `lookupTermWithKanji`(`activeAllChars`: List<kotlin.String>, `globalIdx`: kotlin.Long, `followingText`: kotlin.String, `deinflector`: Deinflector): LookupOutcomeRecord?
+    
+    /**
+     * Manual JP→EN lookup (the typed text becomes the 20-char window).
+     */
+    fun `lookupText`(`deinflector`: Deinflector, `text`: kotlin.String): LookupOutcomeRecord?
+    
+    fun `rebuildGlossIndex`()
+    
+    fun `removeBookmark`(`kanji`: kotlin.String, `reading`: kotlin.String, `dictionaryName`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * EN→JP gloss search; returns a JSON array of `FormattedEntry`.
+     */
+    fun `searchDefinitions`(`query`: kotlin.String, `limit`: kotlin.Long): kotlin.String
+    
+    fun `setDictionaryBuiltIn`(`dictionaryId`: kotlin.Long, `builtIn`: kotlin.Boolean)
+    
+    fun `setDictionaryEnabled`(`dictionaryId`: kotlin.Long, `enabled`: kotlin.Boolean)
+    
+    fun `setDictionaryGlossIndexed`(`dictionaryId`: kotlin.Long, `indexed`: kotlin.Boolean)
+    
+    fun `toggleBookmark`(`candidate`: BookmarkCandidateRecord): kotlin.Boolean
+    
+    fun `updateDictionaryName`(`dictionaryId`: kotlin.Long, `name`: kotlin.String)
+    
+    fun `updateDictionaryPriority`(`dictionaryId`: kotlin.Long, `priority`: kotlin.Int)
+    
+    companion object
+}
+
+/**
+ * Shared dictionary database handle (SQLite via `rusqlite` bundled).
+ *
+ * Replaces Android Room + `DictionaryImporter` + `GlossIndexer` +
+ * `BookmarkStore` DB logic. All methods are thread-safe; long imports/gloss
+ * builds should run on a background thread.
+ */
+open class DictionaryHandle: Disposable, AutoCloseable, DictionaryHandleInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_free_dictionaryhandle(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_clone_dictionaryhandle(pointer!!, status)
+        }
+    }
+
+    
+    @Throws(CoreException::class)override fun `allDictionaries`(): List<DictionaryMetaRow> {
+            return FfiConverterSequenceTypeDictionaryMetaRow.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_all_dictionaries(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `bookmarksCsv`(`newestFirst`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_bookmarks_csv(
+        it, FfiConverterBoolean.lower(`newestFirst`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `deleteDictionary`(`dictionaryId`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_delete_dictionary(
+        it, FfiConverterLong.lower(`dictionaryId`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `deleteDictionaryByName`(`name`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_delete_dictionary_by_name(
+        it, FfiConverterString.lower(`name`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `dictionaryNames`(): List<DictionaryNameRow> {
+            return FfiConverterSequenceTypeDictionaryNameRow.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_dictionary_names(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Install the bundled dictionaries found in `dictionaries_dir` (the
+     * host materialises the bundled zip files from `assets/dictionaries/` there). Never replaces a
+     * user-installed copy of the same family. Returns the number imported.
+     */
+    @Throws(CoreException::class)override fun `ensureBundledDictionaries`(`dictionariesDir`: kotlin.String): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_ensure_bundled_dictionaries(
+        it, FfiConverterString.lower(`dictionariesDir`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Build gloss rows for every dictionary still waiting. Progress fires at
+     * the start and end of the pass (the core builds dictionary by
+     * dictionary internally; returns the number of pending dictionaries).
+     */
+    @Throws(CoreException::class)override fun `ensureGlossIndexed`(`progress`: ImportProgressCallback?): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_ensure_gloss_indexed(
+        it, FfiConverterOptionalTypeImportProgressCallback.lower(`progress`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `entryCount`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_entry_count(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `findByTexts`(`texts`: List<kotlin.String>): List<DictionaryEntryRow> {
+            return FfiConverterSequenceTypeDictionaryEntryRow.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_find_by_texts(
+        it, FfiConverterSequenceString.lower(`texts`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `findDictionaryByName`(`name`: kotlin.String): DictionaryMetaRow? {
+            return FfiConverterOptionalTypeDictionaryMetaRow.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_find_dictionary_by_name(
+        it, FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `getMaxPriority`(): kotlin.Int? {
+            return FfiConverterOptionalInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_get_max_priority(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `glossIndexPending`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_gloss_index_pending(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `hasBuiltIn`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_has_built_in(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Import a Yomitan ZIP already copied to a local path (Android copies the
+     * SAF stream to `cacheDir` first). `built_in` is stamped only after all
+     * banks land; `catalog_id` is provenance for catalog installs.
+     */
+    @Throws(CoreException::class)override fun `importZip`(`path`: kotlin.String, `builtIn`: kotlin.Boolean, `catalogId`: kotlin.String?, `progress`: ImportProgressCallback?): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_import_zip(
+        it, FfiConverterString.lower(`path`),FfiConverterBoolean.lower(`builtIn`),FfiConverterOptionalString.lower(`catalogId`),FfiConverterOptionalTypeImportProgressCallback.lower(`progress`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `insertDictionary`(`name`: kotlin.String, `priority`: kotlin.Int, `builtIn`: kotlin.Boolean, `catalogId`: kotlin.String?): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_insert_dictionary(
+        it, FfiConverterString.lower(`name`),FfiConverterInt.lower(`priority`),FfiConverterBoolean.lower(`builtIn`),FfiConverterOptionalString.lower(`catalogId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `isBookmarked`(`kanji`: kotlin.String, `reading`: kotlin.String, `dictionaryName`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_is_bookmarked(
+        it, FfiConverterString.lower(`kanji`),FfiConverterString.lower(`reading`),FfiConverterString.lower(`dictionaryName`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `listBookmarks`(`newestFirst`: kotlin.Boolean): List<BookmarkRow> {
+            return FfiConverterSequenceTypeBookmarkRow.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_list_bookmarks(
+        it, FfiConverterBoolean.lower(`newestFirst`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Manual EN→JP lookup with the standard result cap (JSON array of
+     * `FormattedEntry`).
+     */
+    @Throws(CoreException::class)override fun `lookupDefinitionText`(`query`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_definition_text(
+        it, FfiConverterString.lower(`query`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Run the worker lookup for an `OverlaySession::prepare_lookup` plan.
+     */
+    @Throws(CoreException::class)override fun `lookupForSession`(`activeAllChars`: List<kotlin.String>, `globalIdx`: kotlin.Long, `window`: kotlin.String, `deinflector`: Deinflector): LookupOutcomeRecord? {
+            return FfiConverterOptionalTypeLookupOutcomeRecord.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_for_session(
+        it, FfiConverterSequenceString.lower(`activeAllChars`),FfiConverterLong.lower(`globalIdx`),FfiConverterString.lower(`window`),FfiConverterTypeDeinflector.lower(`deinflector`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Manual Japanese-mode lookup (romaji → kana fallbacks included).
+     */
+    @Throws(CoreException::class)override fun `lookupJapaneseText`(`deinflector`: Deinflector, `text`: kotlin.String): LookupOutcomeRecord? {
+            return FfiConverterOptionalTypeLookupOutcomeRecord.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_japanese_text(
+        it, FfiConverterTypeDeinflector.lower(`deinflector`),FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Tap-path lookup without the per-kanji second pass.
+     */
+    @Throws(CoreException::class)override fun `lookupTerm`(`activeAllChars`: List<kotlin.String>, `globalIdx`: kotlin.Long, `followingText`: kotlin.String, `deinflector`: Deinflector): LookupOutcomeRecord? {
+            return FfiConverterOptionalTypeLookupOutcomeRecord.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_term(
+        it, FfiConverterSequenceString.lower(`activeAllChars`),FfiConverterLong.lower(`globalIdx`),FfiConverterString.lower(`followingText`),FfiConverterTypeDeinflector.lower(`deinflector`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Tap-path lookup with the per-kanji second pass, on a prepared window.
+     */
+    @Throws(CoreException::class)override fun `lookupTermWithKanji`(`activeAllChars`: List<kotlin.String>, `globalIdx`: kotlin.Long, `followingText`: kotlin.String, `deinflector`: Deinflector): LookupOutcomeRecord? {
+            return FfiConverterOptionalTypeLookupOutcomeRecord.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_term_with_kanji(
+        it, FfiConverterSequenceString.lower(`activeAllChars`),FfiConverterLong.lower(`globalIdx`),FfiConverterString.lower(`followingText`),FfiConverterTypeDeinflector.lower(`deinflector`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Manual JP→EN lookup (the typed text becomes the 20-char window).
+     */
+    @Throws(CoreException::class)override fun `lookupText`(`deinflector`: Deinflector, `text`: kotlin.String): LookupOutcomeRecord? {
+            return FfiConverterOptionalTypeLookupOutcomeRecord.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_lookup_text(
+        it, FfiConverterTypeDeinflector.lower(`deinflector`),FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `rebuildGlossIndex`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_rebuild_gloss_index(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `removeBookmark`(`kanji`: kotlin.String, `reading`: kotlin.String, `dictionaryName`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_remove_bookmark(
+        it, FfiConverterString.lower(`kanji`),FfiConverterString.lower(`reading`),FfiConverterString.lower(`dictionaryName`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * EN→JP gloss search; returns a JSON array of `FormattedEntry`.
+     */
+    @Throws(CoreException::class)override fun `searchDefinitions`(`query`: kotlin.String, `limit`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_search_definitions(
+        it, FfiConverterString.lower(`query`),FfiConverterLong.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `setDictionaryBuiltIn`(`dictionaryId`: kotlin.Long, `builtIn`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_set_dictionary_built_in(
+        it, FfiConverterLong.lower(`dictionaryId`),FfiConverterBoolean.lower(`builtIn`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `setDictionaryEnabled`(`dictionaryId`: kotlin.Long, `enabled`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_set_dictionary_enabled(
+        it, FfiConverterLong.lower(`dictionaryId`),FfiConverterBoolean.lower(`enabled`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `setDictionaryGlossIndexed`(`dictionaryId`: kotlin.Long, `indexed`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_set_dictionary_gloss_indexed(
+        it, FfiConverterLong.lower(`dictionaryId`),FfiConverterBoolean.lower(`indexed`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `toggleBookmark`(`candidate`: BookmarkCandidateRecord): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_toggle_bookmark(
+        it, FfiConverterTypeBookmarkCandidateRecord.lower(`candidate`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `updateDictionaryName`(`dictionaryId`: kotlin.Long, `name`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_update_dictionary_name(
+        it, FfiConverterLong.lower(`dictionaryId`),FfiConverterString.lower(`name`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `updateDictionaryPriority`(`dictionaryId`: kotlin.Long, `priority`: kotlin.Int)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_dictionaryhandle_update_dictionary_priority(
+        it, FfiConverterLong.lower(`dictionaryId`),FfiConverterInt.lower(`priority`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    companion object {
+        
+    /**
+     * Open (or create) the single shared schema at `path`.
+     */
+    @Throws(CoreException::class) fun `open`(`path`: kotlin.String): DictionaryHandle {
+            return FfiConverterTypeDictionaryHandle.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_constructor_dictionaryhandle_open(
+        FfiConverterString.lower(`path`),_status)
+}
+    )
+    }
+    
+
+        
+    /**
+     * Open an ephemeral in-memory database (tests / previews).
+     */
+    @Throws(CoreException::class) fun `openInMemory`(): DictionaryHandle {
+            return FfiConverterTypeDictionaryHandle.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_constructor_dictionaryhandle_open_in_memory(
+        _status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDictionaryHandle: FfiConverter<DictionaryHandle, Pointer> {
+
+    override fun lower(value: DictionaryHandle): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): DictionaryHandle {
+        return DictionaryHandle(value)
+    }
+
+    override fun read(buf: ByteBuffer): DictionaryHandle {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: DictionaryHandle) = 8UL
+
+    override fun write(value: DictionaryHandle, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Host callback invoked synchronously from the import worker thread.
+ */
+public interface ImportProgressCallback {
+    
+    fun `onProgress`(`progress`: ImportProgressRecord)
+    
+    companion object
+}
+
+/**
+ * Host callback invoked synchronously from the import worker thread.
+ */
+open class ImportProgressCallbackImpl: Disposable, AutoCloseable, ImportProgressCallback {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_free_importprogresscallback(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_clone_importprogresscallback(pointer!!, status)
+        }
+    }
+
+    override fun `onProgress`(`progress`: ImportProgressRecord)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_importprogresscallback_on_progress(
+        it, FfiConverterTypeImportProgressRecord.lower(`progress`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+// Magic number for the Rust proxy to call using the same mechanism as every other method,
+// to free the callback once it's dropped by Rust.
+internal const val IDX_CALLBACK_FREE = 0
+// Callback return codes
+internal const val UNIFFI_CALLBACK_SUCCESS = 0
+internal const val UNIFFI_CALLBACK_ERROR = 1
+internal const val UNIFFI_CALLBACK_UNEXPECTED_ERROR = 2
+
+/**
+ * @suppress
+ */
+public abstract class FfiConverterCallbackInterface<CallbackInterface: Any>: FfiConverter<CallbackInterface, Long> {
+    internal val handleMap = UniffiHandleMap<CallbackInterface>()
+
+    internal fun drop(handle: Long) {
+        handleMap.remove(handle)
+    }
+
+    override fun lift(value: Long): CallbackInterface {
+        return handleMap.get(value)
+    }
+
+    override fun read(buf: ByteBuffer) = lift(buf.getLong())
+
+    override fun lower(value: CallbackInterface) = handleMap.insert(value)
+
+    override fun allocationSize(value: CallbackInterface) = 8UL
+
+    override fun write(value: CallbackInterface, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceImportProgressCallback {
+    internal object `onProgress`: UniffiCallbackInterfaceImportProgressCallbackMethod0 {
+        override fun callback(`uniffiHandle`: Long,`progress`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeImportProgressCallback.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onProgress`(
+                    FfiConverterTypeImportProgressRecord.lift(`progress`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeImportProgressCallback.handleMap.remove(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceImportProgressCallback.UniffiByValue(
+        `onProgress`,
+        uniffiFree,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_nav_graph_core_fn_init_callback_vtable_importprogresscallback(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImportProgressCallback: FfiConverter<ImportProgressCallback, Pointer> {
+    internal val handleMap = UniffiHandleMap<ImportProgressCallback>()
+
+    override fun lower(value: ImportProgressCallback): Pointer {
+        return Pointer(handleMap.insert(value))
+    }
+
+    override fun lift(value: Pointer): ImportProgressCallback {
+        return ImportProgressCallbackImpl(value)
+    }
+
+    override fun read(buf: ByteBuffer): ImportProgressCallback {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: ImportProgressCallback) = 8UL
+
+    override fun write(value: ImportProgressCallback, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * Pre-reform kana orthography (#75): `variant<TAB>canonical` pairs.
  *
  * Wraps `jpdict_core::util::japanese::KanaOrthographyTable`; the asset
@@ -4685,38 +7436,7 @@ open class KanaSizeScorerImpl: Disposable, AutoCloseable, KanaSizeScorer {
     companion object
     
 }
-// Magic number for the Rust proxy to call using the same mechanism as every other method,
-// to free the callback once it's dropped by Rust.
-internal const val IDX_CALLBACK_FREE = 0
-// Callback return codes
-internal const val UNIFFI_CALLBACK_SUCCESS = 0
-internal const val UNIFFI_CALLBACK_ERROR = 1
-internal const val UNIFFI_CALLBACK_UNEXPECTED_ERROR = 2
 
-/**
- * @suppress
- */
-public abstract class FfiConverterCallbackInterface<CallbackInterface: Any>: FfiConverter<CallbackInterface, Long> {
-    internal val handleMap = UniffiHandleMap<CallbackInterface>()
-
-    internal fun drop(handle: Long) {
-        handleMap.remove(handle)
-    }
-
-    override fun lift(value: Long): CallbackInterface {
-        return handleMap.get(value)
-    }
-
-    override fun read(buf: ByteBuffer) = lift(buf.getLong())
-
-    override fun lower(value: CallbackInterface) = handleMap.insert(value)
-
-    override fun allocationSize(value: CallbackInterface) = 8UL
-
-    override fun write(value: CallbackInterface, buf: ByteBuffer) {
-        buf.putLong(lower(value))
-    }
-}
 
 // Put the implementation in an object so we don't pollute the top-level namespace
 internal object uniffiCallbackInterfaceKanaSizeScorer {
@@ -5965,6 +8685,1205 @@ public object FfiConverterTypeOovCandidates: FfiConverter<OovCandidates, Pointer
 
 
 /**
+ * Shared pure overlay session (see `jpdict_core::overlay_session`).
+ */
+public interface OverlaySessionHandleInterface {
+    
+    fun `activeChars`(): List<kotlin.String>
+    
+    fun `activeGravity`(): OverlayGravity
+    
+    fun `alternativesUiState`(`lineIdx`: kotlin.Int?, `charIdx`: kotlin.Int?): AlternativesUiRecord?
+    
+    /**
+     * Apply a worker lookup outcome if `token` is still current.
+     */
+    fun `applyLookup`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `token`: kotlin.Long, `outcome`: LookupOutcomeRecord): List<OverlayEffect>
+    
+    fun `closeLayer`(): List<OverlayEffect>
+    
+    fun `closeManual`(): List<OverlayEffect>
+    
+    fun `closePanel`(): List<OverlayEffect>
+    
+    fun `copyTargets`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<CopyTargetRecord>
+    
+    fun `currentCursor`(): CursorRecord?
+    
+    fun `dictionaryTopInset`(`gravity`: OverlayGravity, `statusBarPx`: kotlin.Int): kotlin.Int
+    
+    fun `ensureCursorPosition`()
+    
+    fun `getCoordsFromGlobalIdx`(`globalIdx`: kotlin.Long): CursorRecord?
+    
+    fun `getGlobalIdx`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): kotlin.Long
+    
+    /**
+     * Highlight coordinates in page order.
+     */
+    fun `highlightCoords`(): List<CursorRecord>
+    
+    fun `imageFit`(): ImageFitRecord
+    
+    fun `imageFromScreen`(`x`: kotlin.Float, `y`: kotlin.Float, `camera`: CameraRecord): OverlayPointRecord
+    
+    fun `installCharLm`(`lm`: CharLm?)
+    
+    fun `installDeinflector`(`deinflector`: Deinflector?)
+    
+    fun `installKanjiVariants`(`variants`: KanjiVariantTable?)
+    
+    fun `installOovCandidates`(`oov`: OovCandidates?)
+    
+    fun `invalidateLookupCache`()
+    
+    fun `isBlankAt`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): kotlin.Boolean
+    
+    fun `lookupCacheLen`(): kotlin.Long
+    
+    fun `lookupCachePeek`(`window`: kotlin.String): LookupOutcomeRecord?
+    
+    fun `lookupCachePut`(`window`: kotlin.String, `outcome`: LookupOutcomeRecord)
+    
+    /**
+     * Worker failed / returned no matches: cache a negative outcome.
+     */
+    fun `lookupFailed`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `token`: kotlin.Long): List<OverlayEffect>
+    
+    /**
+     * Synchronous convenience: window -> cache -> DB -> apply.
+     */
+    fun `lookupNow`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `db`: DictionaryHandle, `deinflector`: Deinflector): List<OverlayEffect>
+    
+    fun `markNavDirty`()
+    
+    /**
+     * Keyboard/Rune simple cursor movement, then tap semantics.
+     */
+    fun `moveSelection`(`dx`: kotlin.Int, `dy`: kotlin.Int): List<OverlayEffect>
+    
+    fun `navigate`(`action`: OverlayGamepadAction): kotlin.Boolean
+    
+    fun `navigateAlternatives`(`dir`: OverlayGamepadAction, `landscape`: kotlin.Boolean): kotlin.Int?
+    
+    fun `navigateAlternativesApply`(`dir`: OverlayGamepadAction, `landscape`: kotlin.Boolean): List<OverlayEffect>
+    
+    fun `nearestGlyph`(`imgX`: kotlin.Float, `imgY`: kotlin.Float, `density`: kotlin.Float): CursorRecord?
+    
+    fun `neighborUiState`(): List<NeighborLineRecord>
+    
+    fun `neighbourCopyMenu`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<CopyTargetRecord>
+    
+    fun `openAlternatives`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<OverlayEffect>
+    
+    fun `openManual`(): List<OverlayEffect>
+    
+    fun `prepareLookup`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): LookupPlanRecord?
+    
+    fun `rebuildNavIfDirty`(): kotlin.Boolean
+    
+    /**
+     * Apply a container re-fit (`ImageShareFit::refit`) to boxes/quads,
+     * keeping OCR text, overrides and the lookup cache.
+     */
+    fun `refit`(`refit`: RefitRecord): List<OverlayEffect>
+    
+    fun `screenFromImage`(`x`: kotlin.Float, `y`: kotlin.Float, `camera`: CameraRecord): OverlayPointRecord
+    
+    fun `selectAlternative`(`ch`: kotlin.Int): List<OverlayEffect>
+    
+    fun `setCursor`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): kotlin.Boolean
+    
+    fun `setDensity`(`density`: kotlin.Float)
+    
+    /**
+     * `"sans"` or `"serif"`.
+     */
+    fun `setFace`(`face`: kotlin.String)
+    
+    fun `setImageSize`(`width`: kotlin.Int, `height`: kotlin.Int)
+    
+    /**
+     * Install a complete page (clears cursor/panel/cache, bumps generation).
+     */
+    fun `setLines`(`lines`: List<OverlayLineRecord>, `lineBoxes`: List<BoundingBox>)
+    
+    fun `setLoading`(`loading`: kotlin.Boolean)
+    
+    fun `setManualActive`(`active`: kotlin.Boolean)
+    
+    fun `setProgress`(`progress`: kotlin.Float?)
+    
+    fun `setShowBack`(`showBack`: kotlin.Boolean)
+    
+    fun `setShowDiff`(`showDiff`: kotlin.Boolean)
+    
+    fun `setShowPitch`(`showPitch`: kotlin.Boolean)
+    
+    fun `setStatus`(`status`: kotlin.String, `progress`: kotlin.Float?, `loading`: kotlin.Boolean)
+    
+    fun `setStatusBarHeight`(`height`: kotlin.Float)
+    
+    fun `setToast`(`toast`: kotlin.String?)
+    
+    fun `setWindow`(`width`: kotlin.Float, `height`: kotlin.Float)
+    
+    fun `tapGlyph`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<OverlayEffect>
+    
+    fun `tapOutside`(): List<OverlayEffect>
+    
+    /**
+     * Toggle bookmark for the current lookup entry matching `term_or_key`
+     * (an entry `term` or its `kanji｜reading｜dictionary` candidate key) and
+     * optimistically update saved flags + invalidate the lookup cache.
+     */
+    fun `toggleBookmark`(`termOrKey`: kotlin.String): BookmarkToggleRecord?
+    
+    fun `toggleBookmarkEffects`(`termOrKey`: kotlin.String): List<OverlayEffect>
+    
+    fun `updateCharacter`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `ch`: kotlin.Int): List<OverlayEffect>
+    
+    /**
+     * Rebuild page-wide streams and mark the nav graph dirty.
+     */
+    fun `updateGlobalData`()
+    
+    fun `updateGravity`(`tappedBox`: BoundingBox, `camera`: CameraRecord): OverlayGravity
+    
+    /**
+     * camelCase JSON snapshot (`jpdict_core::overlay_session::ViewSnapshot`);
+     * `lookup.entries` are the shared `FormattedEntry` node model.
+     */
+    fun `viewSnapshotJson`(): kotlin.String
+    
+    companion object
+}
+
+/**
+ * Shared pure overlay session (see `jpdict_core::overlay_session`).
+ */
+open class OverlaySessionHandle: Disposable, AutoCloseable, OverlaySessionHandleInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    /**
+     * Create an empty session for an `img_w` × `img_h` image in a
+     * `window_w` × `window_h` window (points).
+     */
+    constructor(`imgW`: kotlin.Int, `imgH`: kotlin.Int, `windowW`: kotlin.Float, `windowH`: kotlin.Float) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_constructor_overlaysessionhandle_new(
+        FfiConverterInt.lower(`imgW`),FfiConverterInt.lower(`imgH`),FfiConverterFloat.lower(`windowW`),FfiConverterFloat.lower(`windowH`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_free_overlaysessionhandle(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_clone_overlaysessionhandle(pointer!!, status)
+        }
+    }
+
+    override fun `activeChars`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_active_chars(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `activeGravity`(): OverlayGravity {
+            return FfiConverterTypeOverlayGravity.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_active_gravity(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `alternativesUiState`(`lineIdx`: kotlin.Int?, `charIdx`: kotlin.Int?): AlternativesUiRecord? {
+            return FfiConverterOptionalTypeAlternativesUiRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_alternatives_ui_state(
+        it, FfiConverterOptionalInt.lower(`lineIdx`),FfiConverterOptionalInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Apply a worker lookup outcome if `token` is still current.
+     */override fun `applyLookup`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `token`: kotlin.Long, `outcome`: LookupOutcomeRecord): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_apply_lookup(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),FfiConverterLong.lower(`token`),FfiConverterTypeLookupOutcomeRecord.lower(`outcome`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `closeLayer`(): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_close_layer(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `closeManual`(): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_close_manual(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `closePanel`(): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_close_panel(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `copyTargets`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<CopyTargetRecord> {
+            return FfiConverterSequenceTypeCopyTargetRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_copy_targets(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `currentCursor`(): CursorRecord? {
+            return FfiConverterOptionalTypeCursorRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_current_cursor(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `dictionaryTopInset`(`gravity`: OverlayGravity, `statusBarPx`: kotlin.Int): kotlin.Int {
+            return FfiConverterInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_dictionary_top_inset(
+        it, FfiConverterTypeOverlayGravity.lower(`gravity`),FfiConverterInt.lower(`statusBarPx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `ensureCursorPosition`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_ensure_cursor_position(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `getCoordsFromGlobalIdx`(`globalIdx`: kotlin.Long): CursorRecord? {
+            return FfiConverterOptionalTypeCursorRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_get_coords_from_global_idx(
+        it, FfiConverterLong.lower(`globalIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `getGlobalIdx`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_get_global_idx(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Highlight coordinates in page order.
+     */override fun `highlightCoords`(): List<CursorRecord> {
+            return FfiConverterSequenceTypeCursorRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_highlight_coords(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `imageFit`(): ImageFitRecord {
+            return FfiConverterTypeImageFitRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_image_fit(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `imageFromScreen`(`x`: kotlin.Float, `y`: kotlin.Float, `camera`: CameraRecord): OverlayPointRecord {
+            return FfiConverterTypeOverlayPointRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_image_from_screen(
+        it, FfiConverterFloat.lower(`x`),FfiConverterFloat.lower(`y`),FfiConverterTypeCameraRecord.lower(`camera`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `installCharLm`(`lm`: CharLm?)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_char_lm(
+        it, FfiConverterOptionalTypeCharLm.lower(`lm`),_status)
+}
+    }
+    
+    
+
+    override fun `installDeinflector`(`deinflector`: Deinflector?)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_deinflector(
+        it, FfiConverterOptionalTypeDeinflector.lower(`deinflector`),_status)
+}
+    }
+    
+    
+
+    override fun `installKanjiVariants`(`variants`: KanjiVariantTable?)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_kanji_variants(
+        it, FfiConverterOptionalTypeKanjiVariantTable.lower(`variants`),_status)
+}
+    }
+    
+    
+
+    override fun `installOovCandidates`(`oov`: OovCandidates?)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_install_oov_candidates(
+        it, FfiConverterOptionalTypeOovCandidates.lower(`oov`),_status)
+}
+    }
+    
+    
+
+    override fun `invalidateLookupCache`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_invalidate_lookup_cache(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `isBlankAt`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_is_blank_at(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `lookupCacheLen`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_cache_len(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `lookupCachePeek`(`window`: kotlin.String): LookupOutcomeRecord? {
+            return FfiConverterOptionalTypeLookupOutcomeRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_cache_peek(
+        it, FfiConverterString.lower(`window`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `lookupCachePut`(`window`: kotlin.String, `outcome`: LookupOutcomeRecord)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_cache_put(
+        it, FfiConverterString.lower(`window`),FfiConverterTypeLookupOutcomeRecord.lower(`outcome`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Worker failed / returned no matches: cache a negative outcome.
+     */override fun `lookupFailed`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `token`: kotlin.Long): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_failed(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),FfiConverterLong.lower(`token`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Synchronous convenience: window -> cache -> DB -> apply.
+     */override fun `lookupNow`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `db`: DictionaryHandle, `deinflector`: Deinflector): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_lookup_now(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),FfiConverterTypeDictionaryHandle.lower(`db`),FfiConverterTypeDeinflector.lower(`deinflector`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `markNavDirty`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_mark_nav_dirty(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Keyboard/Rune simple cursor movement, then tap semantics.
+     */override fun `moveSelection`(`dx`: kotlin.Int, `dy`: kotlin.Int): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_move_selection(
+        it, FfiConverterInt.lower(`dx`),FfiConverterInt.lower(`dy`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `navigate`(`action`: OverlayGamepadAction): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_navigate(
+        it, FfiConverterTypeOverlayGamepadAction.lower(`action`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `navigateAlternatives`(`dir`: OverlayGamepadAction, `landscape`: kotlin.Boolean): kotlin.Int? {
+            return FfiConverterOptionalInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_navigate_alternatives(
+        it, FfiConverterTypeOverlayGamepadAction.lower(`dir`),FfiConverterBoolean.lower(`landscape`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `navigateAlternativesApply`(`dir`: OverlayGamepadAction, `landscape`: kotlin.Boolean): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_navigate_alternatives_apply(
+        it, FfiConverterTypeOverlayGamepadAction.lower(`dir`),FfiConverterBoolean.lower(`landscape`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `nearestGlyph`(`imgX`: kotlin.Float, `imgY`: kotlin.Float, `density`: kotlin.Float): CursorRecord? {
+            return FfiConverterOptionalTypeCursorRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_nearest_glyph(
+        it, FfiConverterFloat.lower(`imgX`),FfiConverterFloat.lower(`imgY`),FfiConverterFloat.lower(`density`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `neighborUiState`(): List<NeighborLineRecord> {
+            return FfiConverterSequenceTypeNeighborLineRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_neighbor_ui_state(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `neighbourCopyMenu`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<CopyTargetRecord> {
+            return FfiConverterSequenceTypeCopyTargetRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_neighbour_copy_menu(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `openAlternatives`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_open_alternatives(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `openManual`(): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_open_manual(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `prepareLookup`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): LookupPlanRecord? {
+            return FfiConverterOptionalTypeLookupPlanRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_prepare_lookup(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `rebuildNavIfDirty`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_rebuild_nav_if_dirty(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Apply a container re-fit (`ImageShareFit::refit`) to boxes/quads,
+     * keeping OCR text, overrides and the lookup cache.
+     */override fun `refit`(`refit`: RefitRecord): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_refit(
+        it, FfiConverterTypeRefitRecord.lower(`refit`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `screenFromImage`(`x`: kotlin.Float, `y`: kotlin.Float, `camera`: CameraRecord): OverlayPointRecord {
+            return FfiConverterTypeOverlayPointRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_screen_from_image(
+        it, FfiConverterFloat.lower(`x`),FfiConverterFloat.lower(`y`),FfiConverterTypeCameraRecord.lower(`camera`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `selectAlternative`(`ch`: kotlin.Int): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_select_alternative(
+        it, FfiConverterInt.lower(`ch`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `setCursor`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_cursor(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `setDensity`(`density`: kotlin.Float)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_density(
+        it, FfiConverterFloat.lower(`density`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * `"sans"` or `"serif"`.
+     */override fun `setFace`(`face`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_face(
+        it, FfiConverterString.lower(`face`),_status)
+}
+    }
+    
+    
+
+    override fun `setImageSize`(`width`: kotlin.Int, `height`: kotlin.Int)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_image_size(
+        it, FfiConverterInt.lower(`width`),FfiConverterInt.lower(`height`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Install a complete page (clears cursor/panel/cache, bumps generation).
+     */override fun `setLines`(`lines`: List<OverlayLineRecord>, `lineBoxes`: List<BoundingBox>)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_lines(
+        it, FfiConverterSequenceTypeOverlayLineRecord.lower(`lines`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),_status)
+}
+    }
+    
+    
+
+    override fun `setLoading`(`loading`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_loading(
+        it, FfiConverterBoolean.lower(`loading`),_status)
+}
+    }
+    
+    
+
+    override fun `setManualActive`(`active`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_manual_active(
+        it, FfiConverterBoolean.lower(`active`),_status)
+}
+    }
+    
+    
+
+    override fun `setProgress`(`progress`: kotlin.Float?)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_progress(
+        it, FfiConverterOptionalFloat.lower(`progress`),_status)
+}
+    }
+    
+    
+
+    override fun `setShowBack`(`showBack`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_show_back(
+        it, FfiConverterBoolean.lower(`showBack`),_status)
+}
+    }
+    
+    
+
+    override fun `setShowDiff`(`showDiff`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_show_diff(
+        it, FfiConverterBoolean.lower(`showDiff`),_status)
+}
+    }
+    
+    
+
+    override fun `setShowPitch`(`showPitch`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_show_pitch(
+        it, FfiConverterBoolean.lower(`showPitch`),_status)
+}
+    }
+    
+    
+
+    override fun `setStatus`(`status`: kotlin.String, `progress`: kotlin.Float?, `loading`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_status(
+        it, FfiConverterString.lower(`status`),FfiConverterOptionalFloat.lower(`progress`),FfiConverterBoolean.lower(`loading`),_status)
+}
+    }
+    
+    
+
+    override fun `setStatusBarHeight`(`height`: kotlin.Float)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_status_bar_height(
+        it, FfiConverterFloat.lower(`height`),_status)
+}
+    }
+    
+    
+
+    override fun `setToast`(`toast`: kotlin.String?)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_toast(
+        it, FfiConverterOptionalString.lower(`toast`),_status)
+}
+    }
+    
+    
+
+    override fun `setWindow`(`width`: kotlin.Float, `height`: kotlin.Float)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_set_window(
+        it, FfiConverterFloat.lower(`width`),FfiConverterFloat.lower(`height`),_status)
+}
+    }
+    
+    
+
+    override fun `tapGlyph`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_tap_glyph(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `tapOutside`(): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_tap_outside(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Toggle bookmark for the current lookup entry matching `term_or_key`
+     * (an entry `term` or its `kanji｜reading｜dictionary` candidate key) and
+     * optimistically update saved flags + invalidate the lookup cache.
+     */override fun `toggleBookmark`(`termOrKey`: kotlin.String): BookmarkToggleRecord? {
+            return FfiConverterOptionalTypeBookmarkToggleRecord.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_toggle_bookmark(
+        it, FfiConverterString.lower(`termOrKey`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `toggleBookmarkEffects`(`termOrKey`: kotlin.String): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_toggle_bookmark_effects(
+        it, FfiConverterString.lower(`termOrKey`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `updateCharacter`(`lineIdx`: kotlin.Int, `charIdx`: kotlin.Int, `ch`: kotlin.Int): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_update_character(
+        it, FfiConverterInt.lower(`lineIdx`),FfiConverterInt.lower(`charIdx`),FfiConverterInt.lower(`ch`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Rebuild page-wide streams and mark the nav graph dirty.
+     */override fun `updateGlobalData`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_update_global_data(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `updateGravity`(`tappedBox`: BoundingBox, `camera`: CameraRecord): OverlayGravity {
+            return FfiConverterTypeOverlayGravity.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_update_gravity(
+        it, FfiConverterTypeBoundingBox.lower(`tappedBox`),FfiConverterTypeCameraRecord.lower(`camera`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * camelCase JSON snapshot (`jpdict_core::overlay_session::ViewSnapshot`);
+     * `lookup.entries` are the shared `FormattedEntry` node model.
+     */override fun `viewSnapshotJson`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_overlaysessionhandle_view_snapshot_json(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlaySessionHandle: FfiConverter<OverlaySessionHandle, Pointer> {
+
+    override fun lower(value: OverlaySessionHandle): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): OverlaySessionHandle {
+        return OverlaySessionHandle(value)
+    }
+
+    override fun read(buf: ByteBuffer): OverlaySessionHandle {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: OverlaySessionHandle) = 8UL
+
+    override fun write(value: OverlaySessionHandle, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * A loaded page engine: det + rec + kana nets live here, once.
  */
 public interface PageRecognizerInterface {
@@ -6150,6 +10069,883 @@ public object FfiConverterTypePageRecognizer: FfiConverter<PageRecognizer, Point
 }
 
 
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Host ink-sample guard for recovered tree nodes (Android samples the
+ * screenshot at the node's rect).
+ */
+public interface ScreenTextInkSampler {
+    
+    fun `hasInk`(`nodeRect`: BoundingBox): kotlin.Boolean
+    
+    companion object
+}
+
+/**
+ * Host ink-sample guard for recovered tree nodes (Android samples the
+ * screenshot at the node's rect).
+ */
+open class ScreenTextInkSamplerImpl: Disposable, AutoCloseable, ScreenTextInkSampler {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_free_screentextinksampler(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_clone_screentextinksampler(pointer!!, status)
+        }
+    }
+
+    override fun `hasInk`(`nodeRect`: BoundingBox): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_screentextinksampler_has_ink(
+        it, FfiConverterTypeBoundingBox.lower(`nodeRect`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceScreenTextInkSampler {
+    internal object `hasInk`: UniffiCallbackInterfaceScreenTextInkSamplerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`nodeRect`: RustBuffer.ByValue,`uniffiOutReturn`: ByteByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeScreenTextInkSampler.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`hasInk`(
+                    FfiConverterTypeBoundingBox.lift(`nodeRect`),
+                )
+            }
+            val writeReturn = { value: kotlin.Boolean -> uniffiOutReturn.setValue(FfiConverterBoolean.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeScreenTextInkSampler.handleMap.remove(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceScreenTextInkSampler.UniffiByValue(
+        `hasInk`,
+        uniffiFree,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_nav_graph_core_fn_init_callback_vtable_screentextinksampler(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextInkSampler: FfiConverter<ScreenTextInkSampler, Pointer> {
+    internal val handleMap = UniffiHandleMap<ScreenTextInkSampler>()
+
+    override fun lower(value: ScreenTextInkSampler): Pointer {
+        return Pointer(handleMap.insert(value))
+    }
+
+    override fun lift(value: Pointer): ScreenTextInkSampler {
+        return ScreenTextInkSamplerImpl(value)
+    }
+
+    override fun read(buf: ByteBuffer): ScreenTextInkSampler {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: ScreenTextInkSampler) = 8UL
+
+    override fun write(value: ScreenTextInkSampler, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Host font measurement seam for ScreenText layout: the Android host
+ * measures with its typeface (`Paint`) and passes the values in.
+ */
+public interface ScreenTextMeasurer {
+    
+    /**
+     * Advance of `ch` (code point) in pixels at the current layout size.
+     */
+    fun `advanceOf`(`ch`: kotlin.Int): kotlin.Float
+    
+    /**
+     * Measured ink height of `text` in pixels at the current layout size.
+     */
+    fun `inkHeightOf`(`text`: kotlin.String): kotlin.Float
+    
+    companion object
+}
+
+/**
+ * Host font measurement seam for ScreenText layout: the Android host
+ * measures with its typeface (`Paint`) and passes the values in.
+ */
+open class ScreenTextMeasurerImpl: Disposable, AutoCloseable, ScreenTextMeasurer {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_free_screentextmeasurer(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_clone_screentextmeasurer(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * Advance of `ch` (code point) in pixels at the current layout size.
+     */override fun `advanceOf`(`ch`: kotlin.Int): kotlin.Float {
+            return FfiConverterFloat.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_screentextmeasurer_advance_of(
+        it, FfiConverterInt.lower(`ch`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Measured ink height of `text` in pixels at the current layout size.
+     */override fun `inkHeightOf`(`text`: kotlin.String): kotlin.Float {
+            return FfiConverterFloat.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_method_screentextmeasurer_ink_height_of(
+        it, FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceScreenTextMeasurer {
+    internal object `advanceOf`: UniffiCallbackInterfaceScreenTextMeasurerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`ch`: Int,`uniffiOutReturn`: FloatByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeScreenTextMeasurer.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`advanceOf`(
+                    FfiConverterInt.lift(`ch`),
+                )
+            }
+            val writeReturn = { value: kotlin.Float -> uniffiOutReturn.setValue(FfiConverterFloat.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `inkHeightOf`: UniffiCallbackInterfaceScreenTextMeasurerMethod1 {
+        override fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`uniffiOutReturn`: FloatByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeScreenTextMeasurer.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`inkHeightOf`(
+                    FfiConverterString.lift(`text`),
+                )
+            }
+            val writeReturn = { value: kotlin.Float -> uniffiOutReturn.setValue(FfiConverterFloat.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeScreenTextMeasurer.handleMap.remove(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceScreenTextMeasurer.UniffiByValue(
+        `advanceOf`,
+        `inkHeightOf`,
+        uniffiFree,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_nav_graph_core_fn_init_callback_vtable_screentextmeasurer(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextMeasurer: FfiConverter<ScreenTextMeasurer, Pointer> {
+    internal val handleMap = UniffiHandleMap<ScreenTextMeasurer>()
+
+    override fun lower(value: ScreenTextMeasurer): Pointer {
+        return Pointer(handleMap.insert(value))
+    }
+
+    override fun lift(value: Pointer): ScreenTextMeasurer {
+        return ScreenTextMeasurerImpl(value)
+    }
+
+    override fun read(buf: ByteBuffer): ScreenTextMeasurer {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: ScreenTextMeasurer) = 8UL
+
+    override fun write(value: ScreenTextMeasurer, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+
+data class AlternativeCandidateRecord (
+    /**
+     * Character as an `i32` code point.
+     */
+    var `ch`: kotlin.Int, 
+    var `isSelected`: kotlin.Boolean, 
+    var `source`: SuggestionSource
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlternativeCandidateRecord: FfiConverterRustBuffer<AlternativeCandidateRecord> {
+    override fun read(buf: ByteBuffer): AlternativeCandidateRecord {
+        return AlternativeCandidateRecord(
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterTypeSuggestionSource.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AlternativeCandidateRecord) = (
+            FfiConverterInt.allocationSize(value.`ch`) +
+            FfiConverterBoolean.allocationSize(value.`isSelected`) +
+            FfiConverterTypeSuggestionSource.allocationSize(value.`source`)
+    )
+
+    override fun write(value: AlternativeCandidateRecord, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`ch`, buf)
+            FfiConverterBoolean.write(value.`isSelected`, buf)
+            FfiConverterTypeSuggestionSource.write(value.`source`, buf)
+    }
+}
+
+
+
+data class AlternativesUiRecord (
+    var `candidates`: List<AlternativeCandidateRecord>, 
+    var `showManualInput`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlternativesUiRecord: FfiConverterRustBuffer<AlternativesUiRecord> {
+    override fun read(buf: ByteBuffer): AlternativesUiRecord {
+        return AlternativesUiRecord(
+            FfiConverterSequenceTypeAlternativeCandidateRecord.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AlternativesUiRecord) = (
+            FfiConverterSequenceTypeAlternativeCandidateRecord.allocationSize(value.`candidates`) +
+            FfiConverterBoolean.allocationSize(value.`showManualInput`)
+    )
+
+    override fun write(value: AlternativesUiRecord, buf: ByteBuffer) {
+            FfiConverterSequenceTypeAlternativeCandidateRecord.write(value.`candidates`, buf)
+            FfiConverterBoolean.write(value.`showManualInput`, buf)
+    }
+}
+
+
+
+/**
+ * Full shared settings schema (mirrors `jpdict_core::app_settings::AppSettings`).
+ */
+data class AppSettingsRecord (
+    /**
+     * `"sans"` or `"serif"`.
+     */
+    var `overlayFont`: kotlin.String, 
+    var `furiganaFilter`: kotlin.Boolean, 
+    var `furiganaFilterCamera`: kotlin.Boolean, 
+    var `pitchAccent`: kotlin.Boolean, 
+    var `firstRunComplete`: kotlin.Boolean, 
+    var `showOverlayDiffButton`: kotlin.Boolean, 
+    var `doubleTapZoom`: kotlin.Boolean, 
+    var `blankGaps`: kotlin.Boolean, 
+    var `overlayScreenshotAlpha`: kotlin.Float, 
+    var `screenTextMode`: kotlin.String, 
+    var `manualLookupMode`: kotlin.String, 
+    var `ocrTuning`: OcrTuningRecord, 
+    var `gamepad`: GamepadSettingsRecord
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAppSettingsRecord: FfiConverterRustBuffer<AppSettingsRecord> {
+    override fun read(buf: ByteBuffer): AppSettingsRecord {
+        return AppSettingsRecord(
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeOcrTuningRecord.read(buf),
+            FfiConverterTypeGamepadSettingsRecord.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AppSettingsRecord) = (
+            FfiConverterString.allocationSize(value.`overlayFont`) +
+            FfiConverterBoolean.allocationSize(value.`furiganaFilter`) +
+            FfiConverterBoolean.allocationSize(value.`furiganaFilterCamera`) +
+            FfiConverterBoolean.allocationSize(value.`pitchAccent`) +
+            FfiConverterBoolean.allocationSize(value.`firstRunComplete`) +
+            FfiConverterBoolean.allocationSize(value.`showOverlayDiffButton`) +
+            FfiConverterBoolean.allocationSize(value.`doubleTapZoom`) +
+            FfiConverterBoolean.allocationSize(value.`blankGaps`) +
+            FfiConverterFloat.allocationSize(value.`overlayScreenshotAlpha`) +
+            FfiConverterString.allocationSize(value.`screenTextMode`) +
+            FfiConverterString.allocationSize(value.`manualLookupMode`) +
+            FfiConverterTypeOcrTuningRecord.allocationSize(value.`ocrTuning`) +
+            FfiConverterTypeGamepadSettingsRecord.allocationSize(value.`gamepad`)
+    )
+
+    override fun write(value: AppSettingsRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`overlayFont`, buf)
+            FfiConverterBoolean.write(value.`furiganaFilter`, buf)
+            FfiConverterBoolean.write(value.`furiganaFilterCamera`, buf)
+            FfiConverterBoolean.write(value.`pitchAccent`, buf)
+            FfiConverterBoolean.write(value.`firstRunComplete`, buf)
+            FfiConverterBoolean.write(value.`showOverlayDiffButton`, buf)
+            FfiConverterBoolean.write(value.`doubleTapZoom`, buf)
+            FfiConverterBoolean.write(value.`blankGaps`, buf)
+            FfiConverterFloat.write(value.`overlayScreenshotAlpha`, buf)
+            FfiConverterString.write(value.`screenTextMode`, buf)
+            FfiConverterString.write(value.`manualLookupMode`, buf)
+            FfiConverterTypeOcrTuningRecord.write(value.`ocrTuning`, buf)
+            FfiConverterTypeGamepadSettingsRecord.write(value.`gamepad`, buf)
+    }
+}
+
+
+
+/**
+ * The bookmark payload: natural identity plus the definition snapshot.
+ */
+data class BookmarkCandidateRecord (
+    var `kanji`: kotlin.String, 
+    var `reading`: kotlin.String, 
+    var `dictionaryName`: kotlin.String, 
+    var `definitionsText`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBookmarkCandidateRecord: FfiConverterRustBuffer<BookmarkCandidateRecord> {
+    override fun read(buf: ByteBuffer): BookmarkCandidateRecord {
+        return BookmarkCandidateRecord(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BookmarkCandidateRecord) = (
+            FfiConverterString.allocationSize(value.`kanji`) +
+            FfiConverterString.allocationSize(value.`reading`) +
+            FfiConverterString.allocationSize(value.`dictionaryName`) +
+            FfiConverterString.allocationSize(value.`definitionsText`)
+    )
+
+    override fun write(value: BookmarkCandidateRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`kanji`, buf)
+            FfiConverterString.write(value.`reading`, buf)
+            FfiConverterString.write(value.`dictionaryName`, buf)
+            FfiConverterString.write(value.`definitionsText`, buf)
+    }
+}
+
+
+
+/**
+ * One saved bookmark row.
+ */
+data class BookmarkRow (
+    var `id`: kotlin.Long, 
+    var `kanji`: kotlin.String, 
+    var `reading`: kotlin.String, 
+    var `dictionaryName`: kotlin.String, 
+    var `definitionsText`: kotlin.String, 
+    var `createdAt`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBookmarkRow: FfiConverterRustBuffer<BookmarkRow> {
+    override fun read(buf: ByteBuffer): BookmarkRow {
+        return BookmarkRow(
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BookmarkRow) = (
+            FfiConverterLong.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`kanji`) +
+            FfiConverterString.allocationSize(value.`reading`) +
+            FfiConverterString.allocationSize(value.`dictionaryName`) +
+            FfiConverterString.allocationSize(value.`definitionsText`) +
+            FfiConverterLong.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: BookmarkRow, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`id`, buf)
+            FfiConverterString.write(value.`kanji`, buf)
+            FfiConverterString.write(value.`reading`, buf)
+            FfiConverterString.write(value.`dictionaryName`, buf)
+            FfiConverterString.write(value.`definitionsText`, buf)
+            FfiConverterLong.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+/**
+ * Bookmark toggle result: the candidate payload + the new saved state.
+ */
+data class BookmarkToggleRecord (
+    var `candidate`: BookmarkCandidateRecord, 
+    var `saved`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBookmarkToggleRecord: FfiConverterRustBuffer<BookmarkToggleRecord> {
+    override fun read(buf: ByteBuffer): BookmarkToggleRecord {
+        return BookmarkToggleRecord(
+            FfiConverterTypeBookmarkCandidateRecord.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BookmarkToggleRecord) = (
+            FfiConverterTypeBookmarkCandidateRecord.allocationSize(value.`candidate`) +
+            FfiConverterBoolean.allocationSize(value.`saved`)
+    )
+
+    override fun write(value: BookmarkToggleRecord, buf: ByteBuffer) {
+            FfiConverterTypeBookmarkCandidateRecord.write(value.`candidate`, buf)
+            FfiConverterBoolean.write(value.`saved`, buf)
+    }
+}
+
+
 
 /**
  * Bounding box for a detected character.
@@ -6189,6 +10985,42 @@ public object FfiConverterTypeBoundingBox: FfiConverterRustBuffer<BoundingBox> {
             FfiConverterInt.write(value.`y`, buf)
             FfiConverterInt.write(value.`w`, buf)
             FfiConverterInt.write(value.`h`, buf)
+    }
+}
+
+
+
+data class CameraRecord (
+    var `scale`: kotlin.Float, 
+    var `tx`: kotlin.Float, 
+    var `ty`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCameraRecord: FfiConverterRustBuffer<CameraRecord> {
+    override fun read(buf: ByteBuffer): CameraRecord {
+        return CameraRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CameraRecord) = (
+            FfiConverterFloat.allocationSize(value.`scale`) +
+            FfiConverterFloat.allocationSize(value.`tx`) +
+            FfiConverterFloat.allocationSize(value.`ty`)
+    )
+
+    override fun write(value: CameraRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`scale`, buf)
+            FfiConverterFloat.write(value.`tx`, buf)
+            FfiConverterFloat.write(value.`ty`, buf)
     }
 }
 
@@ -6386,6 +11218,77 @@ public object FfiConverterTypeCompactCtcDecodeResult: FfiConverterRustBuffer<Com
 
 
 
+data class CopyTargetRecord (
+    var `label`: kotlin.String, 
+    var `clipLabel`: kotlin.String, 
+    var `value`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCopyTargetRecord: FfiConverterRustBuffer<CopyTargetRecord> {
+    override fun read(buf: ByteBuffer): CopyTargetRecord {
+        return CopyTargetRecord(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CopyTargetRecord) = (
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`clipLabel`) +
+            FfiConverterString.allocationSize(value.`value`)
+    )
+
+    override fun write(value: CopyTargetRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`clipLabel`, buf)
+            FfiConverterString.write(value.`value`, buf)
+    }
+}
+
+
+
+/**
+ * `(line_idx, char_idx)` position (0-based scalar indices).
+ */
+data class CursorRecord (
+    var `lineIdx`: kotlin.Int, 
+    var `charIdx`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCursorRecord: FfiConverterRustBuffer<CursorRecord> {
+    override fun read(buf: ByteBuffer): CursorRecord {
+        return CursorRecord(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CursorRecord) = (
+            FfiConverterInt.allocationSize(value.`lineIdx`) +
+            FfiConverterInt.allocationSize(value.`charIdx`)
+    )
+
+    override fun write(value: CursorRecord, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`lineIdx`, buf)
+            FfiConverterInt.write(value.`charIdx`, buf)
+    }
+}
+
+
+
 /**
  * A deinflection candidate: the base-form term plus the chain that produced
  * it.
@@ -6512,7 +11415,8 @@ data class DictionaryMetaRow (
     var `priority`: kotlin.Int, 
     var `enabled`: kotlin.Boolean, 
     var `builtIn`: kotlin.Boolean, 
-    var `catalogId`: kotlin.String?
+    var `catalogId`: kotlin.String?, 
+    var `glossIndexed`: kotlin.Boolean
 ) {
     
     companion object
@@ -6530,6 +11434,7 @@ public object FfiConverterTypeDictionaryMetaRow: FfiConverterRustBuffer<Dictiona
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -6539,7 +11444,8 @@ public object FfiConverterTypeDictionaryMetaRow: FfiConverterRustBuffer<Dictiona
             FfiConverterInt.allocationSize(value.`priority`) +
             FfiConverterBoolean.allocationSize(value.`enabled`) +
             FfiConverterBoolean.allocationSize(value.`builtIn`) +
-            FfiConverterOptionalString.allocationSize(value.`catalogId`)
+            FfiConverterOptionalString.allocationSize(value.`catalogId`) +
+            FfiConverterBoolean.allocationSize(value.`glossIndexed`)
     )
 
     override fun write(value: DictionaryMetaRow, buf: ByteBuffer) {
@@ -6549,6 +11455,42 @@ public object FfiConverterTypeDictionaryMetaRow: FfiConverterRustBuffer<Dictiona
             FfiConverterBoolean.write(value.`enabled`, buf)
             FfiConverterBoolean.write(value.`builtIn`, buf)
             FfiConverterOptionalString.write(value.`catalogId`, buf)
+            FfiConverterBoolean.write(value.`glossIndexed`, buf)
+    }
+}
+
+
+
+/**
+ * One dictionary's `(id, name)` pair, keyed by row id.
+ */
+data class DictionaryNameRow (
+    var `id`: kotlin.Long, 
+    var `name`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDictionaryNameRow: FfiConverterRustBuffer<DictionaryNameRow> {
+    override fun read(buf: ByteBuffer): DictionaryNameRow {
+        return DictionaryNameRow(
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DictionaryNameRow) = (
+            FfiConverterLong.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`)
+    )
+
+    override fun write(value: DictionaryNameRow, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
     }
 }
 
@@ -6604,6 +11546,130 @@ public object FfiConverterTypeDictionaryTagRow: FfiConverterRustBuffer<Dictionar
             FfiConverterString.write(value.`notes`, buf)
             FfiConverterInt.write(value.`popularity`, buf)
             FfiConverterLong.write(value.`dictionaryId`, buf)
+    }
+}
+
+
+
+data class DoubleTapZoomConfigRecord (
+    var `zoomedScale`: kotlin.Float, 
+    var `minScale`: kotlin.Float, 
+    var `restScale`: kotlin.Float, 
+    var `maxScale`: kotlin.Float, 
+    var `animDurationMs`: kotlin.Long, 
+    var `restThreshold`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDoubleTapZoomConfigRecord: FfiConverterRustBuffer<DoubleTapZoomConfigRecord> {
+    override fun read(buf: ByteBuffer): DoubleTapZoomConfigRecord {
+        return DoubleTapZoomConfigRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DoubleTapZoomConfigRecord) = (
+            FfiConverterFloat.allocationSize(value.`zoomedScale`) +
+            FfiConverterFloat.allocationSize(value.`minScale`) +
+            FfiConverterFloat.allocationSize(value.`restScale`) +
+            FfiConverterFloat.allocationSize(value.`maxScale`) +
+            FfiConverterLong.allocationSize(value.`animDurationMs`) +
+            FfiConverterFloat.allocationSize(value.`restThreshold`)
+    )
+
+    override fun write(value: DoubleTapZoomConfigRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`zoomedScale`, buf)
+            FfiConverterFloat.write(value.`minScale`, buf)
+            FfiConverterFloat.write(value.`restScale`, buf)
+            FfiConverterFloat.write(value.`maxScale`, buf)
+            FfiConverterLong.write(value.`animDurationMs`, buf)
+            FfiConverterFloat.write(value.`restThreshold`, buf)
+    }
+}
+
+
+
+data class ExifCorrectionRecord (
+    var `rotationDegrees`: kotlin.Int, 
+    var `flipHorizontal`: kotlin.Boolean, 
+    var `flipVertical`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeExifCorrectionRecord: FfiConverterRustBuffer<ExifCorrectionRecord> {
+    override fun read(buf: ByteBuffer): ExifCorrectionRecord {
+        return ExifCorrectionRecord(
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ExifCorrectionRecord) = (
+            FfiConverterInt.allocationSize(value.`rotationDegrees`) +
+            FfiConverterBoolean.allocationSize(value.`flipHorizontal`) +
+            FfiConverterBoolean.allocationSize(value.`flipVertical`)
+    )
+
+    override fun write(value: ExifCorrectionRecord, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`rotationDegrees`, buf)
+            FfiConverterBoolean.write(value.`flipHorizontal`, buf)
+            FfiConverterBoolean.write(value.`flipVertical`, buf)
+    }
+}
+
+
+
+data class GamepadSettingsRecord (
+    var `layoutSwap`: kotlin.Boolean, 
+    var `globalShortcutEnabled`: kotlin.Boolean, 
+    var `delayMs`: kotlin.Int, 
+    var `rateHz`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGamepadSettingsRecord: FfiConverterRustBuffer<GamepadSettingsRecord> {
+    override fun read(buf: ByteBuffer): GamepadSettingsRecord {
+        return GamepadSettingsRecord(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GamepadSettingsRecord) = (
+            FfiConverterBoolean.allocationSize(value.`layoutSwap`) +
+            FfiConverterBoolean.allocationSize(value.`globalShortcutEnabled`) +
+            FfiConverterInt.allocationSize(value.`delayMs`) +
+            FfiConverterInt.allocationSize(value.`rateHz`)
+    )
+
+    override fun write(value: GamepadSettingsRecord, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`layoutSwap`, buf)
+            FfiConverterBoolean.write(value.`globalShortcutEnabled`, buf)
+            FfiConverterInt.write(value.`delayMs`, buf)
+            FfiConverterInt.write(value.`rateHz`, buf)
     }
 }
 
@@ -7065,6 +12131,120 @@ public object FfiConverterTypeGapResult: FfiConverterRustBuffer<GapResult> {
 
 
 
+data class ImageFitRecord (
+    var `scale`: kotlin.Float, 
+    var `offsetX`: kotlin.Float, 
+    var `offsetY`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImageFitRecord: FfiConverterRustBuffer<ImageFitRecord> {
+    override fun read(buf: ByteBuffer): ImageFitRecord {
+        return ImageFitRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ImageFitRecord) = (
+            FfiConverterFloat.allocationSize(value.`scale`) +
+            FfiConverterFloat.allocationSize(value.`offsetX`) +
+            FfiConverterFloat.allocationSize(value.`offsetY`)
+    )
+
+    override fun write(value: ImageFitRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`scale`, buf)
+            FfiConverterFloat.write(value.`offsetX`, buf)
+            FfiConverterFloat.write(value.`offsetY`, buf)
+    }
+}
+
+
+
+/**
+ * Progress state reported during a dictionary import or gloss build.
+ */
+data class ImportProgressRecord (
+    var `entriesImported`: kotlin.Long, 
+    var `banksDone`: kotlin.Long, 
+    var `banksTotal`: kotlin.Long, 
+    var `currentFile`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImportProgressRecord: FfiConverterRustBuffer<ImportProgressRecord> {
+    override fun read(buf: ByteBuffer): ImportProgressRecord {
+        return ImportProgressRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ImportProgressRecord) = (
+            FfiConverterLong.allocationSize(value.`entriesImported`) +
+            FfiConverterLong.allocationSize(value.`banksDone`) +
+            FfiConverterLong.allocationSize(value.`banksTotal`) +
+            FfiConverterString.allocationSize(value.`currentFile`)
+    )
+
+    override fun write(value: ImportProgressRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`entriesImported`, buf)
+            FfiConverterLong.write(value.`banksDone`, buf)
+            FfiConverterLong.write(value.`banksTotal`, buf)
+            FfiConverterString.write(value.`currentFile`, buf)
+    }
+}
+
+
+
+/**
+ * Index pair for UniFFI (no maps cross).
+ */
+data class IndexPairRecord (
+    var `first`: kotlin.Long, 
+    var `second`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeIndexPairRecord: FfiConverterRustBuffer<IndexPairRecord> {
+    override fun read(buf: ByteBuffer): IndexPairRecord {
+        return IndexPairRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: IndexPairRecord) = (
+            FfiConverterLong.allocationSize(value.`first`) +
+            FfiConverterLong.allocationSize(value.`second`)
+    )
+
+    override fun write(value: IndexPairRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`first`, buf)
+            FfiConverterLong.write(value.`second`, buf)
+    }
+}
+
+
+
 /**
  * The constants `jpdict_core::char_placement` reduces a crop with when it
  * measures its ink evidence, published so the facade measures with the crate's
@@ -7345,6 +12525,42 @@ public object FfiConverterTypeKanaSizePair: FfiConverterRustBuffer<KanaSizePair>
 
 
 
+data class LargerRunRecord (
+    var `start`: kotlin.Long, 
+    var `endExclusive`: kotlin.Long, 
+    var `scale`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLargerRunRecord: FfiConverterRustBuffer<LargerRunRecord> {
+    override fun read(buf: ByteBuffer): LargerRunRecord {
+        return LargerRunRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LargerRunRecord) = (
+            FfiConverterLong.allocationSize(value.`start`) +
+            FfiConverterLong.allocationSize(value.`endExclusive`) +
+            FfiConverterFloat.allocationSize(value.`scale`)
+    )
+
+    override fun write(value: LargerRunRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`start`, buf)
+            FfiConverterLong.write(value.`endExclusive`, buf)
+            FfiConverterFloat.write(value.`scale`, buf)
+    }
+}
+
+
+
 /**
  * Candidates for one Unicode-character prefix length.
  */
@@ -7446,6 +12662,106 @@ public object FfiConverterTypeLookupDictionaryName: FfiConverterRustBuffer<Looku
     override fun write(value: LookupDictionaryName, buf: ByteBuffer) {
             FfiConverterLong.write(value.`id`, buf)
             FfiConverterString.write(value.`name`, buf)
+    }
+}
+
+
+
+/**
+ * Result of a shared lookup. `matches_json` is a JSON array of
+ * `jpdict_core::models::FormattedEntry` (the shared node model, serde shape).
+ */
+data class LookupOutcomeRecord (
+    var `maxLen`: kotlin.Long, 
+    var `matchesJson`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLookupOutcomeRecord: FfiConverterRustBuffer<LookupOutcomeRecord> {
+    override fun read(buf: ByteBuffer): LookupOutcomeRecord {
+        return LookupOutcomeRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LookupOutcomeRecord) = (
+            FfiConverterLong.allocationSize(value.`maxLen`) +
+            FfiConverterString.allocationSize(value.`matchesJson`)
+    )
+
+    override fun write(value: LookupOutcomeRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`maxLen`, buf)
+            FfiConverterString.write(value.`matchesJson`, buf)
+    }
+}
+
+
+
+/**
+ * Two-phase lookup plan from `OverlaySession::prepare_lookup`.
+ */
+data class LookupPlanRecord (
+    var `token`: kotlin.Long, 
+    var `lineIdx`: kotlin.Int, 
+    var `charIdx`: kotlin.Int, 
+    /**
+     * Filtered 20-char lookup window (U+3000 removed).
+     */
+    var `window`: kotlin.String, 
+    var `globalIdx`: kotlin.Long, 
+    /**
+     * Snapshot of the page-wide character stream for the worker thread.
+     */
+    var `activeAllChars`: List<kotlin.String>, 
+    /**
+     * When `Some`, the session already applied this cached outcome.
+     */
+    var `cached`: LookupOutcomeRecord?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLookupPlanRecord: FfiConverterRustBuffer<LookupPlanRecord> {
+    override fun read(buf: ByteBuffer): LookupPlanRecord {
+        return LookupPlanRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalTypeLookupOutcomeRecord.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LookupPlanRecord) = (
+            FfiConverterLong.allocationSize(value.`token`) +
+            FfiConverterInt.allocationSize(value.`lineIdx`) +
+            FfiConverterInt.allocationSize(value.`charIdx`) +
+            FfiConverterString.allocationSize(value.`window`) +
+            FfiConverterLong.allocationSize(value.`globalIdx`) +
+            FfiConverterSequenceString.allocationSize(value.`activeAllChars`) +
+            FfiConverterOptionalTypeLookupOutcomeRecord.allocationSize(value.`cached`)
+    )
+
+    override fun write(value: LookupPlanRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`token`, buf)
+            FfiConverterInt.write(value.`lineIdx`, buf)
+            FfiConverterInt.write(value.`charIdx`, buf)
+            FfiConverterString.write(value.`window`, buf)
+            FfiConverterLong.write(value.`globalIdx`, buf)
+            FfiConverterSequenceString.write(value.`activeAllChars`, buf)
+            FfiConverterOptionalTypeLookupOutcomeRecord.write(value.`cached`, buf)
     }
 }
 
@@ -7560,6 +12876,366 @@ public object FfiConverterTypeNavGraph: FfiConverterRustBuffer<NavGraph> {
     override fun write(value: NavGraph, buf: ByteBuffer) {
             FfiConverterSequenceInt.write(value.`edges`, buf)
             FfiConverterInt.write(value.`n`, buf)
+    }
+}
+
+
+
+data class NeighborCharRecord (
+    var `text`: kotlin.String, 
+    var `isSelected`: kotlin.Boolean, 
+    var `lineIdx`: kotlin.Int, 
+    var `charIdx`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNeighborCharRecord: FfiConverterRustBuffer<NeighborCharRecord> {
+    override fun read(buf: ByteBuffer): NeighborCharRecord {
+        return NeighborCharRecord(
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NeighborCharRecord) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterBoolean.allocationSize(value.`isSelected`) +
+            FfiConverterInt.allocationSize(value.`lineIdx`) +
+            FfiConverterInt.allocationSize(value.`charIdx`)
+    )
+
+    override fun write(value: NeighborCharRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterBoolean.write(value.`isSelected`, buf)
+            FfiConverterInt.write(value.`lineIdx`, buf)
+            FfiConverterInt.write(value.`charIdx`, buf)
+    }
+}
+
+
+
+data class NeighborLineRecord (
+    var `chars`: List<NeighborCharRecord>, 
+    var `lineIdx`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNeighborLineRecord: FfiConverterRustBuffer<NeighborLineRecord> {
+    override fun read(buf: ByteBuffer): NeighborLineRecord {
+        return NeighborLineRecord(
+            FfiConverterSequenceTypeNeighborCharRecord.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NeighborLineRecord) = (
+            FfiConverterSequenceTypeNeighborCharRecord.allocationSize(value.`chars`) +
+            FfiConverterInt.allocationSize(value.`lineIdx`)
+    )
+
+    override fun write(value: NeighborLineRecord, buf: ByteBuffer) {
+            FfiConverterSequenceTypeNeighborCharRecord.write(value.`chars`, buf)
+            FfiConverterInt.write(value.`lineIdx`, buf)
+    }
+}
+
+
+
+data class NodeRowsRecord (
+    var `nodeIdx`: kotlin.Long, 
+    var `boxIndices`: List<kotlin.Long>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNodeRowsRecord: FfiConverterRustBuffer<NodeRowsRecord> {
+    override fun read(buf: ByteBuffer): NodeRowsRecord {
+        return NodeRowsRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterSequenceLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NodeRowsRecord) = (
+            FfiConverterLong.allocationSize(value.`nodeIdx`) +
+            FfiConverterSequenceLong.allocationSize(value.`boxIndices`)
+    )
+
+    override fun write(value: NodeRowsRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`nodeIdx`, buf)
+            FfiConverterSequenceLong.write(value.`boxIndices`, buf)
+    }
+}
+
+
+
+data class OcrTuningRecord (
+    var `detThresh`: kotlin.Float, 
+    var `detUnclip`: kotlin.Float, 
+    var `xOverlap`: kotlin.Float, 
+    var `recSquish`: kotlin.Float, 
+    var `detRotated`: kotlin.Boolean, 
+    var `boxPlacementCap`: kotlin.Boolean, 
+    var `detLongSide`: kotlin.Int, 
+    var `crosshairGap`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOcrTuningRecord: FfiConverterRustBuffer<OcrTuningRecord> {
+    override fun read(buf: ByteBuffer): OcrTuningRecord {
+        return OcrTuningRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OcrTuningRecord) = (
+            FfiConverterFloat.allocationSize(value.`detThresh`) +
+            FfiConverterFloat.allocationSize(value.`detUnclip`) +
+            FfiConverterFloat.allocationSize(value.`xOverlap`) +
+            FfiConverterFloat.allocationSize(value.`recSquish`) +
+            FfiConverterBoolean.allocationSize(value.`detRotated`) +
+            FfiConverterBoolean.allocationSize(value.`boxPlacementCap`) +
+            FfiConverterInt.allocationSize(value.`detLongSide`) +
+            FfiConverterFloat.allocationSize(value.`crosshairGap`)
+    )
+
+    override fun write(value: OcrTuningRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`detThresh`, buf)
+            FfiConverterFloat.write(value.`detUnclip`, buf)
+            FfiConverterFloat.write(value.`xOverlap`, buf)
+            FfiConverterFloat.write(value.`recSquish`, buf)
+            FfiConverterBoolean.write(value.`detRotated`, buf)
+            FfiConverterBoolean.write(value.`boxPlacementCap`, buf)
+            FfiConverterInt.write(value.`detLongSide`, buf)
+            FfiConverterFloat.write(value.`crosshairGap`, buf)
+    }
+}
+
+
+
+data class OverlayEffectRecord (
+    var `kind`: kotlin.String, 
+    var `lineIdx`: kotlin.Int?, 
+    var `charIdx`: kotlin.Int?, 
+    var `token`: kotlin.Long?, 
+    var `window`: kotlin.String?, 
+    var `globalIdx`: kotlin.Long?, 
+    var `value`: kotlin.String?, 
+    var `label`: kotlin.String?, 
+    var `text`: kotlin.String?, 
+    var `candidate`: BookmarkCandidateRecord?, 
+    var `saved`: kotlin.Boolean?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlayEffectRecord: FfiConverterRustBuffer<OverlayEffectRecord> {
+    override fun read(buf: ByteBuffer): OverlayEffectRecord {
+        return OverlayEffectRecord(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeBookmarkCandidateRecord.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OverlayEffectRecord) = (
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterOptionalInt.allocationSize(value.`lineIdx`) +
+            FfiConverterOptionalInt.allocationSize(value.`charIdx`) +
+            FfiConverterOptionalLong.allocationSize(value.`token`) +
+            FfiConverterOptionalString.allocationSize(value.`window`) +
+            FfiConverterOptionalLong.allocationSize(value.`globalIdx`) +
+            FfiConverterOptionalString.allocationSize(value.`value`) +
+            FfiConverterOptionalString.allocationSize(value.`label`) +
+            FfiConverterOptionalString.allocationSize(value.`text`) +
+            FfiConverterOptionalTypeBookmarkCandidateRecord.allocationSize(value.`candidate`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`saved`)
+    )
+
+    override fun write(value: OverlayEffectRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterOptionalInt.write(value.`lineIdx`, buf)
+            FfiConverterOptionalInt.write(value.`charIdx`, buf)
+            FfiConverterOptionalLong.write(value.`token`, buf)
+            FfiConverterOptionalString.write(value.`window`, buf)
+            FfiConverterOptionalLong.write(value.`globalIdx`, buf)
+            FfiConverterOptionalString.write(value.`value`, buf)
+            FfiConverterOptionalString.write(value.`label`, buf)
+            FfiConverterOptionalString.write(value.`text`, buf)
+            FfiConverterOptionalTypeBookmarkCandidateRecord.write(value.`candidate`, buf)
+            FfiConverterOptionalBoolean.write(value.`saved`, buf)
+    }
+}
+
+
+
+/**
+ * Full line geometry carried into the session (mirrors
+ * `jpdict_core::models::LineResult`; `char` codes cross as `i32`).
+ */
+data class OverlayLineRecord (
+    var `text`: kotlin.String, 
+    var `charBoxes`: List<BoundingBox>, 
+    var `alternatives`: List<List<GapCell>>, 
+    var `rawAlternatives`: List<List<GapCell>>, 
+    var `sampleTxt`: kotlin.String?, 
+    var `isVertical`: kotlin.Boolean, 
+    var `chunkBoxes`: List<BoundingBox>, 
+    var `charCols`: List<kotlin.Float>, 
+    var `overrides`: List<GapOverride>, 
+    var `cropW`: kotlin.Int, 
+    var `cropH`: kotlin.Int, 
+    var `cropX`: kotlin.Int, 
+    var `cropY`: kotlin.Int, 
+    var `seqLenTotal`: kotlin.Int, 
+    var `quad`: RotatedGeometryQuad?, 
+    var `fromScreenText`: kotlin.Boolean, 
+    var `glyphScale`: kotlin.Float, 
+    var `charScales`: List<kotlin.Float>?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlayLineRecord: FfiConverterRustBuffer<OverlayLineRecord> {
+    override fun read(buf: ByteBuffer): OverlayLineRecord {
+        return OverlayLineRecord(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeBoundingBox.read(buf),
+            FfiConverterSequenceSequenceTypeGapCell.read(buf),
+            FfiConverterSequenceSequenceTypeGapCell.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeBoundingBox.read(buf),
+            FfiConverterSequenceFloat.read(buf),
+            FfiConverterSequenceTypeGapOverride.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterOptionalTypeRotatedGeometryQuad.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalSequenceFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OverlayLineRecord) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterSequenceTypeBoundingBox.allocationSize(value.`charBoxes`) +
+            FfiConverterSequenceSequenceTypeGapCell.allocationSize(value.`alternatives`) +
+            FfiConverterSequenceSequenceTypeGapCell.allocationSize(value.`rawAlternatives`) +
+            FfiConverterOptionalString.allocationSize(value.`sampleTxt`) +
+            FfiConverterBoolean.allocationSize(value.`isVertical`) +
+            FfiConverterSequenceTypeBoundingBox.allocationSize(value.`chunkBoxes`) +
+            FfiConverterSequenceFloat.allocationSize(value.`charCols`) +
+            FfiConverterSequenceTypeGapOverride.allocationSize(value.`overrides`) +
+            FfiConverterInt.allocationSize(value.`cropW`) +
+            FfiConverterInt.allocationSize(value.`cropH`) +
+            FfiConverterInt.allocationSize(value.`cropX`) +
+            FfiConverterInt.allocationSize(value.`cropY`) +
+            FfiConverterInt.allocationSize(value.`seqLenTotal`) +
+            FfiConverterOptionalTypeRotatedGeometryQuad.allocationSize(value.`quad`) +
+            FfiConverterBoolean.allocationSize(value.`fromScreenText`) +
+            FfiConverterFloat.allocationSize(value.`glyphScale`) +
+            FfiConverterOptionalSequenceFloat.allocationSize(value.`charScales`)
+    )
+
+    override fun write(value: OverlayLineRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterSequenceTypeBoundingBox.write(value.`charBoxes`, buf)
+            FfiConverterSequenceSequenceTypeGapCell.write(value.`alternatives`, buf)
+            FfiConverterSequenceSequenceTypeGapCell.write(value.`rawAlternatives`, buf)
+            FfiConverterOptionalString.write(value.`sampleTxt`, buf)
+            FfiConverterBoolean.write(value.`isVertical`, buf)
+            FfiConverterSequenceTypeBoundingBox.write(value.`chunkBoxes`, buf)
+            FfiConverterSequenceFloat.write(value.`charCols`, buf)
+            FfiConverterSequenceTypeGapOverride.write(value.`overrides`, buf)
+            FfiConverterInt.write(value.`cropW`, buf)
+            FfiConverterInt.write(value.`cropH`, buf)
+            FfiConverterInt.write(value.`cropX`, buf)
+            FfiConverterInt.write(value.`cropY`, buf)
+            FfiConverterInt.write(value.`seqLenTotal`, buf)
+            FfiConverterOptionalTypeRotatedGeometryQuad.write(value.`quad`, buf)
+            FfiConverterBoolean.write(value.`fromScreenText`, buf)
+            FfiConverterFloat.write(value.`glyphScale`, buf)
+            FfiConverterOptionalSequenceFloat.write(value.`charScales`, buf)
+    }
+}
+
+
+
+data class OverlayPointRecord (
+    var `x`: kotlin.Float, 
+    var `y`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlayPointRecord: FfiConverterRustBuffer<OverlayPointRecord> {
+    override fun read(buf: ByteBuffer): OverlayPointRecord {
+        return OverlayPointRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OverlayPointRecord) = (
+            FfiConverterFloat.allocationSize(value.`x`) +
+            FfiConverterFloat.allocationSize(value.`y`)
+    )
+
+    override fun write(value: OverlayPointRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`x`, buf)
+            FfiConverterFloat.write(value.`y`, buf)
     }
 }
 
@@ -8012,6 +13688,46 @@ public object FfiConverterTypePlaceOptions: FfiConverterRustBuffer<PlaceOptions>
 
 
 
+data class PlacementRecord (
+    var `left`: kotlin.Int, 
+    var `top`: kotlin.Int, 
+    var `width`: kotlin.Int, 
+    var `height`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePlacementRecord: FfiConverterRustBuffer<PlacementRecord> {
+    override fun read(buf: ByteBuffer): PlacementRecord {
+        return PlacementRecord(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PlacementRecord) = (
+            FfiConverterInt.allocationSize(value.`left`) +
+            FfiConverterInt.allocationSize(value.`top`) +
+            FfiConverterInt.allocationSize(value.`width`) +
+            FfiConverterInt.allocationSize(value.`height`)
+    )
+
+    override fun write(value: PlacementRecord, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`left`, buf)
+            FfiConverterInt.write(value.`top`, buf)
+            FfiConverterInt.write(value.`width`, buf)
+            FfiConverterInt.write(value.`height`, buf)
+    }
+}
+
+
+
 /**
  * Prepared terms and candidates returned to the Kotlin facade.
  */
@@ -8202,6 +13918,46 @@ public object FfiConverterTypeReDecodedLine: FfiConverterRustBuffer<ReDecodedLin
             FfiConverterString.write(value.`text`, buf)
             FfiConverterSequenceFloat.write(value.`charCols`, buf)
             FfiConverterSequenceSequenceTypeGapCell.write(value.`alternatives`, buf)
+    }
+}
+
+
+
+data class RefitRecord (
+    var `scaleX`: kotlin.Float, 
+    var `scaleY`: kotlin.Float, 
+    var `offsetX`: kotlin.Float, 
+    var `offsetY`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRefitRecord: FfiConverterRustBuffer<RefitRecord> {
+    override fun read(buf: ByteBuffer): RefitRecord {
+        return RefitRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RefitRecord) = (
+            FfiConverterFloat.allocationSize(value.`scaleX`) +
+            FfiConverterFloat.allocationSize(value.`scaleY`) +
+            FfiConverterFloat.allocationSize(value.`offsetX`) +
+            FfiConverterFloat.allocationSize(value.`offsetY`)
+    )
+
+    override fun write(value: RefitRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`scaleX`, buf)
+            FfiConverterFloat.write(value.`scaleY`, buf)
+            FfiConverterFloat.write(value.`offsetX`, buf)
+            FfiConverterFloat.write(value.`offsetY`, buf)
     }
 }
 
@@ -8443,6 +14199,302 @@ public object FfiConverterTypeRubyStyle: FfiConverterRustBuffer<RubyStyle> {
 
 
 
+data class ScreenTextBoxRecord (
+    var `rect`: BoundingBox, 
+    var `quad`: RotatedGeometryQuad?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextBoxRecord: FfiConverterRustBuffer<ScreenTextBoxRecord> {
+    override fun read(buf: ByteBuffer): ScreenTextBoxRecord {
+        return ScreenTextBoxRecord(
+            FfiConverterTypeBoundingBox.read(buf),
+            FfiConverterOptionalTypeRotatedGeometryQuad.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScreenTextBoxRecord) = (
+            FfiConverterTypeBoundingBox.allocationSize(value.`rect`) +
+            FfiConverterOptionalTypeRotatedGeometryQuad.allocationSize(value.`quad`)
+    )
+
+    override fun write(value: ScreenTextBoxRecord, buf: ByteBuffer) {
+            FfiConverterTypeBoundingBox.write(value.`rect`, buf)
+            FfiConverterOptionalTypeRotatedGeometryQuad.write(value.`quad`, buf)
+    }
+}
+
+
+
+data class ScreenTextInkConstantsRecord (
+    var `columns`: kotlin.Int, 
+    var `rows`: kotlin.Int, 
+    var `spreadMin`: kotlin.Int, 
+    var `darkFloor`: kotlin.Int, 
+    var `baselineModeBucket`: kotlin.Float, 
+    var `growRatio`: kotlin.Float, 
+    var `runMinChars`: kotlin.Int, 
+    var `spanTrim`: kotlin.Float, 
+    var `maxScale`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextInkConstantsRecord: FfiConverterRustBuffer<ScreenTextInkConstantsRecord> {
+    override fun read(buf: ByteBuffer): ScreenTextInkConstantsRecord {
+        return ScreenTextInkConstantsRecord(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScreenTextInkConstantsRecord) = (
+            FfiConverterInt.allocationSize(value.`columns`) +
+            FfiConverterInt.allocationSize(value.`rows`) +
+            FfiConverterInt.allocationSize(value.`spreadMin`) +
+            FfiConverterInt.allocationSize(value.`darkFloor`) +
+            FfiConverterFloat.allocationSize(value.`baselineModeBucket`) +
+            FfiConverterFloat.allocationSize(value.`growRatio`) +
+            FfiConverterInt.allocationSize(value.`runMinChars`) +
+            FfiConverterFloat.allocationSize(value.`spanTrim`) +
+            FfiConverterFloat.allocationSize(value.`maxScale`)
+    )
+
+    override fun write(value: ScreenTextInkConstantsRecord, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`columns`, buf)
+            FfiConverterInt.write(value.`rows`, buf)
+            FfiConverterInt.write(value.`spreadMin`, buf)
+            FfiConverterInt.write(value.`darkFloor`, buf)
+            FfiConverterFloat.write(value.`baselineModeBucket`, buf)
+            FfiConverterFloat.write(value.`growRatio`, buf)
+            FfiConverterInt.write(value.`runMinChars`, buf)
+            FfiConverterFloat.write(value.`spanTrim`, buf)
+            FfiConverterFloat.write(value.`maxScale`, buf)
+    }
+}
+
+
+
+/**
+ * Exclusive character range `[start, end_exclusive)` into the node's text
+ * (Kotlin's `IntRange` is inclusive: pass `end_exclusive = last + 1`).
+ */
+data class ScreenTextLineRangeRecord (
+    var `start`: kotlin.Long, 
+    var `endExclusive`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextLineRangeRecord: FfiConverterRustBuffer<ScreenTextLineRangeRecord> {
+    override fun read(buf: ByteBuffer): ScreenTextLineRangeRecord {
+        return ScreenTextLineRangeRecord(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScreenTextLineRangeRecord) = (
+            FfiConverterLong.allocationSize(value.`start`) +
+            FfiConverterLong.allocationSize(value.`endExclusive`)
+    )
+
+    override fun write(value: ScreenTextLineRangeRecord, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`start`, buf)
+            FfiConverterLong.write(value.`endExclusive`, buf)
+    }
+}
+
+
+
+data class ScreenTextNodeRecord (
+    var `text`: kotlin.String, 
+    var `rect`: BoundingBox
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextNodeRecord: FfiConverterRustBuffer<ScreenTextNodeRecord> {
+    override fun read(buf: ByteBuffer): ScreenTextNodeRecord {
+        return ScreenTextNodeRecord(
+            FfiConverterString.read(buf),
+            FfiConverterTypeBoundingBox.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScreenTextNodeRecord) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterTypeBoundingBox.allocationSize(value.`rect`)
+    )
+
+    override fun write(value: ScreenTextNodeRecord, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterTypeBoundingBox.write(value.`rect`, buf)
+    }
+}
+
+
+
+data class ScreenTextRouteResultRecord (
+    var `boxes`: List<ScreenTextBoxRecord>, 
+    var `recognise`: List<kotlin.Long>, 
+    /**
+     * Augmented page box index -> caller's node index.
+     */
+    var `nodeAt`: List<IndexPairRecord>, 
+    var `detected`: kotlin.Long, 
+    var `nodePaid`: kotlin.Long, 
+    var `recovered`: kotlin.Long, 
+    var `rowsByNode`: List<NodeRowsRecord>, 
+    var `elided`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextRouteResultRecord: FfiConverterRustBuffer<ScreenTextRouteResultRecord> {
+    override fun read(buf: ByteBuffer): ScreenTextRouteResultRecord {
+        return ScreenTextRouteResultRecord(
+            FfiConverterSequenceTypeScreenTextBoxRecord.read(buf),
+            FfiConverterSequenceLong.read(buf),
+            FfiConverterSequenceTypeIndexPairRecord.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterSequenceTypeNodeRowsRecord.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScreenTextRouteResultRecord) = (
+            FfiConverterSequenceTypeScreenTextBoxRecord.allocationSize(value.`boxes`) +
+            FfiConverterSequenceLong.allocationSize(value.`recognise`) +
+            FfiConverterSequenceTypeIndexPairRecord.allocationSize(value.`nodeAt`) +
+            FfiConverterLong.allocationSize(value.`detected`) +
+            FfiConverterLong.allocationSize(value.`nodePaid`) +
+            FfiConverterLong.allocationSize(value.`recovered`) +
+            FfiConverterSequenceTypeNodeRowsRecord.allocationSize(value.`rowsByNode`) +
+            FfiConverterLong.allocationSize(value.`elided`)
+    )
+
+    override fun write(value: ScreenTextRouteResultRecord, buf: ByteBuffer) {
+            FfiConverterSequenceTypeScreenTextBoxRecord.write(value.`boxes`, buf)
+            FfiConverterSequenceLong.write(value.`recognise`, buf)
+            FfiConverterSequenceTypeIndexPairRecord.write(value.`nodeAt`, buf)
+            FfiConverterLong.write(value.`detected`, buf)
+            FfiConverterLong.write(value.`nodePaid`, buf)
+            FfiConverterLong.write(value.`recovered`, buf)
+            FfiConverterSequenceTypeNodeRowsRecord.write(value.`rowsByNode`, buf)
+            FfiConverterLong.write(value.`elided`, buf)
+    }
+}
+
+
+
+data class ScreenTextRoutingRecord (
+    /**
+     * Box index -> node index (for each box the tree pays for).
+     */
+    var `nodePaid`: List<IndexPairRecord>, 
+    /**
+     * Node indices no box covered.
+     */
+    var `recovered`: List<kotlin.Long>, 
+    /**
+     * Box indices still routed to OCR.
+     */
+    var `recognise`: List<kotlin.Long>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScreenTextRoutingRecord: FfiConverterRustBuffer<ScreenTextRoutingRecord> {
+    override fun read(buf: ByteBuffer): ScreenTextRoutingRecord {
+        return ScreenTextRoutingRecord(
+            FfiConverterSequenceTypeIndexPairRecord.read(buf),
+            FfiConverterSequenceLong.read(buf),
+            FfiConverterSequenceLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScreenTextRoutingRecord) = (
+            FfiConverterSequenceTypeIndexPairRecord.allocationSize(value.`nodePaid`) +
+            FfiConverterSequenceLong.allocationSize(value.`recovered`) +
+            FfiConverterSequenceLong.allocationSize(value.`recognise`)
+    )
+
+    override fun write(value: ScreenTextRoutingRecord, buf: ByteBuffer) {
+            FfiConverterSequenceTypeIndexPairRecord.write(value.`nodePaid`, buf)
+            FfiConverterSequenceLong.write(value.`recovered`, buf)
+            FfiConverterSequenceLong.write(value.`recognise`, buf)
+    }
+}
+
+
+
+data class SizeRecord (
+    var `width`: kotlin.Int, 
+    var `height`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSizeRecord: FfiConverterRustBuffer<SizeRecord> {
+    override fun read(buf: ByteBuffer): SizeRecord {
+        return SizeRecord(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SizeRecord) = (
+            FfiConverterInt.allocationSize(value.`width`) +
+            FfiConverterInt.allocationSize(value.`height`)
+    )
+
+    override fun write(value: SizeRecord, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`width`, buf)
+            FfiConverterInt.write(value.`height`, buf)
+    }
+}
+
+
+
 /**
  * The constants `jpdict_core::char_boxes` reduces a crop with when it measures
  * the snap evidence, published so the Kotlin facade measures with the crate's
@@ -8634,6 +14686,42 @@ public object FfiConverterTypeVariantPair: FfiConverterRustBuffer<VariantPair> {
 
 
 
+data class ZoomStateRecord (
+    var `scale`: kotlin.Float, 
+    var `transX`: kotlin.Float, 
+    var `transY`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeZoomStateRecord: FfiConverterRustBuffer<ZoomStateRecord> {
+    override fun read(buf: ByteBuffer): ZoomStateRecord {
+        return ZoomStateRecord(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ZoomStateRecord) = (
+            FfiConverterFloat.allocationSize(value.`scale`) +
+            FfiConverterFloat.allocationSize(value.`transX`) +
+            FfiConverterFloat.allocationSize(value.`transY`)
+    )
+
+    override fun write(value: ZoomStateRecord, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`scale`, buf)
+            FfiConverterFloat.write(value.`transX`, buf)
+            FfiConverterFloat.write(value.`transY`, buf)
+    }
+}
+
+
+
 
 
 /**
@@ -8697,6 +14785,439 @@ public object FfiConverterTypeCatalogParseError : FfiConverterRustBuffer<Catalog
     }
 
 }
+
+
+
+
+
+/**
+ * One flat error crossing the UniFFI boundary for the shared core surface.
+ */
+sealed class CoreException: kotlin.Exception() {
+    
+    class Database(
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class Import(
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class Download(
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class InvalidInput(
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class Io(
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+    class Unavailable(
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<CoreException> {
+        override fun lift(error_buf: RustBuffer.ByValue): CoreException = FfiConverterTypeCoreError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> {
+    override fun read(buf: ByteBuffer): CoreException {
+        
+
+        return when(buf.getInt()) {
+            1 -> CoreException.Database(
+                FfiConverterString.read(buf),
+                )
+            2 -> CoreException.Import(
+                FfiConverterString.read(buf),
+                )
+            3 -> CoreException.Download(
+                FfiConverterString.read(buf),
+                )
+            4 -> CoreException.InvalidInput(
+                FfiConverterString.read(buf),
+                )
+            5 -> CoreException.Io(
+                FfiConverterString.read(buf),
+                )
+            6 -> CoreException.Unavailable(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: CoreException): ULong {
+        return when(value) {
+            is CoreException.Database -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CoreException.Import -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CoreException.Download -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CoreException.InvalidInput -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CoreException.Io -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CoreException.Unavailable -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+        }
+    }
+
+    override fun write(value: CoreException, buf: ByteBuffer) {
+        when(value) {
+            is CoreException.Database -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.Import -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.Download -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.InvalidInput -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.Io -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.Unavailable -> {
+                buf.putInt(6)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+/**
+ * Host-facing effects emitted by session transitions. The session never
+ * touches the clipboard, DB, bitmaps or UI itself.
+ */
+sealed class OverlayEffect {
+    
+    /**
+     * No panel/layer left: close the whole overlay.
+     */
+    object CloseOverlay : OverlayEffect()
+    
+    
+    /**
+     * Run a worker lookup for this anchor with `token` and the filtered
+     * `window`, then call `apply_lookup` / `lookup_failed`.
+     */
+    data class RequestLookup(
+        val `lineIdx`: kotlin.Int, 
+        val `charIdx`: kotlin.Int, 
+        val `token`: kotlin.Long, 
+        val `window`: kotlin.String, 
+        val `globalIdx`: kotlin.Long) : OverlayEffect() {
+        companion object
+    }
+    
+    /**
+     * Crop a preview around the anchor for the alternatives/manual panel.
+     */
+    data class RequestPreview(
+        val `lineIdx`: kotlin.Int, 
+        val `charIdx`: kotlin.Int) : OverlayEffect() {
+        companion object
+    }
+    
+    /**
+     * Put `value` on the clipboard (clip description `label`).
+     */
+    data class Clipboard(
+        val `value`: kotlin.String, 
+        val `label`: kotlin.String) : OverlayEffect() {
+        companion object
+    }
+    
+    /**
+     * Show a transient in-overlay toast.
+     */
+    data class Toast(
+        val `text`: kotlin.String) : OverlayEffect() {
+        companion object
+    }
+    
+    /**
+     * Persist a bookmark toggle in the database.
+     */
+    data class PersistBookmark(
+        val `candidate`: BookmarkCandidateRecord, 
+        val `saved`: kotlin.Boolean) : OverlayEffect() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlayEffect : FfiConverterRustBuffer<OverlayEffect>{
+    override fun read(buf: ByteBuffer): OverlayEffect {
+        return when(buf.getInt()) {
+            1 -> OverlayEffect.CloseOverlay
+            2 -> OverlayEffect.RequestLookup(
+                FfiConverterInt.read(buf),
+                FfiConverterInt.read(buf),
+                FfiConverterLong.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterLong.read(buf),
+                )
+            3 -> OverlayEffect.RequestPreview(
+                FfiConverterInt.read(buf),
+                FfiConverterInt.read(buf),
+                )
+            4 -> OverlayEffect.Clipboard(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            5 -> OverlayEffect.Toast(
+                FfiConverterString.read(buf),
+                )
+            6 -> OverlayEffect.PersistBookmark(
+                FfiConverterTypeBookmarkCandidateRecord.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: OverlayEffect) = when(value) {
+        is OverlayEffect.CloseOverlay -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is OverlayEffect.RequestLookup -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterInt.allocationSize(value.`lineIdx`)
+                + FfiConverterInt.allocationSize(value.`charIdx`)
+                + FfiConverterLong.allocationSize(value.`token`)
+                + FfiConverterString.allocationSize(value.`window`)
+                + FfiConverterLong.allocationSize(value.`globalIdx`)
+            )
+        }
+        is OverlayEffect.RequestPreview -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterInt.allocationSize(value.`lineIdx`)
+                + FfiConverterInt.allocationSize(value.`charIdx`)
+            )
+        }
+        is OverlayEffect.Clipboard -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`value`)
+                + FfiConverterString.allocationSize(value.`label`)
+            )
+        }
+        is OverlayEffect.Toast -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`text`)
+            )
+        }
+        is OverlayEffect.PersistBookmark -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeBookmarkCandidateRecord.allocationSize(value.`candidate`)
+                + FfiConverterBoolean.allocationSize(value.`saved`)
+            )
+        }
+    }
+
+    override fun write(value: OverlayEffect, buf: ByteBuffer) {
+        when(value) {
+            is OverlayEffect.CloseOverlay -> {
+                buf.putInt(1)
+                Unit
+            }
+            is OverlayEffect.RequestLookup -> {
+                buf.putInt(2)
+                FfiConverterInt.write(value.`lineIdx`, buf)
+                FfiConverterInt.write(value.`charIdx`, buf)
+                FfiConverterLong.write(value.`token`, buf)
+                FfiConverterString.write(value.`window`, buf)
+                FfiConverterLong.write(value.`globalIdx`, buf)
+                Unit
+            }
+            is OverlayEffect.RequestPreview -> {
+                buf.putInt(3)
+                FfiConverterInt.write(value.`lineIdx`, buf)
+                FfiConverterInt.write(value.`charIdx`, buf)
+                Unit
+            }
+            is OverlayEffect.Clipboard -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`value`, buf)
+                FfiConverterString.write(value.`label`, buf)
+                Unit
+            }
+            is OverlayEffect.Toast -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`text`, buf)
+                Unit
+            }
+            is OverlayEffect.PersistBookmark -> {
+                buf.putInt(6)
+                FfiConverterTypeBookmarkCandidateRecord.write(value.`candidate`, buf)
+                FfiConverterBoolean.write(value.`saved`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * Abstract overlay action shared with the session state machine.
+ */
+
+enum class OverlayGamepadAction {
+    
+    NAVIGATE_LEFT,
+    NAVIGATE_RIGHT,
+    NAVIGATE_UP,
+    NAVIGATE_DOWN,
+    CONFIRM,
+    BACK,
+    SCROLL_UP,
+    SCROLL_DOWN;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlayGamepadAction: FfiConverterRustBuffer<OverlayGamepadAction> {
+    override fun read(buf: ByteBuffer) = try {
+        OverlayGamepadAction.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: OverlayGamepadAction) = 4UL
+
+    override fun write(value: OverlayGamepadAction, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class OverlayGravity {
+    
+    START,
+    END,
+    TOP,
+    BOTTOM;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOverlayGravity: FfiConverterRustBuffer<OverlayGravity> {
+    override fun read(buf: ByteBuffer) = try {
+        OverlayGravity.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: OverlayGravity) = 4UL
+
+    override fun write(value: OverlayGravity, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -8891,6 +15412,70 @@ public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalFloat: FfiConverterRustBuffer<kotlin.Float?> {
+    override fun read(buf: ByteBuffer): kotlin.Float? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterFloat.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Float?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterFloat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Float?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterFloat.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<kotlin.Boolean?> {
+    override fun read(buf: ByteBuffer): kotlin.Boolean? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterBoolean.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Boolean?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterBoolean.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Boolean?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterBoolean.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -9019,6 +15604,70 @@ public object FfiConverterOptionalTypeDeinflector: FfiConverterRustBuffer<Deinfl
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeImportProgressCallback: FfiConverterRustBuffer<ImportProgressCallback?> {
+    override fun read(buf: ByteBuffer): ImportProgressCallback? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeImportProgressCallback.read(buf)
+    }
+
+    override fun allocationSize(value: ImportProgressCallback?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeImportProgressCallback.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ImportProgressCallback?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeImportProgressCallback.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeKanjiVariantTable: FfiConverterRustBuffer<KanjiVariantTable?> {
+    override fun read(buf: ByteBuffer): KanjiVariantTable? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeKanjiVariantTable.read(buf)
+    }
+
+    override fun allocationSize(value: KanjiVariantTable?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeKanjiVariantTable.allocationSize(value)
+        }
+    }
+
+    override fun write(value: KanjiVariantTable?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeKanjiVariantTable.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeOovCandidates: FfiConverterRustBuffer<OovCandidates?> {
     override fun read(buf: ByteBuffer): OovCandidates? {
         if (buf.get().toInt() == 0) {
@@ -9051,6 +15700,262 @@ public object FfiConverterOptionalTypeOovCandidates: FfiConverterRustBuffer<OovC
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeScreenTextMeasurer: FfiConverterRustBuffer<ScreenTextMeasurer?> {
+    override fun read(buf: ByteBuffer): ScreenTextMeasurer? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeScreenTextMeasurer.read(buf)
+    }
+
+    override fun allocationSize(value: ScreenTextMeasurer?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeScreenTextMeasurer.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ScreenTextMeasurer?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeScreenTextMeasurer.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAlternativesUiRecord: FfiConverterRustBuffer<AlternativesUiRecord?> {
+    override fun read(buf: ByteBuffer): AlternativesUiRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAlternativesUiRecord.read(buf)
+    }
+
+    override fun allocationSize(value: AlternativesUiRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAlternativesUiRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AlternativesUiRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAlternativesUiRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeBookmarkCandidateRecord: FfiConverterRustBuffer<BookmarkCandidateRecord?> {
+    override fun read(buf: ByteBuffer): BookmarkCandidateRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeBookmarkCandidateRecord.read(buf)
+    }
+
+    override fun allocationSize(value: BookmarkCandidateRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeBookmarkCandidateRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: BookmarkCandidateRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeBookmarkCandidateRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeBookmarkToggleRecord: FfiConverterRustBuffer<BookmarkToggleRecord?> {
+    override fun read(buf: ByteBuffer): BookmarkToggleRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeBookmarkToggleRecord.read(buf)
+    }
+
+    override fun allocationSize(value: BookmarkToggleRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeBookmarkToggleRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: BookmarkToggleRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeBookmarkToggleRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeBoundingBox: FfiConverterRustBuffer<BoundingBox?> {
+    override fun read(buf: ByteBuffer): BoundingBox? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeBoundingBox.read(buf)
+    }
+
+    override fun allocationSize(value: BoundingBox?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeBoundingBox.allocationSize(value)
+        }
+    }
+
+    override fun write(value: BoundingBox?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeBoundingBox.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeCopyTargetRecord: FfiConverterRustBuffer<CopyTargetRecord?> {
+    override fun read(buf: ByteBuffer): CopyTargetRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCopyTargetRecord.read(buf)
+    }
+
+    override fun allocationSize(value: CopyTargetRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCopyTargetRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CopyTargetRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCopyTargetRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeCursorRecord: FfiConverterRustBuffer<CursorRecord?> {
+    override fun read(buf: ByteBuffer): CursorRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCursorRecord.read(buf)
+    }
+
+    override fun allocationSize(value: CursorRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCursorRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CursorRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCursorRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeDictionaryMetaRow: FfiConverterRustBuffer<DictionaryMetaRow?> {
+    override fun read(buf: ByteBuffer): DictionaryMetaRow? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeDictionaryMetaRow.read(buf)
+    }
+
+    override fun allocationSize(value: DictionaryMetaRow?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeDictionaryMetaRow.allocationSize(value)
+        }
+    }
+
+    override fun write(value: DictionaryMetaRow?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeDictionaryMetaRow.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLookupDeinflectionChain: FfiConverterRustBuffer<LookupDeinflectionChain?> {
     override fun read(buf: ByteBuffer): LookupDeinflectionChain? {
         if (buf.get().toInt() == 0) {
@@ -9073,6 +15978,70 @@ public object FfiConverterOptionalTypeLookupDeinflectionChain: FfiConverterRustB
         } else {
             buf.put(1)
             FfiConverterTypeLookupDeinflectionChain.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeLookupOutcomeRecord: FfiConverterRustBuffer<LookupOutcomeRecord?> {
+    override fun read(buf: ByteBuffer): LookupOutcomeRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeLookupOutcomeRecord.read(buf)
+    }
+
+    override fun allocationSize(value: LookupOutcomeRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeLookupOutcomeRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: LookupOutcomeRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeLookupOutcomeRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeLookupPlanRecord: FfiConverterRustBuffer<LookupPlanRecord?> {
+    override fun read(buf: ByteBuffer): LookupPlanRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeLookupPlanRecord.read(buf)
+    }
+
+    override fun allocationSize(value: LookupPlanRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeLookupPlanRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: LookupPlanRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeLookupPlanRecord.write(value, buf)
         }
     }
 }
@@ -9169,6 +16138,38 @@ public object FfiConverterOptionalTypeRotatedGeometryQuad: FfiConverterRustBuffe
         } else {
             buf.put(1)
             FfiConverterTypeRotatedGeometryQuad.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeOverlayGamepadAction: FfiConverterRustBuffer<OverlayGamepadAction?> {
+    override fun read(buf: ByteBuffer): OverlayGamepadAction? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeOverlayGamepadAction.read(buf)
+    }
+
+    override fun allocationSize(value: OverlayGamepadAction?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeOverlayGamepadAction.allocationSize(value)
+        }
+    }
+
+    override fun write(value: OverlayGamepadAction?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeOverlayGamepadAction.write(value, buf)
         }
     }
 }
@@ -9329,6 +16330,38 @@ public object FfiConverterOptionalSequenceTypeRubySegment: FfiConverterRustBuffe
         } else {
             buf.put(1)
             FfiConverterSequenceTypeRubySegment.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceTypeScreenTextLineRangeRecord: FfiConverterRustBuffer<List<ScreenTextLineRangeRecord>?> {
+    override fun read(buf: ByteBuffer): List<ScreenTextLineRangeRecord>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeScreenTextLineRangeRecord.read(buf)
+    }
+
+    override fun allocationSize(value: List<ScreenTextLineRangeRecord>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeScreenTextLineRangeRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<ScreenTextLineRangeRecord>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeScreenTextLineRangeRecord.write(value, buf)
         }
     }
 }
@@ -9511,6 +16544,62 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAlternativeCandidateRecord: FfiConverterRustBuffer<List<AlternativeCandidateRecord>> {
+    override fun read(buf: ByteBuffer): List<AlternativeCandidateRecord> {
+        val len = buf.getInt()
+        return List<AlternativeCandidateRecord>(len) {
+            FfiConverterTypeAlternativeCandidateRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AlternativeCandidateRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAlternativeCandidateRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AlternativeCandidateRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAlternativeCandidateRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeBookmarkRow: FfiConverterRustBuffer<List<BookmarkRow>> {
+    override fun read(buf: ByteBuffer): List<BookmarkRow> {
+        val len = buf.getInt()
+        return List<BookmarkRow>(len) {
+            FfiConverterTypeBookmarkRow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<BookmarkRow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeBookmarkRow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<BookmarkRow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeBookmarkRow.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeBoundingBox: FfiConverterRustBuffer<List<BoundingBox>> {
     override fun read(buf: ByteBuffer): List<BoundingBox> {
         val len = buf.getInt()
@@ -9595,6 +16684,62 @@ public object FfiConverterSequenceTypeCatalogEntryRecord: FfiConverterRustBuffer
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeCopyTargetRecord: FfiConverterRustBuffer<List<CopyTargetRecord>> {
+    override fun read(buf: ByteBuffer): List<CopyTargetRecord> {
+        val len = buf.getInt()
+        return List<CopyTargetRecord>(len) {
+            FfiConverterTypeCopyTargetRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CopyTargetRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCopyTargetRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CopyTargetRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCopyTargetRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCursorRecord: FfiConverterRustBuffer<List<CursorRecord>> {
+    override fun read(buf: ByteBuffer): List<CursorRecord> {
+        val len = buf.getInt()
+        return List<CursorRecord>(len) {
+            FfiConverterTypeCursorRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CursorRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCursorRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CursorRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCursorRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeDeinflectionResult: FfiConverterRustBuffer<List<DeinflectionResult>> {
     override fun read(buf: ByteBuffer): List<DeinflectionResult> {
         val len = buf.getInt()
@@ -9641,6 +16786,62 @@ public object FfiConverterSequenceTypeDictionaryEntryRow: FfiConverterRustBuffer
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeDictionaryEntryRow.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeDictionaryMetaRow: FfiConverterRustBuffer<List<DictionaryMetaRow>> {
+    override fun read(buf: ByteBuffer): List<DictionaryMetaRow> {
+        val len = buf.getInt()
+        return List<DictionaryMetaRow>(len) {
+            FfiConverterTypeDictionaryMetaRow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<DictionaryMetaRow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDictionaryMetaRow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<DictionaryMetaRow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDictionaryMetaRow.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeDictionaryNameRow: FfiConverterRustBuffer<List<DictionaryNameRow>> {
+    override fun read(buf: ByteBuffer): List<DictionaryNameRow> {
+        val len = buf.getInt()
+        return List<DictionaryNameRow>(len) {
+            FfiConverterTypeDictionaryNameRow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<DictionaryNameRow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDictionaryNameRow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<DictionaryNameRow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDictionaryNameRow.write(it, buf)
         }
     }
 }
@@ -9819,6 +17020,34 @@ public object FfiConverterSequenceTypeGapResult: FfiConverterRustBuffer<List<Gap
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeIndexPairRecord: FfiConverterRustBuffer<List<IndexPairRecord>> {
+    override fun read(buf: ByteBuffer): List<IndexPairRecord> {
+        val len = buf.getInt()
+        return List<IndexPairRecord>(len) {
+            FfiConverterTypeIndexPairRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<IndexPairRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeIndexPairRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<IndexPairRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeIndexPairRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeKanaSizeDeclined: FfiConverterRustBuffer<List<KanaSizeDeclined>> {
     override fun read(buf: ByteBuffer): List<KanaSizeDeclined> {
         val len = buf.getInt()
@@ -9893,6 +17122,34 @@ public object FfiConverterSequenceTypeKanaSizePair: FfiConverterRustBuffer<List<
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeKanaSizePair.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeLargerRunRecord: FfiConverterRustBuffer<List<LargerRunRecord>> {
+    override fun read(buf: ByteBuffer): List<LargerRunRecord> {
+        val len = buf.getInt()
+        return List<LargerRunRecord>(len) {
+            FfiConverterTypeLargerRunRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LargerRunRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLargerRunRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LargerRunRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLargerRunRecord.write(it, buf)
         }
     }
 }
@@ -10015,6 +17272,146 @@ public object FfiConverterSequenceTypeLookupTermMatch: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeNeighborCharRecord: FfiConverterRustBuffer<List<NeighborCharRecord>> {
+    override fun read(buf: ByteBuffer): List<NeighborCharRecord> {
+        val len = buf.getInt()
+        return List<NeighborCharRecord>(len) {
+            FfiConverterTypeNeighborCharRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NeighborCharRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNeighborCharRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NeighborCharRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNeighborCharRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNeighborLineRecord: FfiConverterRustBuffer<List<NeighborLineRecord>> {
+    override fun read(buf: ByteBuffer): List<NeighborLineRecord> {
+        val len = buf.getInt()
+        return List<NeighborLineRecord>(len) {
+            FfiConverterTypeNeighborLineRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NeighborLineRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNeighborLineRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NeighborLineRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNeighborLineRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNodeRowsRecord: FfiConverterRustBuffer<List<NodeRowsRecord>> {
+    override fun read(buf: ByteBuffer): List<NodeRowsRecord> {
+        val len = buf.getInt()
+        return List<NodeRowsRecord>(len) {
+            FfiConverterTypeNodeRowsRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NodeRowsRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNodeRowsRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NodeRowsRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNodeRowsRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeOverlayEffectRecord: FfiConverterRustBuffer<List<OverlayEffectRecord>> {
+    override fun read(buf: ByteBuffer): List<OverlayEffectRecord> {
+        val len = buf.getInt()
+        return List<OverlayEffectRecord>(len) {
+            FfiConverterTypeOverlayEffectRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<OverlayEffectRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeOverlayEffectRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<OverlayEffectRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeOverlayEffectRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeOverlayLineRecord: FfiConverterRustBuffer<List<OverlayLineRecord>> {
+    override fun read(buf: ByteBuffer): List<OverlayLineRecord> {
+        val len = buf.getInt()
+        return List<OverlayLineRecord>(len) {
+            FfiConverterTypeOverlayLineRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<OverlayLineRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeOverlayLineRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<OverlayLineRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeOverlayLineRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypePageLineRecord: FfiConverterRustBuffer<List<PageLineRecord>> {
     override fun read(buf: ByteBuffer): List<PageLineRecord> {
         val len = buf.getInt()
@@ -10127,6 +17524,90 @@ public object FfiConverterSequenceTypeRubySegment: FfiConverterRustBuffer<List<R
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeScreenTextBoxRecord: FfiConverterRustBuffer<List<ScreenTextBoxRecord>> {
+    override fun read(buf: ByteBuffer): List<ScreenTextBoxRecord> {
+        val len = buf.getInt()
+        return List<ScreenTextBoxRecord>(len) {
+            FfiConverterTypeScreenTextBoxRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ScreenTextBoxRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeScreenTextBoxRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ScreenTextBoxRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeScreenTextBoxRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeScreenTextLineRangeRecord: FfiConverterRustBuffer<List<ScreenTextLineRangeRecord>> {
+    override fun read(buf: ByteBuffer): List<ScreenTextLineRangeRecord> {
+        val len = buf.getInt()
+        return List<ScreenTextLineRangeRecord>(len) {
+            FfiConverterTypeScreenTextLineRangeRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ScreenTextLineRangeRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeScreenTextLineRangeRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ScreenTextLineRangeRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeScreenTextLineRangeRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeScreenTextNodeRecord: FfiConverterRustBuffer<List<ScreenTextNodeRecord>> {
+    override fun read(buf: ByteBuffer): List<ScreenTextNodeRecord> {
+        val len = buf.getInt()
+        return List<ScreenTextNodeRecord>(len) {
+            FfiConverterTypeScreenTextNodeRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ScreenTextNodeRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeScreenTextNodeRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ScreenTextNodeRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeScreenTextNodeRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSuggestion: FfiConverterRustBuffer<List<Suggestion>> {
     override fun read(buf: ByteBuffer): List<Suggestion> {
         val len = buf.getInt()
@@ -10183,6 +17664,34 @@ public object FfiConverterSequenceTypeVariantPair: FfiConverterRustBuffer<List<V
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeOverlayEffect: FfiConverterRustBuffer<List<OverlayEffect>> {
+    override fun read(buf: ByteBuffer): List<OverlayEffect> {
+        val len = buf.getInt()
+        return List<OverlayEffect>(len) {
+            FfiConverterTypeOverlayEffect.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<OverlayEffect>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeOverlayEffect.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<OverlayEffect>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeOverlayEffect.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceOptionalString: FfiConverterRustBuffer<List<kotlin.String?>> {
     override fun read(buf: ByteBuffer): List<kotlin.String?> {
         val len = buf.getInt()
@@ -10201,6 +17710,34 @@ public object FfiConverterSequenceOptionalString: FfiConverterRustBuffer<List<ko
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterOptionalString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceOptionalTypeBoundingBox: FfiConverterRustBuffer<List<BoundingBox?>> {
+    override fun read(buf: ByteBuffer): List<BoundingBox?> {
+        val len = buf.getInt()
+        return List<BoundingBox?>(len) {
+            FfiConverterOptionalTypeBoundingBox.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<BoundingBox?>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterOptionalTypeBoundingBox.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<BoundingBox?>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterOptionalTypeBoundingBox.write(it, buf)
         }
     }
 }
@@ -10259,7 +17796,82 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
             FfiConverterSequenceTypeGapCell.write(it, buf)
         }
     }
+} fun `appSettingsDefault`(): AppSettingsRecord {
+            return FfiConverterTypeAppSettingsRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_default(
+        _status)
 }
+    )
+    }
+    
+ fun `appSettingsFromJson`(`json`: kotlin.String): AppSettingsRecord {
+            return FfiConverterTypeAppSettingsRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_from_json(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Load `data_dir/settings.json`; a missing/corrupt file yields the defaults.
+         */ fun `appSettingsLoad`(`dataDir`: kotlin.String): AppSettingsRecord {
+            return FfiConverterTypeAppSettingsRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_load(
+        FfiConverterString.lower(`dataDir`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Raw settings file JSON (defaults serialized when the file is absent/corrupt).
+         */ fun `appSettingsLoadJson`(`dataDir`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_load_json(
+        FfiConverterString.lower(`dataDir`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Write `data_dir/settings.json` atomically (temp + rename).
+         */
+    @Throws(CoreException::class) fun `appSettingsSave`(`dataDir`: kotlin.String, `settings`: AppSettingsRecord)
+        = 
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_save(
+        FfiConverterString.lower(`dataDir`),FfiConverterTypeAppSettingsRecord.lower(`settings`),_status)
+}
+    
+    
+
+        /**
+         * Save raw settings JSON through the shared serde schema.
+         */
+    @Throws(CoreException::class) fun `appSettingsSaveJson`(`dataDir`: kotlin.String, `json`: kotlin.String)
+        = 
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_save_json(
+        FfiConverterString.lower(`dataDir`),FfiConverterString.lower(`json`),_status)
+}
+    
+    
+ fun `appSettingsToJson`(`settings`: AppSettingsRecord): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_app_settings_to_json(
+        FfiConverterTypeAppSettingsRecord.lower(`settings`),_status)
+}
+    )
+    }
+    
+
         /**
          * Horizontal trigger default (mobile `GapDetector.DEFAULT_HORIZONTAL_RATIO`).
          */ fun `blankGapDefaultHorizontalRatio`(): kotlin.Float {
@@ -10403,6 +18015,42 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_blank_gaps_with_gap_char_at(
         FfiConverterTypeGapLine.lower(`line`),FfiConverterLong.lower(`index`),FfiConverterFloat.lower(`column`),FfiConverterOptionalSequenceTypeGapCell.lower(`gapAlternatives`),_status)
+}
+    )
+    }
+    
+ fun `bookmarkCsvEscape`(`field`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_bookmark_csv_escape(
+        FfiConverterString.lower(`field`),_status)
+}
+    )
+    }
+    
+ fun `bookmarkCsvFileName`(`epochMillis`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_bookmark_csv_file_name(
+        FfiConverterLong.lower(`epochMillis`),_status)
+}
+    )
+    }
+    
+ fun `bookmarkCsvRender`(`rows`: List<BookmarkRow>): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_bookmark_csv_render(
+        FfiConverterSequenceTypeBookmarkRow.lower(`rows`),_status)
+}
+    )
+    }
+    
+ fun `bookmarkCsvTimestamp`(`epochMillis`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_bookmark_csv_timestamp(
+        FfiConverterLong.lower(`epochMillis`),_status)
 }
     )
     }
@@ -10660,6 +18308,33 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     )
     }
     
+ fun `chipText`(`text`: kotlin.String, `isLandscape`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_chip_text(
+        FfiConverterString.lower(`text`),FfiConverterBoolean.lower(`isLandscape`),_status)
+}
+    )
+    }
+    
+ fun `copyConfirmation`(`value`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_copy_confirmation(
+        FfiConverterString.lower(`value`),_status)
+}
+    )
+    }
+    
+ fun `copyTargetsForEntries`(`surfaceRun`: kotlin.String, `maxLen`: kotlin.Long, `entriesJson`: kotlin.String): List<CopyTargetRecord> {
+            return FfiConverterSequenceTypeCopyTargetRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_copy_targets_for_entries(
+        FfiConverterString.lower(`surfaceRun`),FfiConverterLong.lower(`maxLen`),FfiConverterString.lower(`entriesJson`),_status)
+}
+    )
+    }
+    
 
         /**
          * Parse a stored definition payload into displayable nodes, returned as
@@ -10769,6 +18444,42 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     )
     }
     
+ fun `doubleTapZoomConfig`(): DoubleTapZoomConfigRecord {
+            return FfiConverterTypeDoubleTapZoomConfigRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_double_tap_zoom_config(
+        _status)
+}
+    )
+    }
+    
+ fun `doubleTapZoomToggle`(`currentScale`: kotlin.Float, `currentTransX`: kotlin.Float, `currentTransY`: kotlin.Float, `focusX`: kotlin.Float, `focusY`: kotlin.Float): ZoomStateRecord {
+            return FfiConverterTypeZoomStateRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_double_tap_zoom_toggle(
+        FfiConverterFloat.lower(`currentScale`),FfiConverterFloat.lower(`currentTransX`),FfiConverterFloat.lower(`currentTransY`),FfiConverterFloat.lower(`focusX`),FfiConverterFloat.lower(`focusY`),_status)
+}
+    )
+    }
+    
+ fun `doubleTapZoomToggleTo`(`currentScale`: kotlin.Float, `currentTransX`: kotlin.Float, `currentTransY`: kotlin.Float, `focusX`: kotlin.Float, `focusY`: kotlin.Float, `zoomedScale`: kotlin.Float): ZoomStateRecord {
+            return FfiConverterTypeZoomStateRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_double_tap_zoom_toggle_to(
+        FfiConverterFloat.lower(`currentScale`),FfiConverterFloat.lower(`currentTransX`),FfiConverterFloat.lower(`currentTransY`),FfiConverterFloat.lower(`focusX`),FfiConverterFloat.lower(`focusY`),FfiConverterFloat.lower(`zoomedScale`),_status)
+}
+    )
+    }
+    
+ fun `exifOrientationCorrection`(`orientation`: kotlin.Int): ExifCorrectionRecord {
+            return FfiConverterTypeExifCorrectionRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_exif_orientation_correction(
+        FfiConverterInt.lower(`orientation`),_status)
+}
+    )
+    }
+    
 
         /**
          * Page-level keep-flags for likely-furigana boxes (mobile `filterFurigana`).
@@ -10816,6 +18527,73 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_furigana_is_ruby_vertical(
         FfiConverterTypeBoundingBox.lower(`sRaw`),FfiConverterTypeBoundingBox.lower(`bRaw`),FfiConverterTypeBoundingBox.lower(`sUn`),FfiConverterTypeBoundingBox.lower(`bUn`),FfiConverterInt.lower(`imgH`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Alternatives grid navigation delta (`landscape` swaps the axis).
+         */ fun `gamepadAlternativesDelta`(`action`: OverlayGamepadAction, `landscape`: kotlin.Boolean): kotlin.Int {
+            return FfiConverterInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gamepad_alternatives_delta(
+        FfiConverterTypeOverlayGamepadAction.lower(`action`),FfiConverterBoolean.lower(`landscape`),_status)
+}
+    )
+    }
+    
+ fun `gamepadIsHandledKey`(`keyName`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gamepad_is_handled_key(
+        FfiConverterString.lower(`keyName`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Navigation direction index for nav graph (`0=N, 1=S, 2=E, 3=W`).
+         */ fun `gamepadNavigateDirection`(`action`: OverlayGamepadAction): kotlin.Int? {
+            return FfiConverterOptionalInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gamepad_navigate_direction(
+        FfiConverterTypeOverlayGamepadAction.lower(`action`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Hold-to-repeat interval in milliseconds: `max(16, 1000 / rate)`.
+         */ fun `gamepadRepeatIntervalMs`(`rateHz`: kotlin.Int): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gamepad_repeat_interval_ms(
+        FfiConverterInt.lower(`rateHz`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Resolve an Android `KEYCODE_*` name (or short name) with the layout-swap
+         * preference. `None` is the old `GamepadAction.NONE`.
+         */ fun `gamepadResolveAction`(`keyName`: kotlin.String, `layoutSwap`: kotlin.Boolean): OverlayGamepadAction? {
+            return FfiConverterOptionalTypeOverlayGamepadAction.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gamepad_resolve_action(
+        FfiConverterString.lower(`keyName`),FfiConverterBoolean.lower(`layoutSwap`),_status)
+}
+    )
+    }
+    
+ fun `gamepadSettingsRepeatIntervalMs`(`gamepad`: GamepadSettingsRecord): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gamepad_settings_repeat_interval_ms(
+        FfiConverterTypeGamepadSettingsRecord.lower(`gamepad`),_status)
 }
     )
     }
@@ -10938,6 +18716,96 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_gutter_trim_find_ruby_gutter_cut(
         FfiConverterTypeBoundingBox.lower(`bboxInCrop`),FfiConverterOptionalSequenceInt.lower(`pixels`),FfiConverterInt.lower(`cropWidth`),FfiConverterInt.lower(`cropHeight`),_status)
+}
+    )
+    }
+    
+ fun `headwordTargetForEntries`(`entriesJson`: kotlin.String): CopyTargetRecord? {
+            return FfiConverterOptionalTypeCopyTargetRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_headword_target_for_entries(
+        FfiConverterString.lower(`entriesJson`),_status)
+}
+    )
+    }
+    
+ fun `imageRefitIsIdentity`(`refit`: RefitRecord): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_refit_is_identity(
+        FfiConverterTypeRefitRecord.lower(`refit`),_status)
+}
+    )
+    }
+    
+ fun `imageRotationDegrees`(`turns`: kotlin.Int): kotlin.Float {
+            return FfiConverterFloat.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_rotation_degrees(
+        FfiConverterInt.lower(`turns`),_status)
+}
+    )
+    }
+    
+ fun `imageRotationFitRotated`(`srcW`: kotlin.Int, `srcH`: kotlin.Int, `targetW`: kotlin.Int, `targetH`: kotlin.Int, `turns`: kotlin.Int): PlacementRecord {
+            return FfiConverterTypePlacementRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_rotation_fit_rotated(
+        FfiConverterInt.lower(`srcW`),FfiConverterInt.lower(`srcH`),FfiConverterInt.lower(`targetW`),FfiConverterInt.lower(`targetH`),FfiConverterInt.lower(`turns`),_status)
+}
+    )
+    }
+    
+ fun `imageRotationRotatedSize`(`width`: kotlin.Int, `height`: kotlin.Int, `turns`: kotlin.Int): SizeRecord {
+            return FfiConverterTypeSizeRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_rotation_rotated_size(
+        FfiConverterInt.lower(`width`),FfiConverterInt.lower(`height`),FfiConverterInt.lower(`turns`),_status)
+}
+    )
+    }
+    
+ fun `imageRotationTurn`(`currentTurns`: kotlin.Int, `clockwise`: kotlin.Boolean): kotlin.Int {
+            return FfiConverterInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_rotation_turn(
+        FfiConverterInt.lower(`currentTurns`),FfiConverterBoolean.lower(`clockwise`),_status)
+}
+    )
+    }
+    
+ fun `imageShareFitFitCenter`(`srcW`: kotlin.Int, `srcH`: kotlin.Int, `targetW`: kotlin.Int, `targetH`: kotlin.Int): PlacementRecord {
+            return FfiConverterTypePlacementRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_share_fit_fit_center(
+        FfiConverterInt.lower(`srcW`),FfiConverterInt.lower(`srcH`),FfiConverterInt.lower(`targetW`),FfiConverterInt.lower(`targetH`),_status)
+}
+    )
+    }
+    
+ fun `imageShareFitRefit`(`before`: PlacementRecord, `after`: PlacementRecord): RefitRecord {
+            return FfiConverterTypeRefitRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_share_fit_refit(
+        FfiConverterTypePlacementRecord.lower(`before`),FfiConverterTypePlacementRecord.lower(`after`),_status)
+}
+    )
+    }
+    
+ fun `imageShareFitSampleSize`(`width`: kotlin.Int, `height`: kotlin.Int, `maxSide`: kotlin.Int): kotlin.Int {
+            return FfiConverterInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_image_share_fit_sample_size(
+        FfiConverterInt.lower(`width`),FfiConverterInt.lower(`height`),FfiConverterInt.lower(`maxSide`),_status)
+}
+    )
+    }
+    
+ fun `isHalfWidthChar`(`ch`: kotlin.Int): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_is_half_width_char(
+        FfiConverterInt.lower(`ch`),_status)
 }
     )
     }
@@ -11308,6 +19176,42 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     )
     }
     
+ fun `manualLookupHasJapanese`(`text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_manual_lookup_has_japanese(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+ fun `manualLookupInputScope`(`text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_manual_lookup_input_scope(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+ fun `manualLookupKatakanaFallbacks`(`primary`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_manual_lookup_katakana_fallbacks(
+        FfiConverterString.lower(`primary`),_status)
+}
+    )
+    }
+    
+ fun `manualLookupPrimaryQuery`(`text`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_manual_lookup_primary_query(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
 
         /**
          * Mobile `OcrEngine.mergeOverlappingBoxes`: largest box first, greedily
@@ -11346,6 +19250,15 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_navigate(
         FfiConverterTypeNavGraph.lower(`graph`),FfiConverterInt.lower(`idx`),FfiConverterInt.lower(`dir`),_status)
+}
+    )
+    }
+    
+ fun `neighbourCopyMenuForEntries`(`surfaceRun`: kotlin.String, `maxLen`: kotlin.Long, `character`: kotlin.String, `entriesJson`: kotlin.String): List<CopyTargetRecord> {
+            return FfiConverterSequenceTypeCopyTargetRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_neighbour_copy_menu_for_entries(
+        FfiConverterString.lower(`surfaceRun`),FfiConverterLong.lower(`maxLen`),FfiConverterString.lower(`character`),FfiConverterString.lower(`entriesJson`),_status)
 }
     )
     }
@@ -11512,6 +19425,76 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_oov_suggestions_max_variant_candidates(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Clipboard + confirmation toast effects for one copy target.
+         */ fun `overlayCopyTargetEffects`(`target`: CopyTargetRecord): List<OverlayEffect> {
+            return FfiConverterSequenceTypeOverlayEffect.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_overlay_copy_target_effects(
+        FfiConverterTypeCopyTargetRecord.lower(`target`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Flat record projection of one [`OverlayEffect`] (for hosts that prefer a
+         * single record with optional fields over the sealed enum).
+         */ fun `overlayEffectToRecord`(`effect`: OverlayEffect): OverlayEffectRecord {
+            return FfiConverterTypeOverlayEffectRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_overlay_effect_to_record(
+        FfiConverterTypeOverlayEffect.lower(`effect`),_status)
+}
+    )
+    }
+    
+ fun `overlayEffectsToRecords`(`effects`: List<OverlayEffect>): List<OverlayEffectRecord> {
+            return FfiConverterSequenceTypeOverlayEffectRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_overlay_effects_to_records(
+        FfiConverterSequenceTypeOverlayEffect.lower(`effects`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Bundled asset file name for a face.
+         */ fun `overlayFontAssetName`(`face`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_overlay_font_asset_name(
+        FfiConverterString.lower(`face`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Normalize an overlay font face string to `"sans"` / `"serif"`.
+         */ fun `overlayFontFaceNormalize`(`raw`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_overlay_font_face_normalize(
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Registered Rune/font family name for a face (`"sans"`/`"serif"` input).
+         */ fun `overlayFontFamily`(`face`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_overlay_font_family(
+        FfiConverterString.lower(`face`),_status)
 }
     )
     }
@@ -11799,6 +19782,216 @@ public object FfiConverterSequenceSequenceTypeGapCell: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_ruby_style_for_mini(
         FfiConverterBoolean.lower(`isMini`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Extent-model char boxes with no whitespace gaps (mobile `ScreenTextPlan.charBoxes`).
+         */ fun `screenTextCharBoxes`(`text`: kotlin.String, `nodeRect`: BoundingBox, `lineBoxes`: List<BoundingBox>): List<BoundingBox> {
+            return FfiConverterSequenceTypeBoundingBox.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_char_boxes(
+        FfiConverterString.lower(`text`),FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Positional char boxes (`None` for whitespace), optionally measured with the
+         * host font and platform line ranges.
+         */ fun `screenTextCharBoxesAt`(`text`: kotlin.String, `nodeRect`: BoundingBox, `lineBoxes`: List<BoundingBox>, `measurer`: ScreenTextMeasurer?, `lineRanges`: List<ScreenTextLineRangeRecord>?, `charScales`: List<kotlin.Float>?): List<BoundingBox?> {
+            return FfiConverterSequenceOptionalTypeBoundingBox.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_char_boxes_at(
+        FfiConverterString.lower(`text`),FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),FfiConverterOptionalTypeScreenTextMeasurer.lower(`measurer`),FfiConverterOptionalSequenceTypeScreenTextLineRangeRecord.lower(`lineRanges`),FfiConverterOptionalSequenceFloat.lower(`charScales`),_status)
+}
+    )
+    }
+    
+ fun `screenTextFits`(`text`: kotlin.String, `nodeRect`: BoundingBox, `lineBoxes`: List<BoundingBox>): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_fits(
+        FfiConverterString.lower(`text`),FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),_status)
+}
+    )
+    }
+    
+ fun `screenTextInkConstants`(): ScreenTextInkConstantsRecord {
+            return FfiConverterTypeScreenTextInkConstantsRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_ink_constants(
+        _status)
+}
+    )
+    }
+    
+ fun `screenTextInkHasInk`(`luminances`: List<kotlin.Int>): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_ink_has_ink(
+        FfiConverterSequenceInt.lower(`luminances`),_status)
+}
+    )
+    }
+    
+ fun `screenTextInkHeightFit`(`text`: kotlin.String, `rows`: List<BoundingBox>, `measurer`: ScreenTextMeasurer): kotlin.Float {
+            return FfiConverterFloat.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_ink_height_fit(
+        FfiConverterString.lower(`text`),FfiConverterSequenceTypeBoundingBox.lower(`rows`),FfiConverterTypeScreenTextMeasurer.lower(`measurer`),_status)
+}
+    )
+    }
+    
+ fun `screenTextInkLargerRuns`(`profile`: List<kotlin.Int>, `text`: kotlin.String, `measurer`: ScreenTextMeasurer, `rowHeight`: kotlin.Int): List<LargerRunRecord> {
+            return FfiConverterSequenceTypeLargerRunRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_ink_larger_runs(
+        FfiConverterSequenceInt.lower(`profile`),FfiConverterString.lower(`text`),FfiConverterTypeScreenTextMeasurer.lower(`measurer`),FfiConverterInt.lower(`rowHeight`),_status)
+}
+    )
+    }
+    
+ fun `screenTextInkScales`(`profile`: List<kotlin.Int>, `text`: kotlin.String, `measurer`: ScreenTextMeasurer, `rowHeight`: kotlin.Int): List<kotlin.Float> {
+            return FfiConverterSequenceFloat.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_ink_scales(
+        FfiConverterSequenceInt.lower(`profile`),FfiConverterString.lower(`text`),FfiConverterTypeScreenTextMeasurer.lower(`measurer`),FfiConverterInt.lower(`rowHeight`),_status)
+}
+    )
+    }
+    
+ fun `screenTextIsFullWidth`(`ch`: kotlin.Int): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_is_full_width(
+        FfiConverterInt.lower(`ch`),_status)
+}
+    )
+    }
+    
+ fun `screenTextMeasuredScale`(`text`: kotlin.String, `rows`: List<BoundingBox>, `measurer`: ScreenTextMeasurer, `lineRanges`: List<ScreenTextLineRangeRecord>?): kotlin.Float {
+            return FfiConverterFloat.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_measured_scale(
+        FfiConverterString.lower(`text`),FfiConverterSequenceTypeBoundingBox.lower(`rows`),FfiConverterTypeScreenTextMeasurer.lower(`measurer`),FfiConverterOptionalSequenceTypeScreenTextLineRangeRecord.lower(`lineRanges`),_status)
+}
+    )
+    }
+    
+ fun `screenTextOverlapShare`(`box`: BoundingBox, `rect`: BoundingBox): kotlin.Float {
+            return FfiConverterFloat.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_overlap_share(
+        FfiConverterTypeBoundingBox.lower(`box`),FfiConverterTypeBoundingBox.lower(`rect`),_status)
+}
+    )
+    }
+    
+ fun `screenTextPlan`(`boxes`: List<BoundingBox>, `nodes`: List<ScreenTextNodeRecord>, `window`: BoundingBox): ScreenTextRoutingRecord {
+            return FfiConverterTypeScreenTextRoutingRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_plan(
+        FfiConverterSequenceTypeBoundingBox.lower(`boxes`),FfiConverterSequenceTypeScreenTextNodeRecord.lower(`nodes`),FfiConverterTypeBoundingBox.lower(`window`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Route one capture (mobile `ScreenTextRoute.route`). Vertical/fullwidth
+         * rules are the shared defaults; `ink_sampler` guards recovered nodes.
+         */ fun `screenTextRoute`(`boxes`: List<ScreenTextBoxRecord>, `nodes`: List<ScreenTextNodeRecord>, `window`: BoundingBox, `recogniseBoxes`: kotlin.Boolean, `inkSampler`: ScreenTextInkSampler): ScreenTextRouteResultRecord {
+            return FfiConverterTypeScreenTextRouteResultRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_route(
+        FfiConverterSequenceTypeScreenTextBoxRecord.lower(`boxes`),FfiConverterSequenceTypeScreenTextNodeRecord.lower(`nodes`),FfiConverterTypeBoundingBox.lower(`window`),FfiConverterBoolean.lower(`recogniseBoxes`),FfiConverterTypeScreenTextInkSampler.lower(`inkSampler`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Filled positional char boxes for a node-backed `LineResult`: every
+         * whitespace character gets a zero-width box on its neighbour's edge
+         * (`ScreenTextRoute.charBoxes`).
+         */ fun `screenTextRouteCharBoxes`(`text`: kotlin.String, `nodeRect`: BoundingBox, `boxes`: List<BoundingBox>, `measurer`: ScreenTextMeasurer?, `lineRanges`: List<ScreenTextLineRangeRecord>?, `charScales`: List<kotlin.Float>?): List<BoundingBox> {
+            return FfiConverterSequenceTypeBoundingBox.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_route_char_boxes(
+        FfiConverterString.lower(`text`),FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`boxes`),FfiConverterOptionalTypeScreenTextMeasurer.lower(`measurer`),FfiConverterOptionalSequenceTypeScreenTextLineRangeRecord.lower(`lineRanges`),FfiConverterOptionalSequenceFloat.lower(`charScales`),_status)
+}
+    )
+    }
+    
+ fun `screenTextTextRows`(`nodeRect`: BoundingBox, `lineBoxes`: List<BoundingBox>): List<BoundingBox> {
+            return FfiConverterSequenceTypeBoundingBox.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_text_rows(
+        FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),_status)
+}
+    )
+    }
+    
+ fun `screenTextVisiblePrefix`(`text`: kotlin.String, `nodeRect`: BoundingBox, `lineBoxes`: List<BoundingBox>): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_visible_prefix(
+        FfiConverterString.lower(`text`),FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),_status)
+}
+    )
+    }
+    
+ fun `screenTextVisualRows`(`nodeRect`: BoundingBox, `lineBoxes`: List<BoundingBox>): List<BoundingBox> {
+            return FfiConverterSequenceTypeBoundingBox.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_visual_rows(
+        FfiConverterTypeBoundingBox.lower(`nodeRect`),FfiConverterSequenceTypeBoundingBox.lower(`lineBoxes`),_status)
+}
+    )
+    }
+    
+ fun `screenTextWellFormed`(`text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_screen_text_well_formed(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Verify an already-downloaded catalogue file against its pinned size and
+         * SHA-256; deletes the file on mismatch. Free function so it needs no DB
+         * handle (Android's HTTP transport stays on `HttpURLConnection`).
+         */
+    @Throws(CoreException::class) fun `verifyFile`(`path`: kotlin.String, `expectedBytes`: kotlin.Long, `expectedSha256`: kotlin.String)
+        = 
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_verify_file(
+        FfiConverterString.lower(`path`),FfiConverterLong.lower(`expectedBytes`),FfiConverterString.lower(`expectedSha256`),_status)
+}
+    
+    
+ fun `verticalGlyph`(`ch`: kotlin.Int): kotlin.Int {
+            return FfiConverterInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_vertical_glyph(
+        FfiConverterInt.lower(`ch`),_status)
+}
+    )
+    }
+    
+ fun `verticalText`(`text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nav_graph_core_fn_func_vertical_text(
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }

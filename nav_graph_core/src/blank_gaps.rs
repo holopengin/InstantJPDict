@@ -215,6 +215,7 @@ fn to_core_line(line: &GapLine) -> jpdict_core::models::LineResult {
         crop_x: line.crop_x,
         crop_y: line.crop_y,
         seq_len_total: line.seq_len_total,
+        ..Default::default()
     }
 }
 

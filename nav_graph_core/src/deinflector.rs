@@ -32,13 +32,18 @@ pub struct DeinflectionResult {
 /// the host's `deinflect.json` text via [`deinflector_from_json_str`].
 #[derive(uniffi::Object)]
 pub struct Deinflector {
-    inner: jpdict_core::util::deinflector::Deinflector,
+    inner: Arc<jpdict_core::util::deinflector::Deinflector>,
 }
 
 impl Deinflector {
     /// Borrow the delegated engine (crate-internal; used by the lookup shim).
     pub(crate) fn core_inner(&self) -> &jpdict_core::util::deinflector::Deinflector {
         &self.inner
+    }
+
+    /// Share the delegated engine (crate-internal; not exported).
+    pub(crate) fn inner_arc(&self) -> Arc<jpdict_core::util::deinflector::Deinflector> {
+        Arc::clone(&self.inner)
     }
 }
 
@@ -49,7 +54,7 @@ impl Deinflector {
     #[uniffi::constructor]
     pub fn empty() -> Arc<Self> {
         Arc::new(Deinflector {
-            inner: jpdict_core::util::deinflector::Deinflector::empty(),
+            inner: Arc::new(jpdict_core::util::deinflector::Deinflector::empty()),
         })
     }
 
@@ -83,7 +88,7 @@ impl Deinflector {
 pub fn deinflector_from_json_str(text: String) -> Option<Arc<Deinflector>> {
     jpdict_core::util::deinflector::Deinflector::from_json_str(&text)
         .ok()
-        .map(|inner| Arc::new(Deinflector { inner }))
+        .map(|inner| Arc::new(Deinflector { inner: Arc::new(inner) }))
 }
 
 #[cfg(test)]

@@ -226,6 +226,7 @@ pub fn kana_size_correct_lines(
             crop_x: 0,
             crop_y: 0,
             seq_len_total: 0,
+            ..Default::default()
         })
         .collect();
     let correction =

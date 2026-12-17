@@ -60,7 +60,14 @@ pub struct KanjiVariantTable {
     /// The delegated PC table. `pub(crate)` only so a later shim in this crate
     /// (WP-10 `oov_suggestions`) can borrow it; it never crosses the FFI
     /// boundary itself.
-    pub(crate) inner: jpdict_core::util::kanji_variants::KanjiVariantTable,
+    pub(crate) inner: Arc<jpdict_core::util::kanji_variants::KanjiVariantTable>,
+}
+
+impl KanjiVariantTable {
+    /// Share the delegated table (crate-internal; not exported).
+    pub(crate) fn inner_arc(&self) -> Arc<jpdict_core::util::kanji_variants::KanjiVariantTable> {
+        Arc::clone(&self.inner)
+    }
 }
 
 #[uniffi::export]
@@ -70,7 +77,7 @@ impl KanjiVariantTable {
     #[uniffi::constructor]
     pub fn empty() -> Arc<Self> {
         Arc::new(Self {
-            inner: jpdict_core::util::kanji_variants::KanjiVariantTable::empty(),
+            inner: Arc::new(jpdict_core::util::kanji_variants::KanjiVariantTable::empty()),
         })
     }
 
@@ -81,7 +88,7 @@ impl KanjiVariantTable {
     #[uniffi::constructor]
     pub fn parse(text: String) -> Arc<Self> {
         Arc::new(Self {
-            inner: jpdict_core::util::kanji_variants::KanjiVariantTable::parse(&text),
+            inner: Arc::new(jpdict_core::util::kanji_variants::KanjiVariantTable::parse(&text)),
         })
     }
 

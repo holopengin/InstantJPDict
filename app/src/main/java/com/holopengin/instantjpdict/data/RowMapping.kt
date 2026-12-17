@@ -40,6 +40,7 @@ fun DictionaryMeta.toRow(): DictionaryMetaRow = DictionaryMetaRow(
     enabled,
     builtIn,
     catalogId,
+    glossIndexed,
 )
 
 /** Convert a shared UniFFI dictionary-metadata row back to its Room entity. */
@@ -50,6 +51,7 @@ fun DictionaryMetaRow.toEntity(): DictionaryMeta = DictionaryMeta(
     enabled = enabled,
     builtIn = builtIn,
     catalogId = catalogId,
+    glossIndexed = glossIndexed,
 )
 
 /** Convert a Room dictionary-tag row to the shared UniFFI record. */

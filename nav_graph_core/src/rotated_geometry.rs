@@ -101,7 +101,7 @@ fn unit(a: &RotatedGeometryPoint, b: &RotatedGeometryPoint) -> (f32, f32) {
 /// `JpDictQuad.localWidth`, `localHeight`, `xAxis`, and `yAxis`. The PC
 /// confidence is geometry-only here, so it is set to `1.0` as in the other
 /// geometry shims.
-fn to_core_box(quad: &RotatedGeometryQuad) -> jpdict_core::models::RotatedBox {
+pub(crate) fn to_core_box(quad: &RotatedGeometryQuad) -> jpdict_core::models::RotatedBox {
     to_core_box_parts(quad).0
 }
 
@@ -153,7 +153,7 @@ fn point(x: f32, y: f32) -> RotatedGeometryPoint {
 }
 
 /// Convert a PC frame back to the mobile four-corner representation.
-fn from_core_box(quad: &jpdict_core::models::RotatedBox) -> RotatedGeometryQuad {
+pub(crate) fn from_core_box(quad: &jpdict_core::models::RotatedBox) -> RotatedGeometryQuad {
     let (ox, oy) = quad.origin();
     let (xa, ya) = quad.x_axis();
     let (vx, vy) = quad.y_axis();
