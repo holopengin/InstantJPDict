@@ -1,0 +1,35 @@
+Rune — shared UI runtime (anomalyco/rune)
+=========================================
+
+Bundled as : lib/arm64-v8a/librune_overlay.so (rune_overlay cdylib) on Android;
+             linked into the PC `instantjpdict` binary on desktop.
+Source     : https://github.com/anomalyco/rune — `dev` branch, pinned at
+             da556304d781a9a112eefec58b3aa16693ff5bbb (rune_overlay/Cargo.toml
+             and the PC root Cargo.toml)
+Licence    : MIT (Copyright (c) 2026 Anomaly)
+             Full licence text: ../texts/rust/rune-LICENSE
+             Third-party notices: ../texts/rust/rune-THIRD_PARTY_NOTICES.md
+
+Rune is the declarative UI runtime behind the OCR overlay and the app screens
+on both platforms. Its workspace crates (`rune`, `rune-core`, `rune-render`,
+`rune-text`, …) publish no per-crate licence file; the crate rows in this index
+point at the repository-root MIT licence text. `rune-text` also bundles Inter
+and IBM Plex Mono under OFL-1.1; those font licence files ship alongside as
+`rune-Inter-LICENSE.txt` and `rune-IBMPlexMono-LICENSE.txt`. Rune's own
+`THIRD_PARTY_NOTICES.md` records the remaining bundled assets and upstream
+notices; the vendored resvg/tiny-skia-path licences are shipped as
+`rune-resvg-LICENSE-MIT` and `rune-tiny-skia-path-LICENSE`.
+
+The same pinned revision patches the crates.io forks of `wgpu`, `winit`,
+`sctk-adwaita`, `parley_engine`, `wgpu-hal` and `naga`; each patched fork's
+own licence text is listed under its crate entry, and the complete
+normal-dependency closure is reproduced in this index as one row per crate
+(from `cargo metadata --locked --filter-platform aarch64-linux-android` over
+rune_overlay/Cargo.lock).
+
+AccessKit, jni, ndk and the other transitive crates that publish only a
+Cargo.toml licence field (no file in the crate) are attributed with the
+canonical MIT and Apache-2.0 texts in ../texts/mit.txt and
+../texts/apache-2.0.txt (and ../texts/ofl-1.1.txt for OFL-only data). All
+third-party Rune dependencies are enumerated row-by-row in the generated Rust
+section.

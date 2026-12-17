@@ -55,6 +55,13 @@ This project was also heavily inspired by the **Yomitan** hover dictionary, uses
 and ingests its dictionary format:
 - [Yomitan Repository](https://github.com/yomidevs/yomitan)
 
+The shared overlay and app UI run on the **Rune** UI runtime
+([anomalyco/rune](https://github.com/anomalyco/rune), MIT); its licence and
+third-party notices, along with the bundled fonts, models, dictionary data
+and Rust dependency licences, ship in the app under **MainActivity →
+Licenses** (source texts in `app/src/main/assets/licenses/`; see
+[docs/licenses.md](docs/licenses.md)).
+
 
 ## License
 This project is licensed under the AGPL-v3 License. See the [LICENSE](LICENSE) file for details.

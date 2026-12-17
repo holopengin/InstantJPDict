@@ -11,13 +11,21 @@ The licences and attribution these datasets require are shipped in the APK too �
 see [licenses.md](licenses.md) and the **Licenses** button on the main screen
 (#70). Each `PROVENANCE.txt` below is the source of the corresponding entry there.
 
-## Pitch accents — `pitch/kanjium_pitch_accents.zip`
+## Pitch accents — `dictionaries/kanjium_pitch_accents.zip`
 
 Yomitan term-meta-bank v3 dictionary of Tokyo pitch accents, in-app behind the
 **Display pitch accent** switch on the main screen (see #43). Vendored and
 installed at startup, needing no network. It is deliberately **not** a
 dictionary catalog row (#71): it installs itself, so there is nothing for the
 user to install, and the catalog is only for downloads.
+
+The asset sits under `assets/dictionaries/` on both platforms: the Android APK
+ships `app/src/main/assets/dictionaries/kanjium_pitch_accents.zip` and the PC
+build ships `assets/dictionaries/kanjium_pitch_accents.zip`, mirrored
+byte-for-byte by `tools/sync_ppocr_core.sh` in the PC repo. The shared
+`jpdict_core::data::bundled` module owns the install rule on both platforms
+(Android materialises the APK asset to app files and calls the same
+`ensure_bundled_dictionaries` API).
 
 | | |
 |---|---|
@@ -52,32 +60,32 @@ what `PROVENANCE.txt` and #70 are for).
 ### Built-in, not user-editable
 
 The pitch dictionary is installed as a **built-in** dictionary
-(`dictionary_meta.builtIn`). Built-ins are app data rather than user data:
+(`dictionary_meta.built_in`). Built-ins are app data rather than user data:
 
 - it does not appear in **Manage Dictionaries** — nothing to reorder, nothing
   to delete;
 - there is no delete path for it;
-- the app installs it automatically at startup whenever none is present, so the
+- the shared core installs it automatically at startup whenever no completed
+  built-in (or user-installed copy of the same title family) is present, so the
   presence check doubles as self-repair after a wiped or corrupted database.
 
-There is no install/reinstall button: `builtIn` is the **completion marker**,
-set only after every entry is written, and the startup check looks exactly at
-it. So a database wipe, a corrupted row and an import killed part-way all
-present as "no built-in dictionary" and are repaired on the next launch. A
-plain presence check on the title would have treated a partial import as done,
-and a button was only needed to paper over that.
+`built_in` is the **completion marker**, set only after every entry is written,
+and the startup check looks at the stable title family and the catalog id. So a
+database wipe, a corrupted row and an import killed part-way all present as
+"not installed" and are repaired on the next launch — a half-built row carrying
+the bundled catalog id is retried. A plain presence check on the title would
+have treated a partial import as done, and a button was only needed to paper
+over that.
 
-`builtIn` was added in schema version 4 with a hand-written migration. Note that
-the database is otherwise configured with
-`fallbackToDestructiveMigration(dropAllTables = true)`, which would have silently
-wiped every user-imported dictionary on upgrade — the migration exists to prevent
-exactly that.
+### Installation never replaces a user copy
 
-### Installation is idempotent
-
-`DictionaryImporter.importBundledAsset` deletes any existing dictionary with the
-same title before importing, so re-running it repairs the install rather than
-stacking a second copy of all 124k rows.
+The bundled install follows the desktop rule shared by both platforms
+(`jpdict-core` `data::bundled`): a completed built-in is skipped, and a
+user-installed dictionary of the same title family (a different catalog id) is
+left alone rather than deleted or overwritten. The user's own copy wins; the
+pitch feature works from any imported pitch dictionary. There is no schema
+migration story to preserve: `jpdict-core` creates one fresh database schema
+and does not read the old Room database.
 
 ### A note on the source data
 

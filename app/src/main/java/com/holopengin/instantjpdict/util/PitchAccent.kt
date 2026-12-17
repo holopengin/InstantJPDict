@@ -29,10 +29,10 @@ object PitchAccent {
      * Pitch dictionary vendored in the APK assets (#43), installed as a
      * built-in: it never appears in the dictionary manager and cannot be
      * deleted. Built by tools/build_pitch_dict.py from the pinned Kanjium
-     * revision; see pitch/PROVENANCE.txt next to it for source, license and
-     * SHA-256.
+     * revision; see dictionaries/PROVENANCE.txt next to it for source,
+     * license and SHA-256.
      */
-    const val BUNDLED_ASSET = "pitch/kanjium_pitch_accents.zip"
+    const val BUNDLED_ASSET = "dictionaries/kanjium_pitch_accents.zip"
 
     fun isEnabled(ctx: Context): Boolean =
         ctx.getSharedPreferences(OcrEngine.PREFS_NAME, Context.MODE_PRIVATE)

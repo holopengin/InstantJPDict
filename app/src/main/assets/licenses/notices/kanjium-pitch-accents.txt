@@ -1,7 +1,8 @@
 Kanjium pitch accents — CC BY-SA 4.0 attribution
 ================================================
 
-Bundled as   : app/src/main/assets/pitch/kanjium_pitch_accents.zip
+Bundled as   : app/src/main/assets/dictionaries/kanjium_pitch_accents.zip
+               (PC: assets/dictionaries/kanjium_pitch_accents.zip)
                124,134 entries, Yomitan term-meta-bank v3 format, used for the
                "Show pitch accent in dictionary popup" feature (issue #43).
 Source       : Kanjium Pitch Accents — https://github.com/mifunetoshiro/kanjium
@@ -15,8 +16,8 @@ Attribution  : "Pitch accent data from the Kanjium Pitch Accents project
 
 Share-alike: the dictionary built from that data is itself distributed under
 CC BY-SA 4.0; the conversion is by tools/build_pitch_dict.py and its provenance
-sidecar (app/src/main/assets/pitch/PROVENANCE.txt) records the source, pinned
-revision, licence and the artifact's SHA-256.
+sidecar (dictionaries/PROVENANCE.txt) records the source, pinned revision,
+licence and the artifact's SHA-256.
 
 Where the licence was verified
 ------------------------------

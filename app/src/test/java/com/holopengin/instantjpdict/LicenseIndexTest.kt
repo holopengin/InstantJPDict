@@ -90,6 +90,8 @@ class LicenseIndexTest {
             "OpenMP",                   // libomp.so from the NDK
             "Noto Sans JP",             // #84 bundled overlay font, OFL-1.1
             "Noto Serif JP",            // #84 bundled overlay font, OFL-1.1
+            "rune_overlay",             // Rune UI runtime in librune_overlay.so
+            "Rune",                     // shared UI runtime, MIT
         )
         expected.forEach { name ->
             assertTrue(
@@ -148,6 +150,7 @@ class LicenseIndexTest {
             "licenses/texts/unicode-licence-v3.txt" to "UNICODE LICENSE V3",
             "licenses/texts/edrdg-licence.txt" to "ELECTRONIC DICTIONARY RESEARCH",
             "licenses/texts/ofl-1.1.txt" to "SIL OPEN FONT LICENSE",
+            "licenses/texts/mit.txt" to "MIT License",
         )
         markers.forEach { (path, marker) ->
             val body = text(path)
@@ -208,6 +211,43 @@ class LicenseIndexTest {
             assertTrue("'$name' notice does not record the vert/vrt2 check",
                 notice.contains("vert/vrt2"))
         }
+    }
+
+    @Test
+    fun the_rune_runtime_and_its_transitive_closure_are_attributed() {
+        val runeHost = entry("rune_overlay")
+        assertTrue("rune_overlay is not labelled MIT: ${runeHost.license}",
+            runeHost.license.contains("MIT"))
+        assertTrue("rune_overlay does not ship Rune's MIT text: ${runeHost.textFiles}",
+            runeHost.textFiles.contains("licenses/texts/rust/rune-LICENSE"))
+        val notice = text(runeHost.noticeFile!!)
+        assertTrue("Rune notice does not name the project", notice.contains("Rune"))
+        assertTrue("Rune notice does not name the upstream repo",
+            notice.contains("anomalyco/rune"))
+        assertTrue("Rune notice does not state the pinned rev",
+            notice.contains("da556304d781a9a112eefec58b3aa16693ff5bbb"))
+        assertTrue("Rune notice does not state MIT", notice.contains("MIT"))
+
+        // The transitive closure comes from rune_overlay/Cargo.lock, including
+        // patched forks and crates with no published licence file.
+        listOf("rune", "rune-text", "parley_engine", "wgpu", "winit", "naga",
+            "accesskit", "taffy", "zune-inflate")
+            .forEach { name ->
+                val crate = entries.firstOrNull { it.name == name && it.version != null }
+                    ?: error("no Rust crate row for '$name'")
+                assertTrue("$name has no licence text: ${crate.textFiles}",
+                    crate.textFiles.isNotEmpty())
+            }
+        val accesskit = entries.first { it.name == "accesskit" && it.version != null }
+        assertTrue("canonical MIT/Apache fallback missing for accesskit: ${accesskit.textFiles}",
+            accesskit.textFiles.containsAll(listOf(
+                "licenses/texts/mit.txt", "licenses/texts/apache-2.0.txt",
+            )))
+        val runeRow = entries.first { it.name == "rune" && it.version != null }
+        assertTrue("Rune row lacks its third-party notices: ${runeRow.textFiles}",
+            runeRow.textFiles.contains("licenses/texts/rust/rune-THIRD_PARTY_NOTICES.md"))
+        assertTrue("Rune row lacks its own MIT licence",
+            runeRow.textFiles.contains("licenses/texts/rust/rune-LICENSE"))
     }
 
     @Test

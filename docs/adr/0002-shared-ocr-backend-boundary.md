@@ -1,61 +1,90 @@
-# 0002 — Shared OCR backend boundary between Android and PC
+# 0002 — Shared Rust core boundary between Android and PC
 
-Status: accepted · 2026-11-07
+Status: accepted · 2026-12-17 (supersedes the 2026-11-07 boundary decision)
 
 ## Context
 
-InstantJPDict (Android) and InstantJPDictPC (desktop, Rune) run the same
-PP-OCRv6 models and the same kana small/large model. The desktop repo also
-owns the UI-free Rust pipeline (`jpdict-core`) that the Android app consumes
-through the `nav_graph_core` UniFFI shim.
-
-The sharing has two opposite source-of-truth directions:
-
-- **native cores and assets:** mobile is authoritative; PC mirrors
-  `ppocr_ncnn_core`, `kana_size_core`, the model directories, and the shared
-  pipeline data.
-- **pure Rust pipeline:** PC is authoritative; Android pins a `jpdict-core`
-  git rev and delegates decode/placement/reading-order/lookup/formatting
-  through `nav_graph_core`.
-
-The mirror was manual and drifted: the core sync check failed on a stale
-comment, the PC ncnn pin still named the pre-rename `vgf89` account, the
-Android `jpdict-core` pin was 18 commits behind, and the Android conformance
-corpus was 8 cases behind PC. None of these were caught by CI because neither
-repo had a workflow.
+InstantJPDict (Android) and InstantJPDictPC (desktop, Rune) are two hosts of
+one Japanese OCR and lookup pipeline. The earlier boundary kept the native
+OCR kernels and assets mirrored mobile → PC while leaving the pure pipeline
+and state in two independent implementations; that split drifted (stale
+copies, divergent char-placement/reading-order/gap logic, and a conformance
+corpus behind PC). The hosts still differ where the platform differs:
+capture, accessibility/window hosting, input and IME, and image presentation.
 
 ## Decision
 
-**Keep the three-layer boundary, and enforce the two mirrors.**
+**`jpdict-core` is the single implementation of the UI-free pipeline, data
+model, state and settings. Platform hosts keep only I/O and presentation
+seams.** The old three-layer split is replaced by:
 
-1. **Shared native kernels and models.** `ppocr_ncnn_core.{h,cpp}` and
-   `kana_size_core.{h,cpp}`, the PP-OCR/kana models, and the shared pipeline
-   data are byte-identical mirrors. `tools/sync_ppocr_core.sh` (PC repo) is
-   the single checker/updater; `.githooks/pre-commit` and the
-   `shared-ocr-sync` workflows in both repos run `--check`.
-2. **Shared pure Rust pipeline.** `jpdict-core` remains the PC-owned source
-   of truth. Android consumes it at a pinned rev; a bump updates
-   `nav_graph_core/Cargo.toml` + `Cargo.lock` and rebuilds the `.so`/bindings.
-3. **Platform I/O and hot pixel loops stay per-platform.** Capture/decoding,
-   `Bitmap`/`Canvas` scaling, det/rec pixel packing, and long-line inference
-   orchestration are not moved into `jpdict-core`. They are bound to each
-   platform's image type, and crossing full pixel/logit buffers per line over
-   UniFFI costs more than the duplicated code.
+1. **Shared core (`jpdict-core`, PC repo).** The pure Rust algorithm and data
+   surface lives in one crate: OCR pre/post-processing, rotated geometry,
+   reading order, char boxes/char placement, CTC decode, kana-size correction,
+   blank-gap detection, furigana/ruby rules, OOV candidates, nav-graph
+   construction, pitch/ruby formatting, lookup/deinflection and dictionary
+   formatting; the SQLite data layer (Yomitan import, catalog, bookmarks);
+   app settings; bundled-asset install rules; and the shared overlay session
+   state machine and pure screen-text layout. The crate has no UI, capture,
+   Rune or platform types. Its C++ `native` feature binds the shared PP-OCRv6
+   and kana ncnn kernels; its `db`/`download` features own the dictionary
+   store and verified catalog downloads.
+2. **Thin platform shells.** Android's `nav_graph_core` crate exposes the
+   shared surface through UniFFI (`nav_graph_core.kt`, sanitised by
+   `tools/patch_uniffi_string_sanitise.py`); its `rune_overlay` cdylib hosts
+   the shared Rune UI and JNI lifecycle. The PC binary consumes `jpdict-core`
+   and `jpdict-ui` directly. Both hosts own bitmap capture/decode, window or
+   accessibility-service lifecycle, input/IME handling, clipboard/file
+   pickers and Rune surface integration — the code that is genuinely bound to
+   the platform and cheap to keep thin.
+3. **One shared Rune UI.** `jpdict-ui` (ADR 0003) owns the overlay, lookup
+   panels, alternatives, neighbour strip, app screens and theme for both
+   hosts. Hosts inject only window/surface and platform-I/O seams.
 
-**Do not introduce a shared repo or submodule for the two C++ files.** The
-mirror is now enforced automatically; the friction that would justify a
-submodule is gone.
+### Source-of-truth and enforcement
+
+- **Native cores, models and shared assets: mobile → PC.** The C++
+  `{ppocr_ncnn,kana_size}_core.{h,cpp}`, PP-OCRv6/kana models, shared
+  pipeline data, canonical overlay fonts (`fonts/`), the bundled pitch zip
+  (`assets/dictionaries/`), and the mobile licence/notice tree are mirrored
+  byte-for-byte by `tools/sync_ppocr_core.sh --check` (PC repo), run by both
+  pre-commit hooks and both `shared-ocr-sync` workflows. PC-only licence
+  extras are preserved; mobile files must match.
+- **Conformance corpus: PC → mobile.** `tests/conformance/cases/*.json` and
+  `tests/conformance/images/*` are the single corpus; `--update` mirrors them
+  into the Android test resources and rewrites `PIN.txt` (case/image counts
+  and hashes plus the PC source commit). The Android runner reads the copied
+  cases; Android-manual kinds are listed explicitly in the runner, never
+  silently skipped.
+- **`jpdict-core` and published PC changes: PC → mobile.** Android pins
+  `jpdict-core` by git rev in `nav_graph_core/Cargo.toml` and
+  `Cargo.lock`; a PC change lands, then the pin is bumped and the shim and
+  bindings are regenerated.
+- **Rune revision and patches: shared.** The PC root `Cargo.toml` and
+  Android `rune_overlay/Cargo.toml` must pin the same `anomalyco/rune` rev and
+  the same `[patch.crates-io]` fork set at that rev; `tools/check_rune_pin.sh`
+  enforces this inside the sync check.
+- **One corpus, one shared docs tree.** The pipeline invariants under
+  `docs/pipeline/` and the conformance format/tolerances live in the PC repo;
+  Android keeps its conformance README pointing at the generated `PIN.txt`
+  and does not fork the prose.
 
 ## Consequences
 
-- **Merge order is mobile-first.** The PC sync check requires
-  `app/src/main/cpp/kana_size_core.{h,cpp}` and the shared assets to exist in
-  Android `master`, so the Android change must land before the PC change.
-- The duplicated pre/post stages (det letterbox, rec input packing, long-line
-  stitch) remain two implementations, pinned by `tests/conformance` and the
-  synth parity tests. If a parity bug originates in one of them, move **that
-  stage** into `jpdict-core`; do not port the whole pipeline at once.
-- A core/asset change must land in Android first. A `jpdict-core` change must
-  land in PC first and then be consumed by an Android rev bump.
-- CI now checks the mirrors on every push/PR, so a stale copy fails a build
-  instead of waiting for a parity test to notice.
+- A pipeline or data/state bug is fixed once in `jpdict-core` and reaches
+  both hosts after the Android pin bump — no parallel Kotlin/Rust copies to
+  drift. Parity bugs add a case to the PC conformance corpus; the mobile copy
+  is refreshed by the sync script.
+- A native-core, model, font, pitch, or shared-asset change must land in the
+  Android repo first; the PC mirror and its CI fail until it does. A
+  `jpdict-core` change must land in PC first, then its rev pin is bumped in
+  Android.
+- Platform shells stay deliberately small: Android keeps CameraX/accessibility
+  capture, JNI lifecycle, IME insets and keycodes; PC keeps KWin/ScreenShot2
+  capture, windowing, file dialogs and desktop key mapping. Both consume the
+  same `jpdict-ui` rendering and `jpdict-core` state.
+- No shared repo or git submodule is introduced: the two-way mirrors and pin
+  checks are enforced automatically by pre-commit hooks and CI.
+- The Rune `dev` revision is never rewritten while pre-release; both
+  manifests move together and its vendored Kotlin bindings and licence/notice
+  bundle are refreshed with the rev.

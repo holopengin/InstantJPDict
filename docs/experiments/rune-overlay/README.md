@@ -74,13 +74,18 @@ Remaining old UI: none. The separate manual-lookup screen is a Rune app screen
 too; `DictionaryResultView` is no longer reached and is kept only as the
 behavioural reference for the card content.
 
-Known gaps / next:
+Known gaps / next (see ADR 0002/0003 for the shared-core/shared-UI target):
 
+- the shared overlay session state machine and shared `jpdict-ui` Rune UI
+  crate are replacing the per-host Kotlin/Rust state and rendering copies;
 - exact `#106` paragraph row layout (the Rune path currently splits a node's
   boxes across the union rect);
 - gamepad/volume navigation and double-tap zoom parity;
-- the share host re-runs OCR after a rotate (the old refit reused kept results);
-- Rune MIT attribution in the licence bundle.
+- the share host re-runs OCR after a rotate (the old refit reused kept results).
+
+Rune MIT attribution is in the licence bundle: the generator scans both
+`nav_graph_core/Cargo.lock` and `rune_overlay/Cargo.lock`, and the shared
+licence tree (including `notices/rune.txt`) is mirrored to PC.
 
 Verified on the Android 15 x86_64 emulator (1080x2400, 420 dpi): full-screen
 overlay appearing immediately on activation, glyph taps, lookup cards, the

@@ -55,3 +55,14 @@ adding a table would wipe every user-imported dictionary. This follows
   `importBundledAsset`, which already replaces by title.
 - The bookmark table duplicates definition text; a large collection grows the
   database by the size of its senses.
+
+## Update — shared core storage
+
+Storage now lives in the shared `jpdict_core::data::bookmarks` /
+`data::db` layer (PC repo; consumed by Android through `nav_graph_core`),
+using the same natural key `(kanji, reading, dictionary_name)`, the same
+unique index + `INSERT OR IGNORE`, and the same definition-text snapshot.
+`jpdict-core` creates the shared schema directly (no Room database, no
+migration chain); the Kotlin Room bookmark table and its migration are
+dropped rather than kept in parallel. The original decision's identity,
+snapshot and CSV rules carry over unchanged.

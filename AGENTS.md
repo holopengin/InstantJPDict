@@ -60,22 +60,32 @@ Build a debug or benchmark variant only when there is a real reason (native
 symbol triage, a benchmark run, or a bug that only reproduces outside R8), and
 say why when you deliver it. See #90 for the size history behind this choice.
 
-## Shared OCR backend
+## Shared Rust core, assets and conformance corpus
 
 `app/src/main/cpp/{ppocr_ncnn_core,kana_size_core}.{h,cpp}`, the
-`PP-OCRv6_small_ncnn/` and `kana_size/` models, and the shared pipeline assets
-are mirrored byte-for-byte into InstantJPDictPC. The check script lives in the
-PC repo (`tools/sync_ppocr_core.sh`), and the PreCommit hook here calls it when
-a sibling checkout exists:
+`PP-OCRv6_small_ncnn/` and `kana_size/` models, the shared pipeline assets,
+the canonical overlay fonts (`assets/fonts/*.ttf`), the bundled pitch
+dictionary (`assets/dictionaries/`) and the `assets/licenses/` tree are
+mirrored byte-for-byte into InstantJPDictPC. The check script lives in the PC
+repo (`tools/sync_ppocr_core.sh`), and the PreCommit hook here calls it when
+a sibling checkout exists; it also checks the shared Rune pin and patch set
+(`tools/check_rune_pin.sh`) and verifies the PC → mobile conformance copy.
 
 ```
 cd /path/to/InstantJPDictPC
 tools/sync_ppocr_core.sh --check /path/to/InstantJPDict
 ```
 
-The mobile repo is the source of truth for the native cores and assets; the PC
-repo is the source of truth for `jpdict-core`, which `nav_graph_core` consumes
-at a pinned rev. Land native-core/asset changes here first, then mirror them.
+The mobile repo is the source of truth for the native cores, models, fonts,
+pitch dictionary and shared licence tree; the PC repo is the source of truth
+for `jpdict-core`, the shared Rune UI crate `jpdict-ui`, the Rune revision
+(pinned in `rune_overlay/Cargo.toml` at the same rev + `[patch.crates-io]`
+set as PC root `Cargo.toml`), and the shared conformance corpus
+(`tests/conformance/cases` + `images`, mirrored into
+`app/src/test/resources/conformance/` with `PIN.txt`). Land native-core/asset
+changes here first; PC conformance changes are copied here by
+`sync_ppocr_core.sh --update`. `nav_graph_core/Cargo.toml`/`Cargo.lock` pin
+`jpdict-core` to a PC git rev — bump it after a PC core change lands.
 
 ## Shim bindings (generated)
 

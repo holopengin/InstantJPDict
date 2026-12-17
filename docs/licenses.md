@@ -19,9 +19,9 @@ app/src/main/assets/licenses/
   INDEX.txt                     the index the viewer reads (GENERATED)
   texts/                        licence texts, one file per licence
     apache-2.0.txt  apache-2.0-with-llvm-exception.txt  agpl-3.0.txt
-    gpl-3.0.txt  lgpl-2.1.txt  mpl-2.0.txt  bsd-3-clause-ncnn.txt
-    cc-by-sa-4.0.txt  unicode-licence-v3.txt  edrdg-licence.txt
-    rust/                       per-crate texts from the Rust closure
+    gpl-3.0.txt  lgpl-2.1.txt  mpl-2.0.txt  mit.txt  bsd-3-clause-ncnn.txt
+    cc-by-sa-4.0.txt  unicode-licence-v3.txt  edrdg-licence.txt  ofl-1.1.txt
+    rust/                       per-crate texts from the Rust closures
   notices/                      attribution/provenance, one file per component family
 app/licenses/                   generation inputs (not shipped)
   components.tsv                hand-maintained components
@@ -52,7 +52,8 @@ Three inputs, three generators. None of them is the build script: the build only
 # 1. the index — hand components + resolved runtime classpath + Rust crate list
 ./gradlew :app:generateLicenseIndex
 
-# 2. the Rust half — the crate closure of nav_graph_core, texts and rows
+# 2. the Rust half — the crate closures of nav_graph_core and rune_overlay
+#    (the Rune dev pin + its patched forks), texts and rows
 python3 tools/gen_rust_license_bundle.py        # needs cargo; any Python 3
 
 # 3. the licence texts themselves — fetched by hand, once
@@ -95,7 +96,7 @@ dependency, and every one of those was checked against its own published POM.
 | JNA 5.14.0 (`@aar`, ships `libjnidispatch.so`) | LGPL-2.1-or-later OR Apache-2.0 — Apache-2.0 elected | `texts/apache-2.0.txt`, `texts/lgpl-2.1.txt` | its POM `<licenses>`; note in `notices/jna.txt` |
 | ncnn (fork `holopengin/ncnn@44d6b005`, upstream `Tencent/ncnn`) | BSD-3-Clause | `texts/bsd-3-clause-ncnn.txt` | `LICENSE.txt` at the pinned commit, fetched 2026-11-07 |
 | PP-OCRv6 small det + rec models + `vocab.json` | Apache-2.0 | `texts/apache-2.0.txt` | HF model cards `PaddlePaddle/PP-OCRv6_small_{det_onnx,rec_safetensors}`: `license: apache-2.0` |
-| kana-size model `nb_all` | **unstated** | none — notice only | gap recorded in `notices/kana-size-model.txt`; training corpora attributed |
+| kana-size model `nb_all` | CC BY-SA 4.0 (weights; code AGPL-3.0) | `texts/cc-by-sa-4.0.txt` | licence assigned by the app author to the trained weights, matching the Wikipedia half of the corpus (Aozora is public domain); see `notices/kana-size-model.txt` |
 | char n-gram `char_lm.bin` | public domain (Aozora Bunko) | none needed | `assets/lm/PROVENANCE.txt` |
 | KRADFILE components `krad_components.txt` | CC BY-SA 4.0 (EDRDG) | `texts/cc-by-sa-4.0.txt`, `texts/edrdg-licence.txt` | `edrdg.org/edrdg/licence.html`, shipped in full |
 | Kanjium pitch accents `kanjium_pitch_accents.zip` | CC BY-SA 4.0 | `texts/cc-by-sa-4.0.txt` | upstream `LICENSE.txt` at the pinned commit |
@@ -103,7 +104,8 @@ dependency, and every one of those was checked against its own published POM.
 | JMdict oK/rK tags (same table) | CC BY-SA 4.0 (EDRDG) | `texts/cc-by-sa-4.0.txt`, `texts/edrdg-licence.txt` | EDRDG licence statement |
 | Historical kana sound-change rules (#81) | Public domain (著作権法第13条第2号) | none needed — notice only | 文化庁 内閣告示 昭和21年第33号「現代かなづかい」/ 昭和61年第1号「現代仮名遣い」, URLs in `notices/historical-kana-sound-changes.txt` |
 | Yomichan/Yomitan deinflection rules `deinflect.json` | GPL-3.0-only | `texts/gpl-3.0.txt` | JSON-identical to upstream `ext/data/deinflect.json`; `yomidevs/yomitan` is GPL-3.0 |
-| `libnav_graph_core.so` — 67-crate Rust closure (uniffi and friends) | per crate; MPL-2.0 for the uniffi family, MIT/Apache-2.0 otherwise | `texts/mpl-2.0.txt` + each crate's own licence file in `texts/rust/` | `cargo metadata` over the pinned `Cargo.lock`; texts copied from the crates' published sources |
+| `libnav_graph_core.so` — 182-crate normal-dependency closure (uniffi and friends) | per crate; MPL-2.0 for the uniffi family, MIT/Apache-2.0 otherwise | `texts/mpl-2.0.txt` + each crate's own licence file in `texts/rust/` | `cargo metadata` over the pinned `nav_graph_core/Cargo.lock`; texts copied from the crates' published sources |
+| `lib/arm64-v8a/librune_overlay.so` — Rune `dev` @ `da556304d781a9a112eefec58b3aa16693ff5bbb` + 195-crate normal-dependency closure (patched wgpu/winit/sctk-adwaita/parley_engine/wgpu-hal/naga forks included) | per crate; MIT for Rune, MIT/Apache-2.0 for AccessKit/jni/ndk etc., OFL-1.1 for Rune's bundled fonts | `texts/rust/rune-LICENSE`, `texts/rust/rune-THIRD_PARTY_NOTICES.md`, `texts/mit.txt`, `texts/apache-2.0.txt` + per-crate texts in `texts/rust/` | `cargo metadata` over the pinned `rune_overlay/Cargo.lock`; Rune workspace crates use the repository-root MIT `LICENSE`; crates publishing no licence file at all use the canonical MIT/Apache/OFL texts |
 | `libomp.so` (LLVM OpenMP runtime from the NDK toolchain) | Apache-2.0 WITH LLVM-exception | `texts/apache-2.0-with-llvm-exception.txt` | LLVM's `LICENSE.TXT`; `libomp.so` packaged from NDK 28.2.13676358 |
 | Noto Sans JP `fonts/NotoSansJP-Regular.ttf` (overlay face, #84) | OFL-1.1 | `texts/ofl-1.1.txt` | `google/fonts ofl/notosansjp/NotoSansJP[wght].ttf`, sha256 `c2f3b4d4…`; static Regular instance via fontTools `varLib.instancer wght=400`; `vert`/`vrt2` verified with fontTools |
 | Noto Serif JP `fonts/NotoSerifJP-Regular.ttf` (overlay face, #84) | OFL-1.1 | `texts/ofl-1.1.txt` | `google/fonts ofl/notoserifjp/NotoSerifJP[wght].ttf`, sha256 `2fd527ba…`; static Regular instance via fontTools `varLib.instancer wght=400`; `vert`/`vrt2` verified with fontTools |
@@ -120,6 +122,7 @@ files whose wording the index's labels are asserting):
 | `gpl-3.0.txt` | `https://www.gnu.org/licenses/gpl-3.0.txt` |
 | `lgpl-2.1.txt` | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt` |
 | `mpl-2.0.txt` | `https://www.mozilla.org/media/MPL/2.0/index.txt` |
+| `mit.txt` | `https://opensource.org/license/mit` (the standard MIT template, used only for crates whose Cargo.toml declares MIT but publishes no licence file; Rune's own copyright text is `texts/rust/rune-LICENSE`) |
 | `bsd-3-clause-ncnn.txt` | `https://raw.githubusercontent.com/holopengin/ncnn/44d6b005.../LICENSE.txt` |
 | `cc-by-sa-4.0.txt` | `https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt` |
 | `unicode-licence-v3.txt` | `https://www.unicode.org/license.txt` |
@@ -187,20 +190,28 @@ test run by `OverlayFontTest`, which parses the committed sfnt/GSUB headers.
 
 ## Known gaps
 
-- **The kana-size model's own terms are unstated.** Its provenance says "see the
-  model author's INTERFACE_NB.md", which is not in this repository, so no licence
-  text is shipped for the weights and the index labels that entry `Unstated in-repo`.
-  The training corpora (Aozora, ja Wikipedia) *are* attributed, because that
-  attribution is required regardless.
 - **The deinflection table has no upstream revision pin.** `deinflect.json` is
   JSON-identical to `FooSoft/yomichan`'s `ext/data/deinflect.json` at master as of
   2026-09-13 (verified by comparing all 36 groups), and the project README credits
   Yomitan's rule files, but no commit hash for the source is recorded in this repo.
   The notice states exactly what was verified and when.
 - **The Rust crate list is as wide as `cargo metadata` reports.** It includes the
-  normal-dependency closure, which pulls in uniffi's `cli`/bindgen support crates
-  that the shipped shared object probably does not reference. Over-attribution is
-  the safe direction and the notice says so.
+  normal-dependency closure for both shipped Rust libraries: `nav_graph_core`
+  (182 crates, including uniffi's `cli`/bindgen support crates that the shipped
+  shared object probably does not reference) and `rune_overlay` (195 crates,
+  including the complete Rune workspace and its patched forks). Over-attribution
+  is the safe direction and the notices say so. Where the two closures resolve
+  the same crate at different versions (for example `bytes@1.12.1` and
+  `bytes@1.12.2`), the generated display name carries `@version` so index names
+  stay unique in the viewer.
+- **Some crates publish only a Cargo.toml licence field.** Rune's workspace
+  crates carry no per-crate licence file (their MIT licence is the repository
+  root `LICENSE`); AccessKit, jni, ndk and a few others publish no file at all,
+  so they reference the canonical MIT/Apache/OFL texts in `texts/` according to
+  their declared SPDX expression. Rows labelled exactly `Apache-2.0` also
+  reference the canonical `texts/apache-2.0.txt` beside the crate's own copy
+  (many published copies trim the appendix); the generator fails on any crate
+  with an unresolvable licence rather than silently omitting it.
 - **Licence labels are not SPDX expressions throughout.** The hand rows use readable
   labels (`CC-BY-SA-4.0`); the generated Maven and Rust rows carry `group:artifact`
   ids and SPDX expressions respectively. A future cleanup could normalise all three

@@ -5,8 +5,8 @@ Source : https://github.com/mifunetoshiro/kanjium
          data/source_files/raw/accents.txt
 License: CC BY-SA 4.0 (see the repo's LICENSE.txt). Redistribution of the
          produced zip must carry attribution and the same license; this script
-         writes pitch/PROVENANCE.txt beside the artifact for that purpose, and
-         #70 surfaces the notices in-app.
+         writes dictionaries/PROVENANCE.txt beside the artifact for that purpose,
+         and #70 surfaces the notices in-app.
 
 Input format (tab separated, one record per line):
     <term> \t <reading> \t <position>[,<position>...]
@@ -20,7 +20,7 @@ Output: a Yomitan term-meta-bank v3 zip:
 
 Usage:
     python3 tools/build_pitch_dict.py accents.txt
-    # -> app/src/main/assets/pitch/kanjium_pitch_accents.zip (+ PROVENANCE.txt)
+    # -> app/src/main/assets/dictionaries/kanjium_pitch_accents.zip (+ PROVENANCE.txt)
 
 Deterministic: same input -> byte-identical output (sorted keys, fixed
 separators, no timestamps), so a vendored copy can be hash-verified and a
@@ -45,7 +45,7 @@ SOURCE_LICENSE = "CC BY-SA 4.0"
 DICTIONARY_TITLE = "Kanjium Pitch Accents"
 
 # Vendored straight into the APK so the feature needs no network or file picker.
-DEFAULT_OUTPUT = "app/src/main/assets/pitch/kanjium_pitch_accents.zip"
+DEFAULT_OUTPUT = "app/src/main/assets/dictionaries/kanjium_pitch_accents.zip"
 PROVENANCE_FILENAME = "PROVENANCE.txt"
 POSITION_HINT_RE = re.compile(r"^(?:\([^)]*\))?\s*(\d+)$")
 
