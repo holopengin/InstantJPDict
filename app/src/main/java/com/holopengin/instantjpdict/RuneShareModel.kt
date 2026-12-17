@@ -476,6 +476,7 @@ internal class RuneShareModel(
             toast = toast,
             panel = panel,
             showBack = true,
+            showDiff = OverlayDiff.showButton(context),
         )
     }
 

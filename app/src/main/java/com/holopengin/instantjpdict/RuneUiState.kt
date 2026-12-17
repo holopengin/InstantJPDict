@@ -21,6 +21,7 @@ internal data class RuneUiState(
     val toast: String?,
     val panel: String?,
     val showBack: Boolean = false,
+    val showDiff: Boolean = false,
 )
 
 internal data class RuneLine(

@@ -27,6 +27,7 @@ internal class RuneAppModel(
     private var denialShown = false
     private var serif = OverlayFont.face(activity) == OverlayFont.FACE_SERIF
     private var pitch = PitchAccent.isEnabled(activity)
+    private var diffButton = OverlayDiff.showButton(activity)
     private var modal: RuneAppNode? = null
     private var modalKind: String? = null
     private var screen = "home"
@@ -127,6 +128,7 @@ internal class RuneAppModel(
             children = listOf(
                 RuneAppNode.switch("serif", "Serif overlay font", serif),
                 RuneAppNode.switch("pitch", "Display pitch accent", pitch),
+                RuneAppNode.switch("diffButton", "Overlay diff button", diffButton),
                 RuneAppNode.row("gamepad", "Gamepad controls"),
                 RuneAppNode.row("licenses", "Licenses & attribution"),
                 RuneAppNode.row("debug", "Debug settings"),
@@ -202,6 +204,12 @@ internal class RuneAppModel(
                 pitch = !pitch
                 PitchAccent.setEnabled(activity, pitch)
                 Log.d("MainActivity", "pitch_accent_enabled=$pitch")
+                push()
+            }
+            "diffButton" -> {
+                diffButton = !diffButton
+                OverlayDiff.setShowButton(activity, diffButton)
+                Log.d("MainActivity", "overlay_diff_button=$diffButton")
                 push()
             }
             "gamepad" -> gamepad.open()

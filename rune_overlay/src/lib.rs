@@ -59,6 +59,7 @@ struct UiState {
     toast: Option<String>,
     panel: Option<String>,
     show_back: bool,
+    show_diff: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -239,7 +240,12 @@ impl State {
         }
         let alternatives_changed = ui.alternatives.as_ref().map(|a| (a.line, a.char))
             != self.ui.alternatives.as_ref().map(|a| (a.line, a.char));
+        let diff_button = ui.show_diff;
         self.ui = ui;
+        // Turning the setting off hides the button and leaves the diff view.
+        if !diff_button {
+            self.diff = false;
+        }
         if reset_camera {
             self.camera = Camera::default();
             self.pan_start = None;
@@ -1517,30 +1523,32 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     // OCR error-spotting view: the scan in blue ink with the red transcription
     // multiplied over it, so where they agree the colour cancels to black and
     // a disagreement stands out as red (OCR) or blue (scan).
-    root = root.child(
-        el()
-            .role("button")
-            .label("Toggle OCR diff view")
-            .pin(
-                None,
-                Some(top + 6.0),
-                Some(12.0 + safe[1].max(0.0)),
-                None,
-            )
-            .size(58.0, 40.0)
-            .radius(20.0)
-            .fill(if s.diff { t.indicator } else { t.card })
-            .center()
-            .on_press(|s: &mut State, tx: &mut rune::Tx| {
-                s.toggle_diff();
-                tx.wake_after(Duration::ZERO);
-            })
-            .child(
-                text("Diff")
-                    .font(TextStyle::new(13.0, 600.0))
-                    .color(if s.diff { rune::Color::WHITE } else { t.text }),
-            ),
-    );
+    if s.ui.show_diff {
+        root = root.child(
+            el()
+                .role("button")
+                .label("Toggle OCR diff view")
+                .pin(
+                    None,
+                    Some(top + 6.0),
+                    Some(12.0 + safe[1].max(0.0)),
+                    None,
+                )
+                .size(58.0, 40.0)
+                .radius(20.0)
+                .fill(if s.diff { t.indicator } else { t.card })
+                .center()
+                .on_press(|s: &mut State, tx: &mut rune::Tx| {
+                    s.toggle_diff();
+                    tx.wake_after(Duration::ZERO);
+                })
+                .child(
+                    text("Diff")
+                        .font(TextStyle::new(13.0, 600.0))
+                        .color(if s.diff { rune::Color::WHITE } else { t.text }),
+                ),
+        );
+    }
 
     if !s.ui.status.is_empty() {
         let status_y = if at_top {

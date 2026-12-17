@@ -52,14 +52,16 @@ Implemented in Rune:
   the accessibility service ignores the IME's own full-screen window event, so
   opening the keyboard does not close the overlay;
 - back button that closes one layer, Escape/arrow keys, status and toasts;
-- OCR error-spotting view (the `Diff` button at the top-right): the captured page is
+- OCR error-spotting view (off by default; `Settings -> Overlay diff button` shows the
+  `Diff` button at the top-right): the captured page is
   tinted to blue ink on white paper and the recognised transcription is drawn
   over it in pure red with multiply blending. Where the two agree the colour
   cancels to black; a missed character stays blue and a wrong one shows red
   (or red beside blue), so transcription errors stand out at a glance. The
   transcription uses Rune's own font, not the scanned book's face, so matching
   glyphs still carry small shape fringes; the mode is per overlay session and
-  also hides the selection highlight.
+  also hides the selection highlight. The button's visibility is the only persisted
+  part; diff mode itself is per overlay session.
 
 - `#106` tree routing: node-backed lines are installed as glyph lines
   (`fromScreenText = true`), with an approximate per-character box split.

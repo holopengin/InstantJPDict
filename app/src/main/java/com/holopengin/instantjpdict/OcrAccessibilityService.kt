@@ -1192,6 +1192,7 @@ class OcrAccessibilityService : AccessibilityService() {
             toast = runeToast,
             panel = runePanel,
             showBack = false,
+            showDiff = OverlayDiff.showButton(this),
         )
     }
 
