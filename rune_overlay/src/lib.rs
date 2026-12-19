@@ -758,7 +758,7 @@ fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
         fit_mode: GlyphFitMode::Mobile,
         screenshot_alpha: None,
         side_column_width: if landscape {
-            viewport_w * 0.4
+            viewport_w * 0.3
         } else {
             theme::sheet::SIDE_COLUMN_WIDTH
         },
