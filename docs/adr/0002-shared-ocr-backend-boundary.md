@@ -62,10 +62,12 @@ seams.** The old three-layer split is replaced by:
   `jpdict-core` by git rev in `nav_graph_core/Cargo.toml` and
   `Cargo.lock`; a PC change lands, then the pin is bumped and the shim and
   bindings are regenerated.
-- **Rune revision and patches: shared.** The PC root `Cargo.toml` and
-  Android `rune_overlay/Cargo.toml` must pin the same `anomalyco/rune` rev and
-  the same `[patch.crates-io]` fork set at that rev; `tools/check_rune_pin.sh`
-  enforces this inside the sync check.
+- **Rune revision and zero-patch rule: shared.** The PC root `Cargo.toml`,
+  `jpdict-ui/Cargo.toml` and Android `rune_overlay/Cargo.toml` must pin the
+  same `anomalyco/rune` rev. Rune ships zero vendored crates and requires no
+  `[patch.crates-io]` entries in downstream workspaces, so all manifests keep
+  the patch set empty; `tools/check_rune_pin.sh` enforces this inside the sync
+  check.
 - **One corpus, one shared docs tree.** The pipeline invariants under
   `docs/pipeline/` and the conformance format/tolerances live in the PC repo;
   Android keeps its conformance README pointing at the generated `PIN.txt`

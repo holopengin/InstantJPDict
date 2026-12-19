@@ -224,22 +224,23 @@ class LicenseIndexTest {
         assertTrue("Rune notice does not name the upstream repo",
             notice.contains("anomalyco/rune"))
         assertTrue("Rune notice does not state the pinned rev",
-            notice.contains("da556304d781a9a112eefec58b3aa16693ff5bbb"))
+            notice.contains("8fba5ae961cb2eb6177e9027c61e83d9751e34ab"))
         assertTrue("Rune notice does not state MIT", notice.contains("MIT"))
 
-        // The transitive closure comes from rune_overlay/Cargo.lock, including
-        // patched forks and crates with no published licence file.
-        listOf("rune", "rune-text", "parley_engine", "wgpu", "winit", "naga",
-            "accesskit", "taffy", "zune-inflate")
+        // The transitive closure comes from rune_overlay/Cargo.lock (zero
+        // vendored crates, no patch forks), including crates with no published
+        // licence file that use the canonical fallbacks.
+        listOf("rune", "rune-text", "rune-layout", "rune-svg", "moxcms",
+            "fdeflate", "image", "flate2", "zune-inflate")
             .forEach { name ->
                 val crate = entries.firstOrNull { it.name == name && it.version != null }
                     ?: error("no Rust crate row for '$name'")
                 assertTrue("$name has no licence text: ${crate.textFiles}",
                     crate.textFiles.isNotEmpty())
             }
-        val accesskit = entries.first { it.name == "accesskit" && it.version != null }
-        assertTrue("canonical MIT/Apache fallback missing for accesskit: ${accesskit.textFiles}",
-            accesskit.textFiles.containsAll(listOf(
+        val jniSysMacros = entries.first { it.name == "jni-sys-macros" && it.version != null }
+        assertTrue("canonical MIT/Apache fallback missing for jni-sys-macros: ${jniSysMacros.textFiles}",
+            jniSysMacros.textFiles.containsAll(listOf(
                 "licenses/texts/mit.txt", "licenses/texts/apache-2.0.txt",
             )))
         val runeRow = entries.first { it.name == "rune" && it.version != null }

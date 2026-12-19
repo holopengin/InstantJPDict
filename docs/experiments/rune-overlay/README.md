@@ -79,14 +79,19 @@ licence tree (including `notices/rune.txt`) is mirrored to PC.
 ## Host pin and surface ownership
 
 `nav_graph_core` and `rune_overlay` pin the PC repo's `jpdict-core`/`jpdict-ui`
-at commit `45db717` (shared core + UI surface); bump the rev when a PC change
-lands. Both run on Rune `dev` at `da556304` (445 commits past `10309b04`). Every `dev.rune` Kotlin file is vendored from that exact checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
+at commit `b6b0af6` (shared core + UI surface); bump the rev when a PC change
+lands. Both run on Rune `dev` at `8fba5ae` (1877 commits past `da556304`). Every `dev.rune` Kotlin file is vendored from that exact checkout: Rune registers its JNI table in `JNI_OnLoad`, so `RuneView.kt` must
 match the Rust rev or `RegisterNatives` fails as a whole. Re-copy
 `crates/rune/android/src/main/java/dev/rune/*.kt` from the pinned checkout when
-the pin moves; `RuneView` now pulls in `RuneCredentials`, `RuneMediaPlayer` and
-`RuneSpellChecker`, which need their own files. Rune dropped its vendored
-accesskit forks, so the app patches only wgpu, wgpu-hal, naga, winit, sctk-adwaita
-and parley_engine (Rune added a patched `wgpu` fork at `da556304`).
+the pin moves; `RuneView` pulls in `RuneClipboard`, `RuneCredentials`,
+`RuneMediaPlayer`, `RuneSpellChecker`, `RuneInputConnection`,
+`RuneSelectionOverlay`, `RuneDisplayFeatures`, `RuneUserPresence`,
+`RuneAppWidget`, `RuneHlsEngine` and `RuneSplash`, which need their own files.
+Rune `8fba5ae` ships zero vendored crates and requires no `[patch.crates-io]`
+entries in downstream workspaces, so neither the PC nor the mobile manifest
+carries patches (the old wgpu/winit/sctk-adwaita/parley_engine/wgpu-hal/naga
+forks are gone), and both workspaces pin Rust `1.99.1` via
+`rust-toolchain.toml` for Rune's workspace-inheritance manifest.
 
 The overlay's JNI state pushes ask for a frame (`tx.wake_after(Duration::ZERO)`) because an
 animated commit that no window input caused otherwise waits for the next input before its

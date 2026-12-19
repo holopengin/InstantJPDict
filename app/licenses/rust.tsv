@@ -10,27 +10,19 @@
 # Iteration order is name/version-sorted so regeneration is byte-deterministic.
 ab_glyph	Apache-2.0	0.2.32	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 ab_glyph_rasterizer	Apache-2.0	0.1.10	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-accesskit	MIT OR Apache-2.0	0.25.2	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-accesskit_android	MIT OR Apache-2.0	0.10.0	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-accesskit_consumer	MIT OR Apache-2.0	0.39.3	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 adler2	0BSD OR MIT OR Apache-2.0	2.0.1	licenses/texts/rust/adler2-LICENSE-0BSD,licenses/texts/rust/adler2-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 aligned	MIT OR Apache-2.0	0.4.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/aligned-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 aligned-vec	MIT	0.6.4	licenses/texts/rust/aligned-vec-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-android-activity	MIT OR Apache-2.0	0.6.1	licenses/texts/rust/android-activity-LICENSE,licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/android-activity-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-android-properties	MIT	0.2.2	licenses/texts/rust/android-properties-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-android_system_properties	MIT OR Apache-2.0	0.1.6	licenses/texts/rust/android_system_properties-LICENSE-APACHE,licenses/texts/rust/android_system_properties-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 anstream	MIT OR Apache-2.0	1.0.0	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 anstyle	MIT OR Apache-2.0	1.0.14	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 anstyle-parse	MIT OR Apache-2.0	1.0.0	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 anstyle-query	MIT OR Apache-2.0	1.1.5	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-anyhow	MIT OR Apache-2.0	1.0.103	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+anyhow@1.0.103	MIT OR Apache-2.0	1.0.103	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+anyhow@1.0.105	MIT OR Apache-2.0	1.0.105	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 approx	Apache-2.0	0.5.1	licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 arg_enum_proc_macro	MIT	0.3.4	licenses/texts/rust/arg_enum_proc_macro-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-arrayref	BSD-2-Clause	0.3.9	licenses/texts/rust/arrayref-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-arrayvec@0.7.8	MIT OR Apache-2.0	0.7.8	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/arrayvec-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-arrayvec@0.7.9	MIT OR Apache-2.0	0.7.9	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/arrayvec-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+arrayvec	MIT OR Apache-2.0	0.7.8	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/arrayvec-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 as-slice	MIT OR Apache-2.0	0.2.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/as-slice-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-ash	MIT OR Apache-2.0	0.38.0+1.3.281	licenses/texts/rust/ash-LICENSE-APACHE,licenses/texts/rust/ash-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 askama	MIT OR Apache-2.0	0.12.1	licenses/texts/rust/askama-LICENSE-APACHE,licenses/texts/rust/askama-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 askama_derive	MIT/Apache-2.0	0.12.5	licenses/texts/rust/askama-LICENSE-APACHE,licenses/texts/rust/askama-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 askama_escape	MIT OR Apache-2.0	0.10.3	licenses/texts/rust/askama-LICENSE-APACHE,licenses/texts/rust/askama-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
@@ -40,17 +32,15 @@ av1-grain	BSD-2-Clause	0.2.5	licenses/texts/rust/av1-grain-LICENSE	-	cargo metad
 avif-serialize	BSD-3-Clause	0.8.9	licenses/texts/rust/avif-serialize-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 basic-toml	MIT OR Apache-2.0	0.1.10	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 bincode	MIT	1.3.3	licenses/texts/rust/bincode-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-bit-set	Apache-2.0 OR MIT	0.10.0	licenses/texts/rust/bit-set-LICENSE-APACHE,licenses/texts/rust/bit-set-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-bit-vec	Apache-2.0 OR MIT	0.9.1	licenses/texts/rust/bit-set-LICENSE-APACHE,licenses/texts/rust/bit-vec-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 bit_field	MIT OR Apache-2.0	0.10.4	licenses/texts/rust/bit_field-LICENSE-APACHE,licenses/texts/rust/bit_field-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 bitflags	MIT OR Apache-2.0	2.13.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 bitstream-io	MIT/Apache-2.0	4.10.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitstream-io-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+block-buffer	MIT OR Apache-2.0	0.10.4	licenses/texts/rust/block-buffer-LICENSE-APACHE,licenses/texts/rust/block-buffer-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 bumpalo	MIT OR Apache-2.0	3.20.4	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bumpalo-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 bytemuck	Zlib OR Apache-2.0 OR MIT	1.25.2	licenses/texts/rust/bytemuck-LICENSE-APACHE,licenses/texts/rust/bytemuck-LICENSE-MIT,licenses/texts/rust/bytemuck-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-bytemuck_derive	Zlib OR Apache-2.0 OR MIT	1.12.1	licenses/texts/rust/bytemuck-LICENSE-APACHE,licenses/texts/rust/bytemuck-LICENSE-MIT,licenses/texts/rust/bytemuck-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-byteorder-lite	Unlicense OR MIT	0.1.0	licenses/texts/rust/byteorder-lite-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-bytes@1.12.1	MIT	1.12.1	licenses/texts/rust/bytes-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-bytes@1.12.2	MIT	1.12.2	licenses/texts/rust/bytes-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+byteorder	Unlicense OR MIT	1.5.1	licenses/texts/rust/byteorder-COPYING,licenses/texts/rust/byteorder-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+byteorder-lite	Unlicense OR MIT	0.1.0	licenses/texts/rust/byteorder-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+bytes	MIT	1.12.1	licenses/texts/rust/bytes-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 camino	MIT OR Apache-2.0	1.2.4	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 cargo-platform	MIT OR Apache-2.0	0.1.9	licenses/texts/rust/adler2-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 cargo_metadata	MIT	0.15.4	licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
@@ -59,103 +49,75 @@ clap	MIT OR Apache-2.0	4.6.1	licenses/texts/rust/anstream-LICENSE-APACHE,license
 clap_builder	MIT OR Apache-2.0	4.6.0	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 clap_derive	MIT OR Apache-2.0	4.6.1	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 clap_lex	MIT OR Apache-2.0	1.1.0	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-codespan-reporting	Apache-2.0	0.13.1	licenses/texts/rust/codespan-reporting-LICENSE,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-color_quant	MIT	1.1.0	licenses/texts/rust/color_quant-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+color_quant	MIT	1.1.0	licenses/texts/rust/color_quant-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 colorchoice	MIT OR Apache-2.0	1.0.5	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-combine	MIT	4.6.9	licenses/texts/rust/combine-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+cpufeatures	MIT OR Apache-2.0	0.2.17	licenses/texts/rust/block-buffer-LICENSE-APACHE,licenses/texts/rust/cpufeatures-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 crc32fast	MIT OR Apache-2.0	1.5.6	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/crc32fast-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 crossbeam-deque	MIT OR Apache-2.0	0.8.8	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/crossbeam-deque-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 crossbeam-epoch	MIT OR Apache-2.0	0.9.21	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/crossbeam-deque-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 crossbeam-utils	MIT OR Apache-2.0	0.8.23	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/crossbeam-deque-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-cursor-icon	MIT OR Apache-2.0 OR Zlib	1.2.0	licenses/texts/rust/cursor-icon-LICENSE-APACHE,licenses/texts/rust/cursor-icon-LICENSE-MIT,licenses/texts/rust/cursor-icon-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-data-url	MIT OR Apache-2.0	0.3.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/data-url-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-displaydoc	MIT OR Apache-2.0	0.2.7	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-dlib	MIT	0.5.3	licenses/texts/rust/dlib-LICENSE.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-document-features	MIT OR Apache-2.0	0.2.12	licenses/texts/rust/document-features-LICENSE-APACHE,licenses/texts/rust/document-features-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-dpi	Apache-2.0 AND MIT	0.1.2	licenses/texts/rust/dpi-LICENSE,licenses/texts/rust/dpi-LICENSE-LIBM-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+crypto-common	MIT OR Apache-2.0	0.1.7	licenses/texts/rust/block-buffer-LICENSE-APACHE,licenses/texts/rust/crypto-common-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+digest	MIT OR Apache-2.0	0.10.7	licenses/texts/rust/block-buffer-LICENSE-APACHE,licenses/texts/rust/digest-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+document-features	MIT OR Apache-2.0	0.2.12	licenses/texts/rust/document-features-LICENSE-APACHE,licenses/texts/rust/document-features-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 either	MIT OR Apache-2.0	1.19.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/either-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 equator	MIT	0.4.2	licenses/texts/rust/equator-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 equator-macro	MIT	0.4.2	licenses/texts/rust/equator-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 equivalent@1.0.2	Apache-2.0 OR MIT	1.0.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/equivalent-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 equivalent@1.0.3	Apache-2.0 OR MIT	1.0.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/equivalent-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-euclid	MIT OR Apache-2.0	0.22.14	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/euclid-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 exr	BSD-3-Clause	1.74.3	licenses/texts/rust/exr-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+fallible-iterator	MIT/Apache-2.0	0.3.0	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/fallible-iterator-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+fallible-streaming-iterator	MIT/Apache-2.0	0.1.9	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/fallible-streaming-iterator-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 fast_image_resize	MIT OR Apache-2.0	6.2.0	licenses/texts/rust/fast_image_resize-LICENSE-APACHE,licenses/texts/rust/fast_image_resize-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 fax	MIT	0.2.7	licenses/texts/rust/fax-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 fdeflate	MIT OR Apache-2.0	0.3.7	licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/fdeflate-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 flate2	MIT OR Apache-2.0	1.1.11	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/flate2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-foldhash	Zlib	0.2.0	licenses/texts/rust/foldhash-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-font-types	MIT OR Apache-2.0	0.12.7	licenses/texts/rust/font-types-LICENSE-APACHE,licenses/texts/rust/font-types-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-fontique	Apache-2.0 OR MIT	0.12.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/fontique-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+foldhash@0.1.5	Zlib	0.1.5	licenses/texts/rust/foldhash-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+foldhash@0.2.0	Zlib	0.2.0	licenses/texts/rust/foldhash-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 fs-err	MIT/Apache-2.0	2.11.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+generic-array	MIT	0.14.7	licenses/texts/rust/generic-array-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 getrandom	MIT OR Apache-2.0	0.2.17	licenses/texts/rust/getrandom-LICENSE-APACHE,licenses/texts/rust/getrandom-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-gif	MIT OR Apache-2.0	0.14.2	licenses/texts/rust/gif-LICENSE-APACHE,licenses/texts/rust/gif-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+gif	MIT OR Apache-2.0	0.14.2	licenses/texts/rust/gif-LICENSE-APACHE,licenses/texts/rust/gif-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 glob	MIT OR Apache-2.0	0.3.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-glow	MIT OR Apache-2.0 OR Zlib	0.17.0	licenses/texts/rust/gif-LICENSE-APACHE,licenses/texts/rust/glow-LICENSE-MIT,licenses/texts/rust/glow-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 goblin	MIT	0.8.2	licenses/texts/rust/goblin-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-gpu-allocator	MIT OR Apache-2.0	0.28.0	licenses/texts/rust/gpu-allocator-LICENSE-APACHE,licenses/texts/rust/gpu-allocator-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-half	MIT OR Apache-2.0	2.7.1	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/android-activity-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-harfrust	MIT	0.12.0	licenses/texts/rust/harfrust-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+half	MIT OR Apache-2.0	2.7.1	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/half-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+hashbrown@0.15.5	MIT OR Apache-2.0	0.15.5	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/hashbrown-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 hashbrown@0.17.1	MIT OR Apache-2.0	0.17.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/hashbrown-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 hashbrown@0.17.2	MIT OR Apache-2.0	0.17.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/hashbrown-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+hashlink	MIT OR Apache-2.0	0.10.0	licenses/texts/rust/hashlink-LICENSE-APACHE,licenses/texts/rust/hashlink-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 heck	MIT OR Apache-2.0	0.5.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/heck-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-icu_collections	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_locale_core	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_locale_fallback	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_locale_fallback_data	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_normalizer	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_normalizer_data	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_properties	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_properties_data	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_provider	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_segmenter	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-icu_segmenter_data	Unicode-3.0	2.4.0	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 image	MIT OR Apache-2.0	0.25.10	licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/fdeflate-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-image-webp	MIT OR Apache-2.0	0.2.4	licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/fdeflate-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+image-webp	MIT OR Apache-2.0	0.2.4	licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/fdeflate-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 imageproc	MIT	0.25.1	licenses/texts/rust/imageproc-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-imagesize	MIT	0.15.0	licenses/texts/rust/imagesize-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-imgref	CC0-1.0 OR Apache-2.0	1.12.3	licenses/texts/rust/codespan-reporting-LICENSE,licenses/texts/rust/imgref-LICENSE-CC0	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+imgref	CC0-1.0 OR Apache-2.0	1.12.3	licenses/texts/rust/imgref-LICENSE-APACHE,licenses/texts/rust/imgref-LICENSE-CC0	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 indexmap	Apache-2.0 OR MIT	2.14.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/indexmap-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 is_terminal_polyfill	MIT OR Apache-2.0	1.70.2	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 itertools@0.12.1	MIT OR Apache-2.0	0.12.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/either-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 itertools@0.14.0	MIT OR Apache-2.0	0.14.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/either-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 itoa@1.0.18	MIT OR Apache-2.0	1.0.18	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 itoa@1.0.19	MIT OR Apache-2.0	1.0.19	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-jni	MIT OR Apache-2.0	0.22.4	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-jni-macros	MIT OR Apache-2.0	0.22.4	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 jni-sys@0.3.1	MIT OR Apache-2.0	0.3.1	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/jni-sys-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 jni-sys@0.4.1	MIT OR Apache-2.0	0.4.1	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/jni-sys-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 jni-sys-macros	MIT OR Apache-2.0	0.4.1	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-khronos-egl	MIT/Apache-2.0	6.0.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-kurbo	Apache-2.0 OR MIT	0.13.1	licenses/texts/apache-2.0.txt,licenses/texts/rust/kurbo-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-lazy_static	MIT OR Apache-2.0	1.5.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lazy_static-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+lazy_static@1.5.0	MIT OR Apache-2.0	1.5.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lazy_static-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+lazy_static@1.5.1	MIT OR Apache-2.0	1.5.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 lebe	BSD-3-Clause	0.5.3	licenses/texts/rust/lebe-LICENSE-BSD-3-Clause	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 libc	MIT OR Apache-2.0	0.2.191	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/libc-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-libloading	ISC	0.8.9	licenses/texts/rust/libloading-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-libm	MIT	0.2.16	licenses/texts/rust/libm-LICENSE.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-linebender_resource_handle	Apache-2.0 OR MIT	0.1.1	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/android-activity-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-litemap	Unicode-3.0	0.8.3	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-litrs	MIT OR Apache-2.0	1.1.0	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/litrs-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-lock_api	MIT OR Apache-2.0	0.4.14	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lock_api-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+libm	MIT	0.2.16	licenses/texts/rust/libm-LICENSE.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+libsqlite3-sys	MIT	0.35.0	licenses/texts/rust/libsqlite3-sys-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+litrs	MIT OR Apache-2.0	1.1.0	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/litrs-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 log@0.4.33	MIT OR Apache-2.0	0.4.33	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 log@0.4.35	MIT OR Apache-2.0	0.4.35	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 loop9	MIT	0.1.5	licenses/texts/rust/loop9-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 matrixmultiply	MIT/Apache-2.0	0.3.11	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/matrixmultiply-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 maybe-rayon	MIT	0.1.1	licenses/texts/rust/maybe-rayon-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-memchr	Unlicense OR MIT	2.8.3	licenses/texts/rust/memchr-COPYING,licenses/texts/rust/byteorder-lite-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-memmap2	MIT OR Apache-2.0	0.9.12	licenses/texts/rust/memmap2-LICENSE-APACHE,licenses/texts/rust/memmap2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+memchr	Unlicense OR MIT	2.8.3	licenses/texts/rust/byteorder-COPYING,licenses/texts/rust/byteorder-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 mime	MIT OR Apache-2.0	0.3.17	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/mime-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 mime_guess	MIT	2.0.5	licenses/texts/rust/mime_guess-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-minimal-lexical	MIT/Apache-2.0	0.2.1	licenses/texts/rust/bit-set-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT,licenses/texts/rust/minimal-lexical-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+minimal-lexical	MIT/Apache-2.0	0.2.1	licenses/texts/rust/minimal-lexical-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT,licenses/texts/rust/minimal-lexical-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 miniz_oxide@0.8.9	MIT OR Zlib OR Apache-2.0	0.8.9	licenses/texts/rust/miniz_oxide-LICENSE,licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/miniz_oxide-LICENSE-MIT.md,licenses/texts/rust/miniz_oxide-LICENSE-ZLIB.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 miniz_oxide@0.9.1	MIT OR Zlib OR Apache-2.0	0.9.1	licenses/texts/rust/miniz_oxide-LICENSE,licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/miniz_oxide-LICENSE-MIT.md,licenses/texts/rust/miniz_oxide-LICENSE-ZLIB.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 moxcms	BSD-3-Clause OR Apache-2.0	0.8.1	licenses/texts/rust/moxcms-LICENSE-APACHE.md,licenses/texts/rust/moxcms-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-naga	MIT OR Apache-2.0	30.0.1	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-naga-types	MIT OR Apache-2.0	30.0.2	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 nalgebra	BSD-3-Clause	0.32.6	licenses/texts/rust/nalgebra-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-ndk	MIT OR Apache-2.0	0.9.0	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-ndk-context	MIT OR Apache-2.0	0.1.1	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-ndk-sys	MIT OR Apache-2.0	0.6.0+11769913	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 new_debug_unreachable	MIT	1.0.6	licenses/texts/rust/new_debug_unreachable-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 no_std_io2	Apache-2.0 OR MIT	0.9.4	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/no_std_io2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 nom@7.1.3	MIT	7.1.3	licenses/texts/rust/nom-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
@@ -169,36 +131,21 @@ num-integer	MIT OR Apache-2.0	0.1.47	licenses/texts/rust/aligned-LICENSE-APACHE,
 num-iter	MIT OR Apache-2.0	0.1.46	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 num-rational	MIT OR Apache-2.0	0.4.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 num-traits	MIT OR Apache-2.0	0.2.19	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/bitflags-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-num_enum	BSD-3-Clause OR MIT OR Apache-2.0	0.7.6	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/num_enum-LICENSE-BSD,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-num_enum_derive	BSD-3-Clause OR MIT OR Apache-2.0	0.7.6	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/num_enum-LICENSE-BSD,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-once_cell	MIT OR Apache-2.0	1.21.4	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-ordered-float	MIT	5.5.1	licenses/texts/rust/new_debug_unreachable-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+once_cell	MIT OR Apache-2.0	1.21.4	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 owned_ttf_parser	Apache-2.0	0.25.1	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-parking_lot	MIT OR Apache-2.0	0.12.5	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lock_api-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-parking_lot_core	MIT OR Apache-2.0	0.9.12	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lock_api-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-parlance	Apache-2.0 OR MIT	0.1.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/parlance-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-parley	Apache-2.0 OR MIT	0.12.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/parlance-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-parley_data	Apache-2.0 OR MIT	0.12.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/parlance-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-parley_emoji	MIT	0.12.0	licenses/texts/rust/parley_emoji-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-parley_engine	Apache-2.0 OR MIT	0.12.0	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/parley_engine-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 paste	MIT OR Apache-2.0	1.0.15	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 pastey	MIT OR Apache-2.0	0.1.1	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 plain	MIT/Apache-2.0	0.2.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/plain-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 png	MIT OR Apache-2.0	0.18.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/png-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-polycool	MIT OR Apache-2.0	0.4.0	licenses/texts/apache-2.0.txt,licenses/texts/rust/kurbo-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-portable-atomic	Apache-2.0 OR MIT	1.15.0	licenses/texts/rust/fdeflate-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-potential_utf	Unicode-3.0	0.1.6	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 ppv-lite86	MIT OR Apache-2.0	0.2.21	licenses/texts/rust/ppv-lite86-LICENSE-APACHE,licenses/texts/rust/ppv-lite86-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-presser	MIT OR Apache-2.0	0.3.1	licenses/texts/rust/bit-set-LICENSE-APACHE,licenses/texts/rust/presser-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-proc-macro-crate	MIT OR Apache-2.0	3.5.0	licenses/texts/rust/adler2-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 proc-macro2@1.0.106	MIT OR Apache-2.0	1.0.106	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 proc-macro2@1.0.107	MIT OR Apache-2.0	1.0.107	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 procwatch	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-profiling	MIT OR Apache-2.0	1.0.18	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+profiling	MIT OR Apache-2.0	1.0.18	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 profiling-procmacros	MIT OR Apache-2.0	1.0.18	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 pxfm	BSD-3-Clause OR Apache-2.0	0.1.30	licenses/texts/rust/moxcms-LICENSE-APACHE.md,licenses/texts/rust/moxcms-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-qoi	MIT/Apache-2.0	0.4.1	licenses/texts/rust/bit-set-LICENSE-APACHE,licenses/texts/rust/qoi-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-quick-error	MIT/Apache-2.0	2.0.1	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/quick-error-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+qoi	MIT/Apache-2.0	0.4.1	licenses/texts/rust/minimal-lexical-LICENSE-APACHE,licenses/texts/rust/qoi-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+quick-error	MIT/Apache-2.0	2.0.1	licenses/texts/rust/anstream-LICENSE-APACHE,licenses/texts/rust/quick-error-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 quote@1.0.46	MIT OR Apache-2.0	1.0.46	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 quote@1.0.47	MIT OR Apache-2.0	1.0.47	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rand	MIT OR Apache-2.0	0.8.8	licenses/texts/rust/rand-LICENSE-APACHE,licenses/texts/rust/rand-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
@@ -211,35 +158,54 @@ raw-window-handle	MIT OR Apache-2.0 OR Zlib	0.6.2	licenses/texts/rust/fdeflate-L
 rawpointer	MIT/Apache-2.0	0.2.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/either-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 rayon	MIT OR Apache-2.0	1.12.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lazy_static-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 rayon-core	MIT OR Apache-2.0	1.13.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/lazy_static-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-read-fonts	MIT OR Apache-2.0	0.41.0	licenses/texts/rust/font-types-LICENSE-APACHE,licenses/texts/rust/font-types-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-renderdoc-sys	MIT OR Apache-2.0	1.1.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/renderdoc-sys-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rgb	MIT	0.8.53	licenses/texts/rust/rgb-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-roxmltree	MIT OR Apache-2.0	0.21.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/roxmltree-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune	MIT	0.0.1	licenses/texts/rust/rune-IBMPlexMono-LICENSE.txt,licenses/texts/rust/rune-Inter-LICENSE.txt,licenses/texts/rust/rune-LICENSE,licenses/texts/rust/rune-THIRD_PARTY_NOTICES.md	licenses/notices/rune.txt	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-a11y	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-alloc	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-codecs	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-core	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-cpu-boot	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-deflate	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-devtools	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-edit	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-el	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-font	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-gpu	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-host	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-image	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-jpeg	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-json	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-justify	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-media	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-layout	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-media-av	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-media-surface	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-motion	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-paint	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-present	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-preview	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-render	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-resvg	Apache-2.0 OR MIT	0.50.0	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/rune-resvg-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-render-core	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-render-fx	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-runtime	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-runtime-a11y	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-runtime-paint	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-shape	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-shell	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-spell	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-staging	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-taffy	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-text	MIT AND OFL-1.1	0.0.1	licenses/texts/rust/rune-IBMPlexMono-LICENSE.txt,licenses/texts/rust/rune-Inter-LICENSE.txt,licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-tiny-skia-path	BSD-3-Clause	0.11.4	licenses/texts/rust/rune-tiny-skia-path-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-svg	MIT AND BSD-3-Clause	0.0.1	licenses/texts/rust/rune-svg-LICENSE-BSD-3-CLAUSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-text	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-text-fonts	MIT AND OFL-1.1	0.0.1	licenses/texts/rust/rune-IBMPlexMono-LICENSE.txt,licenses/texts/rust/rune-Inter-LICENSE.txt,licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-text-raster	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-text-types	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 rune-transfer	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rune-usvg	Apache-2.0 OR MIT	0.50.0	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/rune-resvg-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rustc-hash@1.1.0	Apache-2.0/MIT	1.1.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rustc-hash@2.1.3	Apache-2.0 OR MIT	2.1.3	licenses/texts/rust/rustc-hash-LICENSE-APACHE,licenses/texts/rust/glow-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-rustversion	MIT OR Apache-2.0	1.0.23	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-unicode	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-vector	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-vk-ffi	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-webp	MIT	0.1.0	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-wgsl	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rune-wgsl-gpu	MIT	0.0.1	licenses/texts/rust/rune-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+rusqlite	MIT	0.37.0	licenses/texts/rust/libsqlite3-sys-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 safe_arch	Zlib OR Apache-2.0 OR MIT	0.7.4	licenses/texts/rust/bytemuck-LICENSE-APACHE,licenses/texts/rust/safe_arch-LICENSE-MIT.md,licenses/texts/rust/safe_arch-LICENSE-ZLIB.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-scopeguard	MIT OR Apache-2.0	1.2.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/scopeguard-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 scroll	MIT	0.12.0	licenses/texts/rust/scroll-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 scroll_derive	MIT	0.12.1	licenses/texts/rust/scroll_derive-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 semver	MIT OR Apache-2.0	1.0.28	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
@@ -251,51 +217,32 @@ serde_derive@1.0.228	MIT OR Apache-2.0	1.0.228	licenses/texts/rust/anyhow-LICENS
 serde_derive@1.0.229	MIT OR Apache-2.0	1.0.229	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 serde_json@1.0.150	MIT OR Apache-2.0	1.0.150	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 serde_json@1.0.154	MIT OR Apache-2.0	1.0.154	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+sha2	MIT OR Apache-2.0	0.10.9	licenses/texts/rust/block-buffer-LICENSE-APACHE,licenses/texts/rust/sha2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 simba	Apache-2.0	0.8.1	licenses/texts/rust/nalgebra-LICENSE,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 simd-adler32	MIT	0.3.10	licenses/texts/rust/simd-adler32-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-simd_cesu8	Apache-2.0 OR MIT	1.2.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 simd_helpers	MIT	0.1.1	licenses/texts/rust/simd_helpers-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-simdutf8	MIT OR Apache-2.0	0.1.5	licenses/texts/rust/simdutf8-LICENSE-Apache,licenses/texts/rust/simdutf8-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-simplecss	Apache-2.0 OR MIT	0.2.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/simplecss-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-siphasher@0.3.11	MIT/Apache-2.0	0.3.11	licenses/texts/rust/siphasher-COPYING	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-siphasher@1.0.4	MIT OR Apache-2.0	1.0.4	licenses/texts/rust/siphasher-1.0.4-COPYING,licenses/texts/apache-2.0.txt,licenses/texts/rust/siphasher-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-skrifa	MIT OR Apache-2.0	0.44.0	licenses/texts/rust/font-types-LICENSE-APACHE,licenses/texts/rust/font-types-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-slotmap	Zlib	1.1.1	licenses/texts/rust/slotmap-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-smallvec	MIT OR Apache-2.0	1.16.6	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/smallvec-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+siphasher	MIT/Apache-2.0	0.3.11	licenses/texts/rust/siphasher-COPYING	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+smallvec	MIT OR Apache-2.0	1.16.6	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/smallvec-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 smawk	MIT	0.3.3	licenses/texts/rust/smawk-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-smol_str	MIT OR Apache-2.0	0.2.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-spirv	Apache-2.0	0.4.0+sdk-1.4.341.0	licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-stable_deref_trait	MIT OR Apache-2.0	1.2.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/stable_deref_trait-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-static_assertions	MIT OR Apache-2.0	1.1.0	licenses/texts/apache-2.0.txt,licenses/texts/rust/static_assertions-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-strict-num	MIT	0.1.1	licenses/texts/rust/strict-num-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+stable_deref_trait	MIT OR Apache-2.0	1.2.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/stable_deref_trait-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+static_assertions	MIT OR Apache-2.0	1.1.0	licenses/texts/apache-2.0.txt,licenses/texts/rust/static_assertions-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 strsim	MIT	0.11.1	licenses/texts/rust/strsim-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-svgtypes	Apache-2.0 OR MIT	0.16.2	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/svgtypes-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 syn@2.0.118	MIT OR Apache-2.0	2.0.118	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 syn@2.0.119	MIT OR Apache-2.0	2.0.119	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 syn@3.0.10	MIT OR Apache-2.0	3.0.10	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-synstructure	MIT	0.14.0	licenses/texts/rust/synstructure-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-taffy	MIT	0.15.1	licenses/texts/mit.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-termcolor	Unlicense OR MIT	1.4.1	licenses/texts/rust/memchr-COPYING,licenses/texts/rust/byteorder-lite-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 textwrap	MIT	0.16.2	licenses/texts/rust/textwrap-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-thiserror@1.0.69	MIT OR Apache-2.0	1.0.69	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-thiserror@2.0.21	MIT OR Apache-2.0	2.0.21	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-thiserror-impl@1.0.69	MIT OR Apache-2.0	1.0.69	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-thiserror-impl@2.0.21	MIT OR Apache-2.0	2.0.21	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+thiserror@1.0.69	MIT OR Apache-2.0	1.0.69	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+thiserror@2.0.21	MIT OR Apache-2.0	2.0.21	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+thiserror-impl@1.0.69	MIT OR Apache-2.0	1.0.69	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+thiserror-impl@2.0.21	MIT OR Apache-2.0	2.0.21	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 tiff	MIT	0.11.3	licenses/texts/rust/tiff-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-tiny-skia	BSD-3-Clause	0.12.0	licenses/texts/rust/rune-tiny-skia-path-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-tiny-skia-path	BSD-3-Clause	0.12.0	licenses/texts/rust/rune-tiny-skia-path-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-tinystr	Unicode-3.0	0.8.5	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 toml	MIT/Apache-2.0	0.5.11	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/cfg-if-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-toml_datetime	MIT OR Apache-2.0	1.1.3+spec-1.1.0	licenses/texts/rust/toml_datetime-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-toml_edit	MIT OR Apache-2.0	0.25.21+spec-1.1.0	licenses/texts/rust/toml_datetime-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-toml_parser	MIT OR Apache-2.0	1.1.7+spec-1.1.0	licenses/texts/rust/toml_datetime-LICENSE-APACHE,licenses/texts/rust/anstream-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-ttf-parser@0.21.1	MIT OR Apache-2.0	0.21.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/svgtypes-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-ttf-parser@0.25.1	MIT OR Apache-2.0	0.25.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/svgtypes-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
+ttf-parser@0.21.1	MIT OR Apache-2.0	0.21.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/ttf-parser-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+ttf-parser@0.25.1	MIT OR Apache-2.0	0.25.1	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/ttf-parser-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 typenum	MIT OR Apache-2.0	1.20.1	licenses/texts/rust/typenum-LICENSE,licenses/texts/rust/typenum-LICENSE-APACHE,licenses/texts/rust/typenum-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 unicase	MIT OR Apache-2.0	2.9.0	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/unicase-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 unicode-ident@1.0.24	(MIT OR Apache-2.0) AND Unicode-3.0	1.0.24	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT,licenses/texts/rust/unicode-ident-LICENSE-UNICODE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 unicode-ident@1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	1.0.27	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/adler2-LICENSE-MIT,licenses/texts/rust/unicode-ident-LICENSE-UNICODE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-unicode-width	MIT OR Apache-2.0	0.2.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/heck-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 uniffi	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 uniffi_bindgen	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 uniffi_build	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
@@ -305,44 +252,22 @@ uniffi_macros	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locke
 uniffi_meta	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 uniffi_testing	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 uniffi_udl	MPL-2.0	0.28.3	licenses/texts/mpl-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-utf8_iter	Apache-2.0 OR MIT	1.1.0	licenses/texts/apache-2.0.txt,licenses/texts/rust/utf8_iter-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 utf8parse	Apache-2.0 OR MIT	0.2.2	licenses/texts/rust/anyhow-LICENSE-APACHE,licenses/texts/rust/utf8parse-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-utf_types	Apache-2.0 OR MIT	1.0.0	licenses/texts/apache-2.0.txt,licenses/texts/rust/utf8_iter-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-uuid	Apache-2.0 OR MIT	1.29.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/uuid-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 v_frame	BSD-2-Clause	0.3.9	licenses/texts/rust/v_frame-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 wasm-bindgen	MIT OR Apache-2.0	0.2.130	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/cfg-if-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 wasm-bindgen-macro	MIT OR Apache-2.0	0.2.130	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/cfg-if-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 wasm-bindgen-macro-support	MIT OR Apache-2.0	0.2.130	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/cfg-if-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 wasm-bindgen-shared	MIT OR Apache-2.0	0.2.130	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/cfg-if-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-wayland-sys	MIT	0.31.11	licenses/texts/rust/wayland-sys-LICENSE.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 weedle2	MIT	5.0.0	licenses/texts/rust/weedle2-LICENSE.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-weezl	MIT OR Apache-2.0	0.1.12	licenses/texts/rust/gif-LICENSE-APACHE,licenses/texts/rust/weezl-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
-wgpu	MIT OR Apache-2.0	30.0.2	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-wgpu-core	MIT OR Apache-2.0	30.0.2	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-wgpu-core-deps-windows-linux-android	MIT OR Apache-2.0	30.0.2	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-wgpu-hal	MIT OR Apache-2.0	30.0.1	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-wgpu-naga-bridge	MIT OR Apache-2.0	30.0.2	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-wgpu-types	MIT OR Apache-2.0	30.0.2	licenses/texts/rust/ab_glyph-LICENSE,licenses/texts/rust/naga-LICENSE.MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+weezl	MIT OR Apache-2.0	0.1.12	licenses/texts/rust/gif-LICENSE-APACHE,licenses/texts/rust/weezl-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 wide	Zlib OR Apache-2.0 OR MIT	0.7.33	licenses/texts/rust/safe_arch-LICENSE-ZLIB.md	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-winit	Apache-2.0	0.30.13	licenses/texts/rust/dpi-LICENSE,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-winnow	MIT	1.0.5	licenses/texts/rust/winnow-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-writeable	Unicode-3.0	0.6.4	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 y4m	MIT	0.8.0	licenses/texts/rust/y4m-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-yoke	Unicode-3.0	0.8.4	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-yoke-derive	Unicode-3.0	0.8.4	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zeno	Apache-2.0 OR MIT	0.3.3	licenses/texts/rust/aligned-LICENSE-APACHE,licenses/texts/rust/zeno-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
 zerocopy	BSD-2-Clause OR Apache-2.0 OR MIT	0.8.66	licenses/texts/rust/zerocopy-LICENSE-APACHE,licenses/texts/rust/zerocopy-LICENSE-BSD,licenses/texts/rust/zerocopy-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 zerocopy-derive	BSD-2-Clause OR Apache-2.0 OR MIT	0.8.66	licenses/texts/rust/zerocopy-LICENSE-APACHE,licenses/texts/rust/zerocopy-LICENSE-BSD,licenses/texts/rust/zerocopy-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-zerofrom	Unicode-3.0	0.1.8	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zerofrom-derive	Unicode-3.0	0.1.8	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zeroize	Apache-2.0 OR MIT	1.9.2	licenses/texts/apache-2.0.txt,licenses/texts/rust/zeroize-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zerotrie	Unicode-3.0	0.2.5	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zerovec	Unicode-3.0	0.11.9	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zerovec-derive	Unicode-3.0	0.11.7	licenses/texts/rust/icu_collections-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+zip	MIT	0.6.6	licenses/texts/rust/zip-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 zlib-rs	Zlib	0.6.9	licenses/texts/rust/zlib-rs-LICENSE	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
 zmij@1.0.21	MIT	1.0.21	licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 zmij@1.0.23	MIT	1.0.23	licenses/texts/rust/adler2-LICENSE-MIT	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
-zune-core@0.5.3	MIT OR Apache-2.0 OR Zlib	0.5.3	licenses/texts/rust/codespan-reporting-LICENSE,licenses/texts/rust/zune-core-LICENSE-MIT,licenses/texts/rust/zune-core-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-zune-core@0.5.4	MIT OR Apache-2.0 OR Zlib	0.5.4	licenses/texts/rust/codespan-reporting-LICENSE,licenses/texts/rust/zune-core-LICENSE-MIT,licenses/texts/rust/zune-core-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over rune_overlay/Cargo.lock
+zune-core	MIT OR Apache-2.0 OR Zlib	0.5.3	licenses/texts/rust/imgref-LICENSE-APACHE,licenses/texts/rust/zune-core-LICENSE-MIT,licenses/texts/rust/zune-core-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
 zune-inflate	MIT OR Apache-2.0 OR Zlib	0.2.54	licenses/texts/mit.txt,licenses/texts/apache-2.0.txt	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock
-zune-jpeg	MIT OR Apache-2.0 OR Zlib	0.5.15	licenses/texts/rust/codespan-reporting-LICENSE,licenses/texts/rust/zune-core-LICENSE-MIT,licenses/texts/rust/zune-core-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock and rune_overlay/Cargo.lock
+zune-jpeg	MIT OR Apache-2.0 OR Zlib	0.5.15	licenses/texts/rust/imgref-LICENSE-APACHE,licenses/texts/rust/zune-core-LICENSE-MIT,licenses/texts/rust/zune-core-LICENSE-ZLIB	-	cargo metadata --locked --filter-platform aarch64-linux-android over nav_graph_core/Cargo.lock

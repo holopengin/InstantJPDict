@@ -13,8 +13,8 @@ copies each crate's own licence file out of the crate as Cargo published it —
 so the text is the crate's, not a canonical template someone re-typed.
 
 The Rune dependency graph is one git checkout (`github.com/anomalyco/rune`,
-including its patched wgpu/winit/naga/parley forks) plus its crates.io
-transitive closure. Rune's workspace crates publish no per-crate licence file,
+zero vendored crates and no patch forks) plus its crates.io transitive
+closure. Rune's workspace crates publish no per-crate licence file,
 so they fall back to the repository-root `LICENSE`; Rune's repository-root
 `THIRD_PARTY_NOTICES.md` (bundled fonts/assets) is copied once for the `rune`
 row. A crate that publishes no file at all falls back to the canonical texts in
@@ -193,7 +193,7 @@ def license_files(pkg: dict) -> list[Path]:
                 )
     # Rune's own workspace crates ship no licence file beside their Cargo.toml
     # (only optionally `assets/` font licences); their licence is the
-    # repository-root LICENSE. Vendored forks under `vendor/` carry their own.
+    # repository-root LICENSE.
     if not any(p.parent == d for p in files):
         root = git_root(pkg)
         if root is not None:

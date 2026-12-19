@@ -68,8 +68,8 @@ the canonical overlay fonts (`assets/fonts/*.ttf`), the bundled pitch
 dictionary (`assets/dictionaries/`) and the `assets/licenses/` tree are
 mirrored byte-for-byte into InstantJPDictPC. The check script lives in the PC
 repo (`tools/sync_ppocr_core.sh`), and the PreCommit hook here calls it when
-a sibling checkout exists; it also checks the shared Rune pin and patch set
-(`tools/check_rune_pin.sh`) and verifies the PC → mobile conformance copy.
+a sibling checkout exists; it also checks the shared Rune pin and zero-patch
+rule (`tools/check_rune_pin.sh`) and verifies the PC → mobile conformance copy.
 
 ```
 cd /path/to/InstantJPDictPC
@@ -79,8 +79,9 @@ tools/sync_ppocr_core.sh --check /path/to/InstantJPDict
 The mobile repo is the source of truth for the native cores, models, fonts,
 pitch dictionary and shared licence tree; the PC repo is the source of truth
 for `jpdict-core`, the shared Rune UI crate `jpdict-ui`, the Rune revision
-(pinned in `rune_overlay/Cargo.toml` at the same rev + `[patch.crates-io]`
-set as PC root `Cargo.toml`), and the shared conformance corpus
+(pinned in `rune_overlay/Cargo.toml` at the same rev as the PC root and
+`jpdict-ui` `Cargo.toml`, with no `[patch.crates-io]` entries because Rune
+ships zero vendored crates), and the shared conformance corpus
 (`tests/conformance/cases` + `images`, mirrored into
 `app/src/test/resources/conformance/` with `PIN.txt`). Land native-core/asset
 changes here first; PC conformance changes are copied here by

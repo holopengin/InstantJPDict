@@ -10,8 +10,9 @@ the overlay, lookup cards, alternatives, neighbour strip, app panels and
 theming in two crates produced styling drift and parity gaps (pitch line,
 rich entry cards, ruby rendering, source tints, loading states, panel
 placement, exact glyph colours, licence attribution). Rune is pinned to a
-pre-release `dev` revision; its Kotlin bindings and `[patch.crates-io]` forks
-must match the Rust pin exactly.
+pre-release `dev` revision; its Kotlin bindings must match the Rust pin
+exactly, and Rune ships zero vendored crates so downstream workspaces carry no
+`[patch.crates-io]` entries.
 
 ## Decision
 
@@ -64,17 +65,17 @@ seams.**
    platform font fallback); the shared licence bundle attributes Rune (MIT),
    its bundled OFL fonts and its complete transitive closure, plus the shared
    fonts and dictionary data. The mobile licence tree is mirrored to PC, and
-   the Rune pin/patch set is verified by `tools/check_rune_pin.sh`.
+   the Rune pin and zero-patch rule are verified by `tools/check_rune_pin.sh`.
 
 ## Consequences
 
 - UI fixes and screen work land once in `jpdict-ui`; Android consumes the
   crate through `rune_overlay` at the pinned PC rev, PC links it in the
   workspace. Hosts only implement the seams they actually differ on.
-- The Rune revision in the PC root `Cargo.toml` and Android
-  `rune_overlay/Cargo.toml`, their `[patch.crates-io]` forks, and the
-  vendored `dev.rune.*` Kotlin files must move together; a drift fails
-  `tools/check_rune_pin.sh`.
+- The Rune revision in the PC root `Cargo.toml` and `jpdict-ui/Cargo.toml`
+  and Android `rune_overlay/Cargo.toml`, the required empty
+  `[patch.crates-io]` set, and the vendored `dev.rune.*` Kotlin files must
+  move together; a drift fails `tools/check_rune_pin.sh`.
 - Legacy per-platform overlay/dialog/result builders and duplicated theme
   constants are removed as their shared implementations replace them; they
   are not kept as fallbacks.
