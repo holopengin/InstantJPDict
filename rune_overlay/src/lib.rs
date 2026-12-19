@@ -40,7 +40,7 @@ use jpdict_ui::entry::{
     UiBookmarkCandidate, UiDeinflectionChain, UiEntry, UiExample, UiHeadword, UiNode,
     UiReadingGroup, UiSense, UiSenseGroup,
 };
-use jpdict_ui::glyph::{CameraState, GlyphFitMode, ZoomMode};
+use jpdict_ui::glyph::{CameraState, DragTracker, GlyphFitMode, ZoomMode};
 use jpdict_ui::overlay::{
     char_center_y, overlay_view, panel_opens_at_top, sheet_panel_height, OverlayLayout,
     OverlayModel, OverlayResources, PanelKind,
@@ -415,6 +415,12 @@ struct State {
     last_tap: Rc<Cell<Option<(Instant, f32, f32)>>>,
     pending_scroll: i32,
     panel_at_top: Cell<Option<bool>>,
+    /// Persistent lock for the landscape side panel edge: (is_landscape, right).
+    /// Kept while a panel is open so a new lookup does not flip the column;
+    /// reset when the panel closes.
+    panel_side: Cell<Option<(bool, bool)>>,
+    /// Persistent pan gesture state across Rune view rebuilds.
+    drag_tracker: DragTracker,
     last_alt_anchor: Option<(usize, usize)>,
     toast_until: Option<Instant>,
 }
@@ -495,6 +501,8 @@ impl State {
             last_tap: Rc::new(Cell::new(None)),
             pending_scroll: 0,
             panel_at_top: Cell::new(None),
+            panel_side: Cell::new(None),
+            drag_tracker: DragTracker::new(),
             last_alt_anchor,
             toast_until: None,
         }
@@ -651,15 +659,71 @@ static PREVIEW: Mutex<Option<(usize, usize, Pixels)>> = Mutex::new(None);
 static HANDLE: Mutex<Option<AppHandle<State>>> = Mutex::new(None);
 static ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 
+/// Screen x (window points) of the current panel anchor character.
+fn panel_anchor_screen_x(s: &State) -> Option<f32> {
+    let (line_idx, char_idx) = s.ui.panel_anchor()?;
+    let line = s.ui.lines.iter().find(|line| line.index == line_idx)?;
+    let b = *line.boxes.get(char_idx)?;
+    let pp = s.ui.points_per_px();
+    let world_x = (b[0] + b[2]) * 0.5 * pp;
+    let camera = s.camera.get();
+    Some(camera.tx + camera.scale * world_x)
+}
+
+/// Landscape opens the side panel on the edge opposite the anchor character
+/// (anchor in the left half -> panel on the right), matching the old overlay's
+/// landscape gravity rule.
+fn landscape_panel_right(anchor_screen_x: Option<f32>, viewport_w: f32) -> bool {
+    anchor_screen_x.is_some_and(|x| x < viewport_w * 0.5)
+}
+
+/// Landscape uses a full-height side column (dictionary/alternatives panel
+/// with the neighbour column beside it); portrait keeps the bottom/top sheet.
+fn overlay_sheet_style(
+    landscape: bool,
+    panel_open: bool,
+    anchor_screen_x: Option<f32>,
+    viewport_w: f32,
+    cached: Option<(bool, bool)>,
+    panel_side: &Cell<Option<(bool, bool)>>,
+) -> SheetStyle {
+    if !landscape {
+        panel_side.set(None);
+        return SheetStyle::BottomSheet;
+    }
+    let right = match cached {
+        Some((cached_landscape, right)) if cached_landscape == landscape => right,
+        _ => {
+            let right = landscape_panel_right(anchor_screen_x, viewport_w);
+            if panel_open {
+                panel_side.set(Some((landscape, right)));
+            }
+            right
+        }
+    };
+    SheetStyle::SideColumn { right }
+}
+
 fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
     let t = theme::overlay_theme();
     let safe = cx.safe_area();
     let bottom = safe[2].max(cx.keyboard_inset());
     let (iw, ih) = s.ui.image_points();
+    let viewport_w = iw.max(1.0);
+    let landscape = iw > ih;
     let panel_open = s.ui.panel.is_some();
     if !panel_open {
         s.panel_at_top.set(None);
+        s.panel_side.set(None);
     }
+    let sheet_style = overlay_sheet_style(
+        landscape,
+        panel_open,
+        panel_anchor_screen_x(s),
+        viewport_w,
+        s.panel_side.get(),
+        &s.panel_side,
+    );
     let at_top = if !panel_open {
         false
     } else if let Some(side) = s.panel_at_top.get() {
@@ -681,7 +745,7 @@ fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
         viewport: (iw.max(1.0), ih.max(1.0)),
         camera: s.camera.get(),
         zoom_mode: ZoomMode::CompositedTransform,
-        sheet_style: SheetStyle::BottomSheet,
+        sheet_style,
         input: InputKind::Touch,
         panel_height: None,
         panel_at_top: Some(at_top),
@@ -693,6 +757,12 @@ fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
         show_boxes: None,
         fit_mode: GlyphFitMode::Mobile,
         screenshot_alpha: None,
+        side_column_width: if landscape {
+            viewport_w * 0.4
+        } else {
+            theme::sheet::SIDE_COLUMN_WIDTH
+        },
+        drag_tracker: s.drag_tracker.clone(),
     };
     let resources = OverlayResources {
         image: s.image.clone(),
@@ -737,75 +807,57 @@ fn overlay_view_fn(s: &State, cx: &mut Cx<State>) -> El {
     }
 }
 
-#[derive(Clone, Copy, Default)]
-struct DoubleTapDrag {
-    dragged: bool,
-    prev_x: f32,
-    prev_y: f32,
-    long_pressed: bool,
-}
-
-fn double_tap_catcher(s: &State, iw: f32, ih: f32, top: f32) -> El {
+fn double_tap_catcher(s: &State, _iw: f32, ih: f32, top: f32) -> El {
     let lines = s.ui.lines.clone();
     let pp = s.ui.points_per_px();
     let camera = s.camera.clone();
     let pending_tap = s.pending_tap.clone();
     let last_tap = s.last_tap.clone();
     let actions_sink = s.actions.clone();
-    let drag_state = Rc::new(Cell::new(DoubleTapDrag::default()));
-    let long_state = drag_state.clone();
-    let move_state = drag_state.clone();
+    let tracker = s.drag_tracker.clone();
+    let move_tracker = tracker.clone();
+    let long_tracker = tracker.clone();
+    let up_tracker = tracker.clone();
     let lines_drag = lines.clone();
     let camera_move = camera.clone();
     let pending_up = pending_tap.clone();
     let last_up = last_tap.clone();
     let camera_magnify = camera.clone();
+    let camera_long = camera.clone();
     let height = (ih - top).max(1.0);
-    let mut catcher = el()
+    let catcher = el()
         .key("overlay-double-tap")
         .absolute(0.0, top)
         .w_full()
         .h(height)
         .fill(rune::Color::TRANSPARENT)
         .on_drag_any(move |d: &mut rune::Drag, tx: &mut rune::Tx| {
-            let mut st = move_state.get();
             match d.phase {
                 rune::Phase::Down => {
                     *pending_up.borrow_mut() = None;
-                    st = DoubleTapDrag::default();
-                    move_state.set(st);
+                    move_tracker.begin();
                 }
                 rune::Phase::Move => {
-                    if !st.dragged && (d.dx.abs() > 8.0 || d.dy.abs() > 8.0) {
-                        st.dragged = true;
-                    }
-                    if st.dragged {
-                        let dx = d.dx - st.prev_x;
-                        let dy = d.dy - st.prev_y;
-                        st.prev_x = d.dx;
-                        st.prev_y = d.dy;
-                        move_state.set(st);
-                        if dx != 0.0 || dy != 0.0 {
-                            let mut c = camera_move.get();
-                            c.tx += dx;
-                            c.ty += dy;
-                            camera_move.set(c);
-                            tx.wake_after(Duration::ZERO);
-                        }
-                    } else {
-                        move_state.set(st);
+                    if let Some((dx, dy)) = move_tracker.step(8.0, d.dx, d.dy) {
+                        let mut c = camera_move.get();
+                        c.tx += dx;
+                        c.ty += dy;
+                        camera_move.set(c);
+                        tx.wake_after(Duration::ZERO);
                     }
                 }
                 rune::Phase::Up => {
-                    let was_dragged = st.dragged;
-                    let was_long = st.long_pressed;
-                    move_state.set(DoubleTapDrag::default());
-                    if was_dragged || was_long || d.cancelled() {
+                    let end = up_tracker.end();
+                    if end.dragged || end.long_pressed || d.cancelled() {
                         return;
                     }
                     let x = d.x;
                     let y = d.y + top;
-                    let glyph = jpdict_ui::glyph::glyph_at(&lines, x, y, pp);
+                    let c = camera.get();
+                    let scale = c.scale.max(0.01);
+                    let ix = (x - c.tx) / scale;
+                    let iy = (y - c.ty) / scale;
+                    let glyph = jpdict_ui::glyph::glyph_at(&lines, ix, iy, pp);
                     let now = Instant::now();
                     let double = last_up.get().is_some_and(|(at, lx, ly)| {
                         now.duration_since(at) <= Duration::from_millis(300)
@@ -815,7 +867,6 @@ fn double_tap_catcher(s: &State, iw: f32, ih: f32, top: f32) -> El {
                     if double {
                         last_up.set(None);
                         *pending_up.borrow_mut() = None;
-                        let c = camera.get();
                         let z = jpdict_core::overlay::double_tap::toggle(
                             c.scale, c.tx, c.ty, x, y,
                         );
@@ -858,13 +909,16 @@ fn double_tap_catcher(s: &State, iw: f32, ih: f32, top: f32) -> El {
         }))
         .on_long_press_handler(rune::PointerHandler::any({
             let lines = lines_drag;
+            let camera = camera_long;
             move |p: rune::PointerEvent, _tx: &mut rune::Tx| {
                 let x = p.x;
                 let y = p.y + top;
-                if let Some((line, char)) = jpdict_ui::glyph::glyph_at(&lines, x, y, pp) {
-                    let mut st = long_state.get();
-                    st.long_pressed = true;
-                    long_state.set(st);
+                let c = camera.get();
+                let scale = c.scale.max(0.01);
+                let ix = (x - c.tx) / scale;
+                let iy = (y - c.ty) / scale;
+                if let Some((line, char)) = jpdict_ui::glyph::glyph_at(&lines, ix, iy, pp) {
+                    long_tracker.mark_long_pressed();
                     *pending_tap.borrow_mut() = None;
                     actions_sink.emit(OverlayAction::LongPressCopy { line, char });
                 }
@@ -1482,6 +1536,37 @@ pub unsafe extern "system" fn Java_com_holopengin_instantjpdict_RuneAppBridge_na
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn landscape_panel_sits_opposite_the_anchor() {
+        // Anchor in the left half -> panel on the right; right half -> left.
+        assert!(landscape_panel_right(Some(100.0), 800.0));
+        assert!(!landscape_panel_right(Some(600.0), 800.0));
+        assert!(!landscape_panel_right(None, 800.0));
+    }
+
+    #[test]
+    fn landscape_sheet_holds_its_edge_while_the_panel_stays_open() {
+        let side = Cell::new(None);
+        assert_eq!(
+            overlay_sheet_style(true, true, Some(100.0), 800.0, None, &side),
+            SheetStyle::SideColumn { right: true }
+        );
+        // A later anchor on the other side keeps the panel edge while open.
+        assert_eq!(
+            overlay_sheet_style(true, true, Some(700.0), 800.0, side.get(), &side),
+            SheetStyle::SideColumn { right: true }
+        );
+        // Once closed, the next open uses the new anchor.
+        assert_eq!(
+            overlay_sheet_style(true, false, Some(700.0), 800.0, None, &side),
+            SheetStyle::SideColumn { right: false }
+        );
+        assert_eq!(
+            overlay_sheet_style(false, true, Some(700.0), 411.0, side.get(), &side),
+            SheetStyle::BottomSheet
+        );
+    }
+
     use super::*;
 
     #[test]

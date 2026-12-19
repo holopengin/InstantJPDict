@@ -13,9 +13,9 @@ name = "rune_overlay"
 rune = { git = "https://github.com/anomalyco/rune", rev = "da556304d781a9a112eefec58b3aa16693ff5bbb" }
 jni-sys = "0.3"
 # Shared Rune UI crate (theme + overlay/app components) from the PC repo.
-jpdict-ui = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "f1743414cedaa36f09735bf1500a3a09dea8014e" }
+jpdict-ui = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "d754ae31212920de7b6165984d033da41a261660" }
 # Core models used for JSON adaptation (no native/db features).
-jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "f1743414cedaa36f09735bf1500a3a09dea8014e", default-features = false }
+jpdict-core = { git = "https://github.com/holopengin/InstantJPDictPC.git", rev = "d754ae31212920de7b6165984d033da41a261660", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
