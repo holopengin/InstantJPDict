@@ -1,6 +1,6 @@
-# <img src="./logo.svg"> InstantJPDict
-
 > **Deprecated:** This repository is no longer maintained. Development has moved to the unified Blood successor: [holopengin/bjpdict](https://github.com/holopengin/bjpdict).
+
+# <img src="./logo.svg"> InstantJPDict
 
 InstantJPDict is an Android application which provides instant Japanese-to-English dictionary lookups using a single-tap, on-device OCR (Optical Character Recognition) pipeline. Ideal for reading games, social media, or any other Japanese content where copying text is difficult.
 
